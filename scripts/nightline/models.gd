@@ -87,7 +87,8 @@ static var _rigid := {}
 
 ## Bake the opaque, rigid children of one animation pivot to one surface.
 ## Emissive pieces, animated joints and non-mesh children stay independent.
-static func combine(holder: Node3D, key: String) -> void:
+## Omit the key for custom combinations whose lifetime belongs to the rig.
+static func combine(holder: Node3D, key := "") -> void:
 	var pieces: Array[MeshInstance3D] = []
 	for child in holder.get_children():
 		if not child is MeshInstance3D or not child.mesh is ArrayMesh:continue
@@ -96,11 +97,14 @@ static func combine(holder: Node3D, key: String) -> void:
 		if material and not material.emission_enabled:
 			pieces.append(child)
 	if pieces.size()<2:return
-	if not _rigid.has(key):
-		_rigid[key] = _combine_mesh(pieces)
 	var result := MeshInstance3D.new()
 	result.name = "Trim"
-	result.mesh = _rigid[key]
+	if key.is_empty():
+		result.mesh = _combine_mesh(pieces)
+	else:
+		if not _rigid.has(key):
+			_rigid[key] = _combine_mesh(pieces)
+		result.mesh = _rigid[key]
 	for piece in pieces:piece.free()
 	holder.add_child(result)
 

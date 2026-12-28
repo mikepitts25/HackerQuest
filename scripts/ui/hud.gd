@@ -11,6 +11,7 @@ const Journey := preload("res://scripts/nightline/journey.gd")
 const Product := preload("res://scripts/nightline/product.gd")
 const Print := preload("res://scripts/nightline/print.gd")
 const Line := preload("res://scripts/nightline/line.gd")
+const Appearance := preload("res://scripts/nightline/appearance.gd")
 var _guide: Button
 var _task := {}
 var _subline: Label
@@ -25,6 +26,7 @@ var _reward_tween: Tween
 var _feed_age := 0.0
 var _more_modal := {}
 var _operator_summary: Label
+var _edit_look: Button
 
 var _cash_label: Label
 var _status_label: Label
@@ -110,6 +112,7 @@ func _ready() -> void:
 	work_ui = preload("res://scripts/ui/work_ui.gd").new()
 	work_ui.setup(self)
 	GameState.stats_changed.connect(_refresh_stats)
+	GameState.cosmetics_changed.connect(_refresh_identity)
 	GameState.stats_changed.connect(_refresh_quest)  # active gigs surface here too
 	GameState.toast.connect(add_feed_message)
 	GameState.toast.connect(_on_reward_message)
@@ -225,6 +228,7 @@ func _nav_button(parent: Control, node_name: String, label: String, icon: String
 func _build_more_menu() -> void:
 	_operator_summary = _text_label(_more_modal.rows, 23, UITheme.MUTED)
 	_operator_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_more_modal.rows.minimum_size_changed.connect(_refit_visible_modal.bind(_more_modal))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
@@ -234,9 +238,23 @@ func _build_more_menu() -> void:
 	_nav_button(grid, "GearButton", "Loadout", "gear", show_loadout)
 	_nav_button(grid, "PhoneButton", "Messages", "phone", _open_phone)
 	_wifi_btn = _nav_button(grid, "WifiButton", "Wi-Fi", "wifi", _open_wifi)
+	_edit_look = _nav_button(grid, "EditLook", "Edit look", "operator", _edit_appearance)
 	_nav_button(grid, "SettingsButton", "Settings", "settings", show_settings)
 	for child in grid.get_children():
 		child.custom_minimum_size.y = 78
+
+
+func _edit_appearance() -> void:
+	if GameState.trace_active or Navigation.page() != _more_modal.root or has_node("EditOperator"):
+		return
+	# More owns the street input lock. Closing it must also dismiss the
+	# mirror, for example when a trace interrupts a menu.
+	var editor := preload("res://scenes/ui/char_creation.tscn").instantiate()
+	editor.name = "EditOperator"
+	editor.editing = true
+	add_child(editor)
+	editor.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_more_modal.root.visibility_changed.connect(editor._back, CONNECT_ONE_SHOT)
 
 
 func _build_chat_feed() -> void:
@@ -323,16 +341,22 @@ func _trace_options() -> void:
 	if GameState.trace_active and _world.has_method("review_trace"): _world.review_trace()
 
 
+func _refresh_identity() -> void:
+	var gs := GameState
+	var nxt := gs.next_status()
+	var rep_text := ("REP %d max" % gs.reputation) if nxt.is_empty() \
+			else ("REP %d→%d %s" % [gs.reputation, nxt.need, nxt.title])
+	var identity := Appearance.identity(gs.handle, gs.appearance)
+	_operator_summary.text = "%s  /  %s\n%s  ·  Botnet %d" % [identity, gs.status_title(), rep_text, gs.botnet_size]
+
+
 func _refresh_stats() -> void:
 	var gs := GameState
 	var here := _here()
 	_status_label.text = str(GameData.DISTRICTS.get(here,{"name":"Datacenter"}).name).to_upper()
 	_cash_label.text = "$%d" % gs.cash
-	var nxt := gs.next_status()
-	var rep_text := ("REP %d max" % gs.reputation) if nxt.is_empty() \
-			else ("REP %d→%d %s" % [gs.reputation, nxt.need, nxt.title])
 	_meta_label.text = "DAY %d    LV %d    REP %d    " % [gs.day, gs.level, gs.reputation]
-	_operator_summary.text = "%s  /  %s\n%s  ·  Botnet %d" % [gs.handle, gs.status_title(), rep_text, gs.botnet_size]
+	_refresh_identity()
 	_skills_btn.text = "Skills +%d" % gs.skill_points if gs.skill_points > 0 else "Skills"
 	_wifi_btn.visible = gs.has_wifi_adapter()
 
@@ -938,6 +962,8 @@ func _any_modal_open() -> bool:
 
 
 func _open_modal(modal: Dictionary) -> void:
+	if modal.root == _more_modal.root:
+		_edit_look.disabled = GameState.trace_active
 	if modal.root.visible:
 		_fit_modal_to_viewport(modal)
 		get_tree().process_frame.connect(_refit_visible_modal.bind(modal), CONNECT_ONE_SHOT)

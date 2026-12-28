@@ -43,6 +43,13 @@ func scenario() -> void:
 		if not await press("Choose your operator"):return
 		await wait_n(9)
 		await view(current_scene,"coat")
+		for tab: String in ["hair", "features", "makeup", "style", "profile"]:
+			if not await press("Tab_"+tab):return
+			await view(current_scene,"creator_"+tab)
+			var choices: ScrollContainer = current_scene._scroll
+			ok(choices.get_v_scroll_bar().max_value<=choices.size.y+1.,device+" "+tab+" fits without scrolling")
+			var rotate := button(current_scene,"TurnLeft").get_global_rect()
+			ok(not rotate.intersects(button(current_scene,"Zoom").get_global_rect()),"Distinct rotation and zoom targets "+device+" "+tab)
 		if not await press("Enter the Plaza"):return
 		await wait_n(12)
 		main = current_scene

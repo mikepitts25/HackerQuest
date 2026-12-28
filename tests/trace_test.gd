@@ -17,8 +17,13 @@ func scenario() -> void:
 	if not await press("BellSearch"):return
 	if not await press("Bell_plaza"):return
 	ok(main.trail.tracking(),"Optional trail in progress")
+	var outfit: Dictionary = gs.appearance.duplicate()
+	if not await press("MoreButton"):return
+	if not await press("EditLook"):return
+	if not await press("Shuffle"):return
 	gs.force_trace("heat_max")
 	await wait_n(15)
+	ok(not hud.has_node("EditOperator") and gs.appearance==outfit and not gs.is_ui_locked(),"A chase closes an uncommitted edit and releases the street")
 	ok(hud._task.key=="escape" and hud._guide.text=="Travel","Trace takes priority")
 	ok(gs.trace_duration()==30. and gs.trace_seconds_left<30. and gs.trace_seconds_left>29.,"Clock live")
 	await snap("pursuit")

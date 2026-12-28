@@ -38,7 +38,7 @@ func open(id: String, catalog: Dictionary, description: String, action: String, 
 		_stand.custom_minimum_size.y=380.
 		var proposed := GameState.equipped.duplicate()
 		proposed[catalog.slot]=id
-		Operator.dress(_stand._model,GameState.skin_tone,proposed.outfit,proposed.hat)
+		Operator.dress(_stand._model,GameState.skin_tone,proposed.outfit,proposed.hat,GameState.appearance)
 	else:
 		var photo := Print.image(sheet,Product.illustration(id),Vector2(0,268),TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 		photo.name="ItemPhoto"

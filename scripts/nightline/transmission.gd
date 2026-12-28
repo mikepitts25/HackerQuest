@@ -52,7 +52,7 @@ func open(ticket: Dictionary = {}) -> void:
 	_col = Print.column(frame, 12)
 	var nav := Print.row(_col)
 	var district := str(GameData.DISTRICTS[Line.ORDER[index]].name).to_upper()
-	var label := "TRAIN 09    /    INCOMING CALL" if intro else ("NIGHT LINE    /    %02d   %s" % [index + 1, district] if story else "DESK    /    %s" % district)
+	var label := "FIRST CALL    /    FREE RETRIES" if intro else ("NIGHT LINE    /    %02d   %s" % [index + 1, district] if story else "DESK    /    %s" % district)
 	Print.label(nav, label, 23, UITheme.MINT, UITheme.HEAD)
 	Print.space(nav)
 	_skip = Print.button(nav, "Back" if intro else "Leave", _close, false, 64)
@@ -61,7 +61,7 @@ func open(ticket: Dictionary = {}) -> void:
 	_art = Print.image(_col, Print.scene(index))
 	_art.name = "Platform"
 	_art.clip_contents = true
-	var title: String = "Dead air" if intro else (Line.CHAPTERS[index].name if story else str(info.key).replace("_", " "))
+	var title: String = "Connect Pix to Train Nine" if intro else (Line.CHAPTERS[index].name if story else str(info.key).replace("_", " "))
 	var band := Print.box(_art, Color(UITheme.INK, 0.9), 8, UITheme.GOLD)
 	band.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	band.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -78,6 +78,7 @@ func open(ticket: Dictionary = {}) -> void:
 	rail = RailView.new()
 	rail.name = "Rails"
 	rail.circuit = circuit
+	rail.first_call = intro
 	rail.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rail.changed.connect(_edit)
 	_col.add_child(rail)
@@ -159,16 +160,29 @@ func _instruction() -> String:
 		return circuit.tip
 	if circuit.done():
 		if intro:
-			return "Signal linked. Send it to hear who’s on board."
+			return "Pix’s radio is connected. Open the line to hear who’s calling."
 		if story:
 			return "Send once. Keep the voice forever." if circuit.cargo == "V" else "Send once. Take the fare and lose this voice forever."
 		return "Send to collect. A completed route always connects."
 	if circuit.best_route().is_empty():
+		if intro:
+			return _first_call_rewind()
 		return "Dead end. Undo a link or tap an earlier point."
 	if intro:
 		if circuit.taps.is_empty():
-			return "Start at the triangle. Tap or drag along the wires through the diamond to the train."
-		return "Keep following the wires to the train. Tap a lit point to rewind." if circuit.collected else "Light the diamond on the way to the train."
+			return "Help Pix hear who’s calling. From the triangle, tap or drag along the wires to the diamond."
+		if not circuit.collected:
+			return "Now light the diamond. It powers the relay to the train."
+		if circuit.can_enter(circuit.cells.find("E")):
+			return "Tap the train to finish the connection."
+		return "Relay on. Follow the top wire to the train, one dot at a time."
+	if story and info.index == 0 and circuit.cargo == "":
+		if circuit.taps.is_empty():
+			return "Go up to save the voice or down to sell it. Pass through the diamond and reach the train."
+		if circuit.can_enter(circuit.cells.find("V")):
+			return "Tap the pink wave to save the voice. You can switch routes until you send."
+		if circuit.can_enter(circuit.cells.find("$")):
+			return "Tap the gold $ for cash. Sending this route will cost you the voice."
 	if circuit.cells[circuit.path[-1]] == "P":
 		return "Tunnel crossed. Keep going from the other ring."
 	if circuit.cells[circuit.path[-1]] in Circuit.ARROWS:
@@ -187,6 +201,11 @@ func _instruction() -> String:
 	return "Light the remaining diamonds." + extras
 
 
+func _first_call_rewind() -> String:
+	var steps := circuit.rewind_count("")
+	return "Dead end. Undo %d link%s to get back on track. Retries are free." % [steps, "" if steps == 1 else "s"]
+
+
 func _update() -> void:
 	var left := circuit.budget - circuit.taps.size()
 	_count.text = "DIAMONDS    %d / %d" % [circuit.collected, circuit.switches]
@@ -200,6 +219,11 @@ func _update() -> void:
 	_send.disabled = not circuit.done()
 	_send.text = "Send signal" if circuit.done() else "Connect the train"
 	if intro:
+		_count.text = "RELAY ON" if circuit.collected else "RELAY OFF"
+		if circuit.done():
+			_count.text = "SIGNAL READY"
+		_send.text = "Open the line" if circuit.done() else "Connect to Train Nine"
+		rail.accessibility_description = _guide.text
 		return
 	var q := Line.quote(GameState, info, circuit)
 	var cost := "" if story else "1 energy   ·   %d CPU   ·   " % q.cpu
@@ -232,7 +256,9 @@ func _reset() -> void:
 
 func _suggest(want := "") -> void:
 	rail.hint = circuit.suggest(want)
-	if not intro:
+	if intro:
+		circuit.tip = "Follow the gold ring for the next link." if rail.hint >= 0 else _first_call_rewind()
+	else:
 		var action := "save the voice" if story else "keep Heat low"
 		if want == "$": action = "take the fare" if story else "get full pay"
 		if rail.hint >= 0:
@@ -327,10 +353,15 @@ func _receipt(result: Dictionary) -> void:
 	else:
 		Print.picture(_col,Print.scene(5 if intro else i),min_height)
 	if intro:
-		Print.label(_col, "TWELVE YEARS LATE", 55, UITheme.PAPER, UITheme.DISPLAY)
+		var source := Print.row(Print.box(_col,UITheme.GLASS,14,UITheme.MINT),16)
+		Print.image(source,Print.face("lio"),Vector2(102,102))
+		var identity := Print.column(source,0)
+		Print.label(identity, "VOICE FOUND    /    TRAIN 09", 22, UITheme.MINT, UITheme.HEAD)
+		Print.label(identity, "LIO", 54, UITheme.PAPER, UITheme.DISPLAY)
 		_radio(_col, Line.SISTER)
 		Audio.radio("sister")
-		Print.label(_col, "Six stops. Six calls. The Plaza relay is still ringing.", 28, UITheme.MUTED, UITheme.BODY, true)
+		Print.label(_col, "You got through to Lio. At each of six stops, you can save a passenger’s voice or sell it for cash.", 26, UITheme.TEXT, UITheme.BODY, true)
+		Print.label(_col, "Next, answer the relay in the Plaza.", 26, UITheme.GOLD, UITheme.STRONG, true)
 	else:
 		var kept: bool = result.cargo == "V"
 		var title := "VOICE SAVED" if kept else "FARE TAKEN"

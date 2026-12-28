@@ -32,6 +32,7 @@ var _revision := 0
 var _reservation := {}
 const SAVE_VERSION := 1
 const SaveSchema := preload("res://scripts/save_schema.gd")
+const Appearance := preload("res://scripts/nightline/appearance.gd")
 const TRACE_BASE_SECONDS := 30.0
 const TRACE_ESCAPE_HEAT := 75
 const HIGH_RISK_HACK_HEAT := 20
@@ -48,7 +49,7 @@ const PERSISTED := [
 	"hacked_ever", "exploited", "botted", "trash_searched", "wired_cpu",
 	"fixer_used", "apartment", "ambient", "known_networks", "wifi_backdoors",
 	"active_contract", "completed_contracts", "owned_cosmetics", "equipped", "active_jobs",
-	"mastery", "favors_done", "goods", "handle", "skin_tone", "background",
+	"mastery", "favors_done", "goods", "handle", "skin_tone", "appearance", "background",
 	"scrap_bounty_done", "owned_gear", "gear", "r10t_beaten", "owned_furniture",
 	"defeated_crew_bosses", "owned_pets", "active_pet", "solved_cryptograms",
 	"cafe_rig_rented", "cafe_hacked", "cafe_riot_beaten",
@@ -121,9 +122,10 @@ var skill_points := 0
 var status_seen := 0    # highest status rank already announced/rewarded
 var skills := {"hardware": 0, "stealth": 0, "hustle": 0, "wardriving": 0}
 
-# Character creation (G2): your alias, skin tone, and background class.
+# Appearance never grants a perk or changes cosmetic ownership.
 var handle := "Anon"
 var skin_tone := "e8b890"
+var appearance := Appearance.DEFAULT.duplicate()
 var background := "none"   # scrapper | coder | face | runner | none
 var inventory := {}        # item_id -> count
 var quest_index := 0
@@ -266,6 +268,9 @@ func _read_save(slot := -1) -> Dictionary:
 		if not drafts[key] is Array: return {}
 	if parsed.get("active_contract","") != "" and not GameData.CONTRACTS.has(parsed.active_contract): return {}
 	if not SaveSchema.valid(parsed): return {}
+	parsed.appearance = Appearance.normalize(parsed.get("appearance", {}))
+	if parsed.has("skin_tone") and not str(parsed.skin_tone).is_valid_html_color():
+		parsed.skin_tone = Appearance.COLORS.skin.peach
 	return parsed
 
 
@@ -277,6 +282,7 @@ func peek_save(slot := -1) -> Dictionary:
 		"handle": parsed.get("handle","Anon"),
 		"background": parsed.get("background","none"),
 		"skin": parsed.get("skin_tone","e8b890"),
+		"appearance": parsed.appearance,
 		"outfit": parsed.get("equipped",{}).get("outfit","hoodie_gray"),
 		"hat": parsed.get("equipped",{}).get("hat","hat_none"),
 		"last_district": parsed.get("last_district","home"),
@@ -347,7 +353,7 @@ func save_game() -> bool:
 	return _write_profile(self)
 
 
-func _write_profile(source: Node, slot := -1) -> bool:
+func _write_profile(source: Node, slot := -1, report_error := true) -> bool:
 	if slot == -1: slot = _slot
 	if slot < 0 or slot >= SAVE_SLOTS.size(): return false
 	var path: String = SAVE_SLOTS[slot]
@@ -356,7 +362,7 @@ func _write_profile(source: Node, slot := -1) -> bool:
 		data[field] = source.get(field)
 	var file := FileAccess.open(path + ".new", FileAccess.WRITE)
 	if file == null:
-		notify("Couldn’t open the save file. Check free space.",COL_WARN)
+		if report_error: notify("Couldn’t open the save file. Check free space.",COL_WARN)
 		return false
 	var ok := file.store_string(JSON.stringify(data, "\t"))
 	file.flush()
@@ -364,7 +370,7 @@ func _write_profile(source: Node, slot := -1) -> bool:
 	file.close()
 	var dest := ProjectSettings.globalize_path(path)
 	if not ok or DirAccess.rename_absolute(dest + ".new", dest) != OK:
-		notify("Couldn’t save. Check free space and try again.", COL_WARN)
+		if report_error: notify("Couldn’t save. Check free space and try again.", COL_WARN)
 		return false
 	_revision += 1
 	return true
@@ -518,6 +524,7 @@ func _initialize_run() -> void:
 	goods = {}
 	handle = "Anon"
 	skin_tone = "e8b890"
+	appearance = Appearance.DEFAULT.duplicate()
 	background = "none"
 	owned_gear = [] as Array[String]
 	gear = {}
@@ -2196,6 +2203,35 @@ func use_consumable(id: String) -> bool:
 
 
 # --- Cosmetics ---------------------------------------------------------------
+
+func save_appearance(tone: String, look: Dictionary, outfit: String, hat: String) -> bool:
+	if not autosave_enabled or trace_active or _staging_reward or not _reservation.is_empty():
+		return false
+	if tone != skin_tone and not tone in Appearance.COLORS.skin.values():
+		return false
+	var clothes := {"outfit": outfit, "hat": hat}
+	for slot: String in clothes:
+		var id: String = clothes[slot]
+		if id == equipped.get(slot, ""): continue
+		if not owns_cosmetic(id) or GameData.COSMETICS.get(id, {}).get("slot") != slot:
+			return false
+	# Stage separately so trying on a look, a cancelled edit or a disk error
+	# cannot leak changes into a later autosave.
+	var next := preview_profile()
+	next.skin_tone = tone
+	next.appearance = Appearance.normalize(look)
+	next.equipped.merge(clothes, true)
+	# The editor owns its retry message. Avoid leaving a second warning
+	# on the street after a successful retry.
+	var saved := _write_profile(next, _slot, false)
+	if saved:
+		skin_tone = next.skin_tone
+		appearance = next.appearance
+		equipped = next.equipped
+	next.free()
+	if saved: cosmetics_changed.emit()
+	return saved
+
 
 func owns_cosmetic(id: String) -> bool:
 	return id in owned_cosmetics

@@ -264,7 +264,7 @@ func _results() -> void:
 	if victory:
 		var stand := preload("res://scripts/nightline/turntable.gd").new()
 		stand.open(_root,4)
-		preload("res://scripts/nightline/operator.gd").dress(stand._model,GameState.skin_tone,Run.JACKET,GameState.equipped.hat)
+		preload("res://scripts/nightline/operator.gd").dress(stand._model,GameState.skin_tone,Run.JACKET,GameState.equipped.hat,GameState.appearance)
 	else:
 		_poster()
 	Print.label(_root,"PERFECT RUN" if victory and _run.hp == Run.MAX_HP else ("ALL CLEAR" if victory else "GAME OVER"),61,UITheme.PAPER,UITheme.DISPLAY,true)

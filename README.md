@@ -9,15 +9,26 @@ A single-player, offline, portrait RPG in Godot. Trace signals, take jobs, read 
 ## Play
 
 * **TestFlight** — Apple processed [version 1.0.0 (2)](docs/qa/testflight-1.0.0-2/README.md) for the existing Internal iPhone Testing group.
-* **Mac playtest** — Open the retained `build/night-line/HackerQuest Night Line.app`. A fresh build writes a new copy under `build/night-line/mac.*`. This ad hoc signed build uses its own profile in `~/Library/Application Support/HackerQuest-Night-Line-Preview`. Preview builds share that folder. There is no App Store or TestFlight install step.
 * **From source** — Open `project.godot` with Godot 4.7.2 and run the main scene. The project still declares 4.6 compatibility. The tested editor and export templates were 4.7.2. Running from the project uses the ordinary HackerQuest profile. Editor integration add-ons are excluded from the automated checks and Mac playtest.
 * **Keep an existing game** — Continue the last operator or choose **New game / Switch operator** and pick an empty slot. The original `user://save.json` is slot one. Slots two and three use `operator_2.json` and `operator_3.json`. Starting over in an occupied slot needs confirmation. Replacement happens on **Enter the Plaza** after a successful write.
 
 ## The first ride
 
-Choose **Settings** for captions information, sound levels, reduced motion and a longer escape timer. Then **Answer the call**. Start at the lit triangle and tap or drag along wires through every diamond to the train. Undo and hints are free. The first call is practice.
+Choose **Settings** for captions information, sound levels, reduced motion and a longer escape timer. Then **Answer the call**. Pix needs a working radio link to find out who’s calling from Train Nine. On the [first call](docs/night-line/screens/first-call.png), follow the wires from Pix’s triangle through the diamond relay to the train. Tap the points or drag along the wires, then choose **Open the line**. This call is untimed. You can undo, ask for a hint or start again for free.
 
-After you choose an operator, use **Answer relay** beside the train. Listen to Pix and pick a route. Check the payout, Heat and consequence before sending. Each of the six station decisions is permanent for that operator.
+After creating your operator, use **Answer relay** beside the train in the Plaza. Go up to the pink wave to save a passenger’s voice or down to the gold dollar sign to sell it. Both routes need the diamond. Check the payout and Heat before sending. You can change routes until you send. Each of the six station decisions is then permanent for that operator.
+
+## Your operator
+
+Start with a handle and background on [Profile](docs/night-line/screens/operator-profile.png). The background gives a perk. Gender is an optional label on your operator card. You can mix any styles.
+
+* **Hair** lets you try [12 cuts](docs/night-line/screens/operator-cuts.png) in 12 colors. Your hat comes off automatically in this tab and goes back on when you leave it.
+* **Features** changes your eyes, brows, lashes, facial hair and glasses. **[Makeup](docs/night-line/screens/operator-makeup.png)** adds eye shadow, blush, lipstick, freckles and face markings. Drag the preview to turn, or use the arrows.
+* **Style** changes your build, outfit, hat and headphones. **Shuffle** tries a new combination of hair, facial details and headphones. **Undo** takes back one change or an entire shuffle.
+
+Already playing? Open **More → Edit look** to change your appearance for free. You can wear clothes and hats you own. **Save changes** keeps your existing story, handle, background and perks. **Cancel** discards your edits.
+
+## On the street
 
 The gold button above the street leads to the current objective. **Map → Local map** previews the walk before you set off. Tap the street to move, use the stick, or choose another destination. **Quests** keeps your case history, job tracker and unlocked side stories. At home, the desk and bed show the effect of spending resources or ending a shift.
 
@@ -57,6 +68,7 @@ Evidence stays in `build/night-line/`. Do not launch an individual save-writing 
 | Area | Start here |
 | --- | --- |
 | Story, payouts and consequences | [Line](scripts/nightline/line.gd), [Circuit](scripts/nightline/circuit.gd), [Transmission](scripts/nightline/transmission.gd) |
+| Operator creation and editing | [Creator](scripts/ui/char_creation.gd), [Appearance](scripts/nightline/appearance.gd), [Player model](scripts/nightline/operator.gd) |
 | City, movement and direction | [Main scene](scripts/iso/main_3d.gd), [Journey](scripts/nightline/journey.gd), [Footpath](scripts/nightline/footpath.gd) |
 | Rivals and progression | [Combat session](scripts/combat/combat_session.gd), [Showdown](scripts/nightline/showdown.gd), [Work](scripts/work_system.gd) |
 | Passenger scenes and restoration | [Carriage](scripts/nightline/carriage.gd), [Lost property](scripts/nightline/lost_property.gd), [Construction](scripts/nightline/construction.gd) |

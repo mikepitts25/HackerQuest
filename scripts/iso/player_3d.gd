@@ -234,7 +234,7 @@ func reset_proximity() -> void:
 func _apply_cosmetics() -> void:
 	preload("res://scripts/nightline/scenery.gd").contact(self,1.53,1.18)
 	preload("res://scripts/nightline/operator.gd").dress(_visual, GameState.skin_tone,
-			GameState.equipped.get("outfit", ""), GameState.equipped.get("hat", ""))
+			GameState.equipped.get("outfit", ""), GameState.equipped.get("hat", ""), GameState.appearance)
 
 
 func _on_reach_entered(area: Area3D) -> void:

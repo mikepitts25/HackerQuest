@@ -3,6 +3,7 @@ extends "res://tests/route_driver.gd"
 ## Everything below runs in the isolated QA profile enforced by route_driver.
 const TITLE := "res://scenes/ui/title_screen.tscn"
 const FIXTURE := "res://tests/fixtures/legacy_6f7a02e.json"
+const Appearance := preload("res://scripts/nightline/appearance.gd")
 
 func _write(bytes: PackedByteArray) -> void:
 	var file := FileAccess.open(gs.SAVE_PATH,FileAccess.WRITE)
@@ -18,6 +19,12 @@ func _title() -> void:
 
 func scenario() -> void:
 	var original := FileAccess.get_file_as_bytes(FIXTURE)
+	var retired: Dictionary = JSON.parse_string(original.get_string_from_utf8())
+	retired.skin_tone = "retired"
+	retired.appearance = {"hair":"locs", "gender":"retired", "lips":null}
+	_write(JSON.stringify(retired).to_utf8_buffer())
+	var card: Dictionary = gs.peek_save()
+	ok(card.skin==Appearance.COLORS.skin.peach and card.appearance.hair=="locs" and card.appearance.gender=="unlisted" and card.appearance.lips=="none","Recover retired appearance values independently")
 	_write(original)
 	await _title()
 	await snap("continue")
@@ -37,6 +44,8 @@ func scenario() -> void:
 	await wait_n(11)
 	ok(FileAccess.get_file_as_bytes(gs.SAVE_PATH)==original,"Suspended creation and Back preserve every byte")
 	gs.line_history = {"underpass":"$"}
+	gs.appearance.hair = "buns"
+	gs.appearance.gender = "woman"
 	gs.voice_vol = 0.02
 	gs.reduced_motion = true
 	if not await press("Continue"):return
@@ -44,6 +53,7 @@ func scenario() -> void:
 	main = current_scene
 	hud = main.hud
 	ok(gs.handle=="Old Harbor" and gs.apartment=="studio_loft" and gs.cash==5060 and gs.max_cpu==10,"Identity, housing and balance restored")
+	ok(gs.appearance == Appearance.DEFAULT and gs.peek_save().appearance == Appearance.DEFAULT,"Original style restored without inheriting another operator’s choices")
 	ok(not gs.line_started and gs.line_history.is_empty(),"No stale progress injected")
 	ok(gs.gear.rig=="rig_script" and gs.inventory.old_gpu==5,"Equipment restored")
 	ok(is_equal_approx(gs.music_vol,.36) and is_equal_approx(gs.sfx_vol,.27) and gs.voice_vol==1 and not gs.reduced_motion,"Sound and motion defaults")

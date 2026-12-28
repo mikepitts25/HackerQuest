@@ -44,6 +44,8 @@ boot_gate = 'if ProjectSettings.get_setting("application/config/custom_user_dir_
 if boot.count(boot_gate) != 1: raise RuntimeError("Unexpected launch profile check")
 (root/'verify_night_line_pack.gd').write_text(boot.replace(boot_gate,reject))
 (root/'portrait_test.gd').write_text(load_driver("portrait_test.gd","route_driver.gd"))
+(root/'navigation_test.gd').write_text(load_driver("navigation_test.gd","route_driver.gd"))
+(root/'operator_style_test.gd').write_text(load_driver("operator_style_test.gd","navigation_test.gd"))
 (root/'arcade_test.gd').write_text(load_driver("arcade_test.gd","portrait_test.gd"))
 (root/'route_driver.gd').write_text(driver)
 (root/'campaign_test.gd').write_text(load_driver("campaign_test.gd","route_driver.gd"))
@@ -67,6 +69,7 @@ replay() {
   grep -E '^RUN |^CHECKS |^NIGHT LINE PACK PASSED|^ARCADE PASSED' "$log"
 }
 replay boot verify_night_line_pack 'NIGHT LINE PACK PASSED'
+replay style operator_style_test 'OPERATOR STYLE PASSED'
 replay voices campaign_test 'CAMPAIGN ROUTE COMPLETE'
 replay fares campaign_test 'CAMPAIGN ROUTE COMPLETE' -- --fare
 replay arcade arcade_test 'ARCADE PASSED'

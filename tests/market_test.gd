@@ -38,6 +38,8 @@ func _inspect(id: String) -> bool:
 	audit(detail,id)
 	if id in ["hat_conductor","coat_conductor","track_gold","hoodie_red"]:
 		var look: Node3D = detail._stand._model
+		ok(look.get_node("Body").scale.x>1. and look.get_node("Body/Head").material_override is ShaderMaterial,"Fitting room preserves build and makeup for "+id)
+		ok(not look.get_node("AnimationPlayer").is_playing(),"Quiet fitting room with reduced motion")
 		var prev := look.rotation.y
 		await press("TurnRight",detail)
 		ok(not is_equal_approx(look.rotation.y,prev),"Preview rotates "+id)
@@ -167,6 +169,7 @@ func scenario() -> void:
 	gs.line_started=true
 	gs.last_district="market"
 	gs.reduced_motion=true
+	gs.appearance.merge({"hair":"braids","frame":"broad","shadow":"lagoon","lashes":"wing"},true)
 	change_scene_to_file("res://scenes/iso/iso_main.tscn")
 	await scene_changed
 	main=current_scene

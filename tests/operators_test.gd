@@ -34,7 +34,9 @@ func _fit(handle: String, style: String, background: String) -> void:
 	if not await press("Choose your operator"):return
 	await wait_n(12)
 	current_scene._handle_edit.text=handle
+	if not await press("Tab_style"):return
 	if not await press(style):return
+	if not await press("Tab_profile"):return
 	if not await press(background):return
 
 
@@ -82,6 +84,9 @@ func _slots() -> void:
 	if not await press("NewGame"):return
 	if not await press("NewSlot2"):return
 	await _fit("Pulse","Neon","Runner")
+	if not await press("gender_agender"):return
+	if not await press("Tab_hair"):return
+	if not await press("hair_waves"):return
 	if failures:return
 	ok(not gs.save_game() and not gs.has_save(1) and _file(0)==original,"Creation has not touched either file")
 	if not await press("Enter the Plaza"):return
@@ -102,10 +107,15 @@ func _slots() -> void:
 	if not await press("NewGame"):return
 	if not await press("NewSlot3"):return
 	await _fit("WWWWWWWWWWWWWWWW","Ember","Face")
+	if not await press("gender_fluid"):return
+	if not await press("Tab_hair"):return
+	if not await press("hair_buns"):return
+	if not await press("Tab_style"):return
 	if not await press("Beanie"):return
 	if not await press("Enter the Plaza"):return
 	await wait_n(15)
 	ok(gs.active_slot()==2 and gs.handle.length()==16 and gs.gear.is_empty() and gs.line_history.is_empty(),"Fresh third story")
+	ok(gs.peek_save(0).appearance.gender=="unlisted" and gs.peek_save(1).appearance.hair=="waves" and gs.peek_save(2).appearance.hair=="buns","Separate styles in all three slots")
 	if not await press("ActionButton"):return
 	await solve(current_scene.get_node("UILayer/Transmission"),"V")
 	if not await press("Back to the street"):return
@@ -138,6 +148,7 @@ func _slots() -> void:
 	if not await press("ResumeSlot2",book):return
 	await wait_n(14)
 	ok(gs.active_slot()==1 and gs.handle=="Pulse" and gs.reduced_motion and is_equal_approx(gs.voice_vol,.42) and gs.line_history.plaza=="$","Switch back with personal preferences")
+	ok(gs.appearance.gender=="agender" and gs.appearance.hair=="waves","Restored that operator’s identity and style")
 	await _save_return()
 	if failures:return
 	ok(current_scene._latest==1 and _file(0)==original and _file(2)==third,"Replaying advances only its own slot")
@@ -170,7 +181,7 @@ func _slots() -> void:
 	if not attempted:return
 	gs._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	ok(_file(0)==original and _file(1)==pulse and _file(2)==third and not gs.autosave_enabled,"All slots intact after failed replacement")
-	ok(current_scene._perk.text.contains("save"),"Recoverable failure explained")
+	ok(current_scene._error.visible and current_scene._error.text.contains("save"),"Recoverable failure explained")
 	if not await press("Enter the Plaza"):return
 	await wait_n(15)
 	ok(gs.handle=="Reef" and gs.active_slot()==2 and gs.line_history.is_empty() and _file(2)!=third,"Retry on same slot")

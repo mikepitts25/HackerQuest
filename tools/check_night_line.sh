@@ -145,6 +145,7 @@ check_script windowrules "TRAIN WINDOWS PASSED" window_test
 check_script services "SERVICES TEST PASSED" services_test
 check_script saves "SAVE COMPATIBILITY PASSED" save_compatibility
 check_script operators "OPERATOR SLOTS PASSED" operators_test
+check_script style "OPERATOR STYLE PASSED" operator_style_test
 check_script voices "CAMPAIGN ROUTE COMPLETE" campaign_test
 check_script fares "CAMPAIGN ROUTE COMPLETE" campaign_test -- --fare
 check_script runner "CAMPAIGN ROUTE COMPLETE" campaign_test -- --runner --mixed --full-pay
@@ -166,6 +167,8 @@ if [[ "${1:-}" == "--preview" ]]; then
   check_script encounters "SERVICES TEST PASSED" services_test
   check_script legacy "SAVE COMPATIBILITY PASSED" save_compatibility
   check_script profiles "OPERATOR SLOTS PASSED" operators_test
+  check_script looks "OPERATOR PREVIEW PASSED" operator_preview
+  check_script style_images "OPERATOR STYLE PASSED" operator_style_test
   check_script letters "BELL TRAIL PASSED" bells_test
   check_script overnight "NIGHTSTAND PASSED" nightstand_test
   check_script stations "STATION PROJECTS PASSED" projects_test

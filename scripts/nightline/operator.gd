@@ -1,8 +1,8 @@
 extends RefCounted
 ## Dress the same animated rig in the wardrobe, on the platform and in previews.
 const M := preload("res://scripts/nightline/models.gd")
+const Portrait := preload("res://scripts/nightline/operator_portrait.gd")
 const INK := "172235"
-const HAIR := "202235"
 const STRAP := "382636"
 const BAG := "e34a34"
 
@@ -17,7 +17,7 @@ static func _layer(owner: Node3D) -> Node3D:
 	return parts
 
 
-static func dress(rig: Node3D, skin: String, clothes: String, hat: String) -> void:
+static func dress(rig: Node3D, skin: String, clothes: String, hat: String, look: Dictionary) -> void:
 	var outfit: String = GameData.COSMETICS.get(clothes, {}).get("color", "3c4454")
 	var hat_info: Dictionary = GameData.COSMETICS.get(hat, {})
 	var shade: String = hat_info.get("color", "343957")
@@ -40,10 +40,16 @@ static func dress(rig: Node3D, skin: String, clothes: String, hat: String) -> vo
 	M.block(coat, Vector3(-.055,-.1,-.389), Vector3(.044,.045,.02), "83fff0", .007, 0, .8)
 	M.shape(head, Vector3(.52,.46,.467), skin, .132)
 	head.position.y = .47
-	head.scale = Vector3.ONE * 1.12
+	# Change only the silhouette. The head, animation pivots, collision
+	# shape and location of both feet relative to the board stay consistent.
+	var width: float = {"slim": .83, "broad": 1.18}.get(look.frame, 1.)
+	body.scale.x = width
+	head.scale = Vector3(1.0 / width, 1, 1) * 1.12
 	for code: String in ["L","R"]:
 		var x := -1.0 if code == "L" else 1.0
 		var leg: MeshInstance3D = rig.get_node("Leg" + code)
+		leg.scale.x = width
+		leg.position.x = x * .12 * width
 		M.shape(leg, Vector3(.18,.31,.215), "293648", .045)
 		M.shape(leg.get_node("Shoe" + code), Vector3(.211,.13,.32), INK, .04)
 		M.block(_layer(leg), Vector3(0,-.123,.031), Vector3(.215,.045,.323), "99614a", .02)
@@ -54,7 +60,6 @@ static func dress(rig: Node3D, skin: String, clothes: String, hat: String) -> vo
 		var cuff := _layer(arm)
 		M.block(cuff, Vector3(0,-.155,0), Vector3(.16,.075,.22), INK, .029)
 		M.block(cuff, Vector3(0,-.099,0), Vector3(.184,.038,.246), "ffe1a2", .014)
-		M.shape(head.get_node("Eye" + code), Vector3(.059,.086,.029), "12182a", .02).position = Vector3(x*.122,-.031,.235)
 		if clothes == "jacket_arcade":
 			M.block(coat,Vector3(x*.204,.17,.114),Vector3(.158,.087,.234),"f15f81",.025)
 			M.block(coat,Vector3(x*.193,.163,.233),Vector3(.136,.028,.022),"74ffe8",.009,x*-.24,.35)
@@ -68,17 +73,7 @@ static func dress(rig: Node3D, skin: String, clothes: String, hat: String) -> vo
 			for k in 3:
 				M.block(coat,Vector3(x*.124,.107-.101*k,.225),Vector3(.037,.037,.023),"ffcf53",.01,0,.4)
 			M.block(cuff,Vector3(0,-.045,0),Vector3(.187,.032,.248),"ffbd39",.01)
-		M.block(face, Vector3(x*.122-.008,-.01,.25), Vector3(.02,.021,.01), "fff5ce", .004, 0, .7)
-		M.block(face, Vector3(x*.124,.047,.234), Vector3(.083,.022,.021), HAIR, .01, x*.14)
-		M.block(face, Vector3(x*.218,.048,.092), Vector3(.085,.235,.256), HAIR, .036)
-		M.block(face, Vector3(x*.265,-.019,0), Vector3(.115,.19,.18), INK, .055)
-		M.block(face, Vector3(x*.318,-.019,0), Vector3(.03,.122,.115), "49efdb", .014, 0, .6)
-		M.block(face, Vector3(x*.334,-.019,0), Vector3(.025,.072,.062), INK, .01)
-	M.block(face, Vector3(0,-.112,.235), Vector3(.061,.012,.014), "733f3d", .006)
-	M.block(face, Vector3(0,.075,-.12), Vector3(.546,.38,.32), HAIR, .114)
-	M.block(face, Vector3(0,.163,-.005), Vector3(.557,.217,.535), HAIR, .083)
-	M.block(face, Vector3(-.105,.124,.232), Vector3(.24,.097,.097), HAIR, .044, .36)
-	M.block(face, Vector3(.124,.134,.225), Vector3(.205,.114,.112), HAIR, .044, -.38)
+	Portrait.build(head, face, skin, style, look)
 	for part in ["Cap","CapBrim","CapLogo","Beanie","BeanieFold","CrownBand","CrownSpikeL","CrownSpikeM","CrownSpikeR"]:
 		head.get_node(part).hide()
 	match style:
@@ -101,14 +96,11 @@ static func dress(rig: Node3D, skin: String, clothes: String, hat: String) -> vo
 			M.block(face, Vector3(0,.257,0), Vector3(.56,.1,.547), shade, .04, 0, .6)
 			for i in [-1,0,1]:
 				M.block(face, Vector3(.17*i,.32,.222), Vector3(.117,.117,.072), shade, .012, .7854, .6)
-		_:
-			M.block(face, Vector3(.037,.255,-.125), Vector3(.28,.225,.25), HAIR, .105)
-			M.block(face, Vector3(-.073,.226,.173), Vector3(.342,.13,.205), "302b43", .056, .15)
 	M.combine(coat,"coat/"+outfit+"/"+clothes)
-	M.combine(face,"hat/"+style+"/"+shade)
+	M.combine(face)
 
 
-static func light_booth(booth: SubViewport, portrait := false) -> void:
+static func light_booth(booth: SubViewport, portrait := false) -> Camera3D:
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 1.12 if portrait else 1.77
@@ -121,3 +113,4 @@ static func light_booth(booth: SubViewport, portrait := false) -> void:
 		light.light_color = Color(data[1])
 		light.light_energy = data[2]
 		booth.add_child(light)
+	return cam

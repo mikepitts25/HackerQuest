@@ -10,6 +10,7 @@ const PINK := Color("f6a0fa")
 const TRACK := Color("365b68")
 
 var circuit: Circuit
+var first_call := false
 var hint := -1
 var _time := 0.0
 var _active := -1
@@ -22,6 +23,8 @@ var _pulse := 0.0
 func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	accessibility_name = "Signal grid. Move with arrows. Press Enter to transmit. Tab for tools."
+	if first_call:
+		accessibility_name = "Connect Pix’s radio through the diamond relay to Train Nine. Move with arrows. Press Enter for a hint or to open the line."
 	focus_entered.connect(queue_redraw)
 	focus_exited.connect(queue_redraw)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -39,7 +42,8 @@ func _process(delta: float) -> void:
 
 
 func spacing() -> float:
-	return minf(148, minf(size.x / circuit.width, size.y / circuit.height))
+	var height := size.y - 54.0 if first_call else size.y
+	return minf(148, minf(size.x / circuit.width, height / circuit.height))
 
 
 func center(i: int) -> Vector2:
@@ -99,12 +103,16 @@ func visit(i: int) -> void:
 	if circuit.tap(i):
 		_pulse = 1.0 if _animate else 0.0
 		Audio.sfx("link", 0.025)
+	elif first_call and circuit.taps.is_empty():
+		# The triangle is already powered. A tap on it should still help
+		# a first-time player who expected to turn the radio on.
+		circuit.tip = "Pix’s radio is on. Tap the dot above or to the right of the triangle, then the diamond."
 	queue_redraw()
 	changed.emit()
 
 
 func _draw() -> void:
-	if not circuit or size.x < 1 or size.y < 1:
+	if not circuit or size.x < 1 or spacing() < 1:
 		return
 	var spec := UITheme.surface(12, Color("081f2b"))
 	spec.border_color = Color("fff7ca") if has_focus(true) else Color("214551")
@@ -139,6 +147,18 @@ func _draw() -> void:
 	for i in circuit.cells.length():
 		if circuit.cells[i] != "#":
 			_draw_node(i, center(i), r)
+	if first_call:
+		# The first wire is a map of the call. Use the empty spaces beside
+		# its three landmarks so the labels never cover a usable wire.
+		_caption("PIX", center(circuit.cells.find("S")) + Vector2.DOWN * (r * 1.35 + 17), MT)
+		_caption("RELAY", center(circuit.cells.find("D")) + Vector2.UP * (r * 1.35 + 17), MT)
+		_caption("TRAIN", center(circuit.cells.find("E")) + Vector2.LEFT * (r * 1.35 + 37), UITheme.PAPER)
+
+
+func _caption(words: String, at: Vector2, color: Color) -> void:
+	var font: Font = UITheme.HEAD
+	var origin := at + Vector2(-60, (font.get_ascent(22) - font.get_descent(22)) * .5)
+	draw_string(font, origin, words, HORIZONTAL_ALIGNMENT_CENTER, 120, 22, color)
 
 
 func _draw_node(i: int, p: Vector2, r: float) -> void:

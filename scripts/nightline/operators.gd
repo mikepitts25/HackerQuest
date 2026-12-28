@@ -5,6 +5,7 @@ signal continuing(slot: int)
 signal starting(slot: int, replace_existing: bool)
 const Print := preload("res://scripts/nightline/print.gd")
 const Operator := preload("res://scripts/nightline/operator.gd")
+const Appearance := preload("res://scripts/nightline/appearance.gd")
 const Model := preload("res://assets/iso/characters/char_player.tscn")
 var _confirm: Control
 var _entries: Array
@@ -60,7 +61,7 @@ func _card(parent: Control, entry: Dictionary, recent: bool) -> Button:
 		var identity := Print.row(card,18)
 		_avatar(identity,entry)
 		var text := Print.column(identity,3)
-		Print.label(text,entry.handle.left(16),34,UITheme.PAPER,UITheme.STRONG,true)
+		Print.label(text,Appearance.identity(entry.handle.left(16),entry.appearance),34,UITheme.PAPER,UITheme.STRONG,true)
 		var role := str(entry.background).capitalize() if entry.background!="none" else "Operator"
 		var area: String = GameData.DISTRICTS.get(entry.last_district,{}).get("name","Home")
 		Print.label(text,"%s    /    %s    /    $%d" % [role,area,entry.cash],23,UITheme.TEXT,UITheme.BODY,true)
@@ -97,12 +98,13 @@ func _avatar(parent: Control, entry: Dictionary) -> void:
 	view.transparent_bg = true
 	view.own_world_3d = true
 	photo.add_child(view)
-	Operator.light_booth(view,true)
+	var camera := Operator.light_booth(view,true)
+	if entry.appearance.hair == "buns": camera.size = 1.36
 	var avatar: Node3D = Model.instantiate()
+	avatar.get_node("AnimationPlayer").autoplay = ""
 	view.add_child(avatar)
 	avatar.rotation.y = .34
-	var skin: String = entry.skin if str(entry.skin).is_valid_html_color() else "e8b890"
-	Operator.dress(avatar,skin,entry.outfit,entry.hat)
+	Operator.dress(avatar,entry.skin,entry.outfit,entry.hat,entry.appearance)
 	photo.texture = view.get_texture()
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 

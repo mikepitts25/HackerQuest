@@ -64,7 +64,7 @@ application/short_version="1.0"
 application/version="1.0"
 application/icon="res://assets/nightline/bell.svg"
 application/architectures="universal"
-codesign/codesign=1
+codesign/codesign=0
 EOF
 check_task() {
   local log="$dest/$1.log" rc=0
@@ -86,6 +86,9 @@ printf '\n[editor]\nimport/use_multiple_threads=false\n' >> "$src/project.godot"
 check_task import --path "$src" --import
 mv "$dest/preview-project.tmp" "$src/project.godot"
 check_task export --path "$src" --export-release "Night Line macOS" "$app"
+# This local playtest ships only GDScript. Sign the finished bundle with
+# macOS so the Mono editor doesn't add unused JIT entitlements.
+codesign --force --sign - --options runtime --timestamp=none "$app" >"$dest/sign.log" 2>&1
 codesign --verify --deep --strict --verbose=2 "$app" >"$dest/signature.log" 2>&1
 executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
 for arch in arm64 x86_64; do lipo "$app/Contents/MacOS/$executable" -verify_arch "$arch"; done

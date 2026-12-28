@@ -25,6 +25,8 @@ func _check() -> void:
 			"assets/nightline/weather.gdshader","scenes/iso/iso_main.tscn",
 			"scripts/nightline/station_office.gd","scripts/nightline/last_train.gd","scripts/nightline/trace_review.gd",
 			"scripts/nightline/operators.gd","scripts/nightline/neighborhood.gd","scripts/nightline/street_plan.gd",
+			"scripts/nightline/appearance.gd","scripts/nightline/operator_hair.gd","scripts/nightline/operator_portrait.gd",
+			"assets/nightline/makeup.gdshader","assets/ui/icons/operator.svg",
 			"scripts/nightline/preferences.gd","scripts/nightline/credits.gd","assets/ui/icons/fader.svg",
 			"scripts/nightline/passenger.gd","scripts/nightline/speech.gd","scripts/nightline/cafe_booth.gd"]:
 		if not load("res://"+entry):

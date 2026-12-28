@@ -4,6 +4,12 @@ extends "res://tests/portrait_test.gd"
 const DATA := preload("res://scripts/game_data.gd")
 
 
+func _with_insets(frame: MarginContainer) -> void:
+	frame.add_theme_constant_override("margin_top",118)
+	frame.add_theme_constant_override("margin_bottom",74)
+	await wait_n()
+
+
 func scenario() -> void:
 	_device = "readability"
 	root.size = SIZES.compact
@@ -33,6 +39,9 @@ func scenario() -> void:
 	var call := current_scene.get_node_or_null("Transmission")
 	if not ok(call!=null,"Releasing the button answers the call"):return
 	ok(call._send.disabled and call._send.get_draw_mode()==BaseButton.DRAW_DISABLED,"Disabled send state")
+	await _with_insets(call._col.get_parent())
+	ok(call.rail.spacing()>=86. and call._send.get_global_rect().end.y<=1206., "First call keeps tap space and avoids the home indicator")
+	await view(call,"call_insets")
 	await tap(call.rail.global_position+call.rail.center(7))
 	ok(not call.circuit.tip.is_empty() and call._guide.text==call.circuit.tip,"Rejected link is explained")
 	await view(call,"bad_link")
@@ -47,8 +56,17 @@ func scenario() -> void:
 	var edit: LineEdit = current_scene._handle_edit
 	edit.text="WWWWWWWWWWWWWWWW"
 	ok(edit.text.length()==16,"Maximum-length handle")
+	await _with_insets(current_scene._scroll.get_parent().get_parent())
+	current_scene._buttons.gender.unlisted.text = "Sans mention"
+	current_scene._buttons.gender.nonbinary.text = "Non binaire"
+	current_scene._buttons.gender.fluid.text = "Genre fluide"
 	current_scene._perk.text = "Gagnez un point de réputation supplémentaire à chaque fois que vous faites vos preuves."
 	await view(current_scene,"operator")
+	var begin := button(current_scene,"Enter the Plaza")
+	ok(button(current_scene,"Shuffle").global_position.y>=118. and begin.get_global_rect().end.y<=1206.,"Editor clears the sensor and home indicator")
+	if not await press("Tab_makeup"):return
+	await view(current_scene,"makeup_insets")
+	if not await press("Tab_profile"):return
 	if not await press("Enter the Plaza"): return
 	await wait_n(12)
 	main=current_scene
@@ -63,6 +81,8 @@ func scenario() -> void:
 	gs.cpu=28
 	gs.max_cpu=28
 	gs.botnet_size=12
+	for id: String in DATA.COSMETICS:
+		if not gs.owns_cosmetic(id): gs.owned_cosmetics.append(id)
 	for k: String in DATA.CONSUMABLES: gs.inventory[k]=25
 	for k: String in DATA.ITEMS: gs.inventory[k]=12
 	gs.stats_changed.emit()
@@ -90,6 +110,17 @@ func scenario() -> void:
 		if not ok(parent!=hud and gs.is_ui_locked(),"Open "+menu): continue
 		audit(parent,menu)
 		if menu in ["show_goods","_open_wifi","show_settings","MoreButton","_open_phone"]: await snap("test_"+menu)
+		if menu=="MoreButton":
+			if not await press("EditLook",parent):return
+			var mirror := hud.get_node("EditOperator")
+			await view(mirror,"edit")
+			if not await press("Tab_style",mirror):return
+			if not await press("outfit_jacket_arcade",mirror):return
+			if not await press("hat_hat_conductor",mirror):return
+			if not await press("headphones_ice",mirror):return
+			await view(mirror,"wardrobe")
+			ok(mirror._choice.hat=="hat_conductor" and mirror._choice.headphones=="ice" and mirror._choice.outfit=="jacket_arcade","Full wardrobe including station and arcade rewards")
+			if not await press("Cancel",mirror):return
 		if not await press("Back to city",parent):return
 	main.shop.open()
 	await wait_n(8)
