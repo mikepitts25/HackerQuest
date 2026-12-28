@@ -6,9 +6,10 @@ Apple team: Colibri Code LLC (`33YM89B48D`)
 Distribution profile: `HackerQuest App Store Colibri`
 Internal audience: `Internal iPhone Testing` (the two established internal accounts)
 
-The first delivery is version **1.0.0, build 1**. See
-`docs/qa/testflight-1.0.0-1/` for the artifact and Apple receipts. The signed IPA
-and archive are retained under the ignored `build/ios/` directory.
+The Night Line candidate is **1.0.0, build 2**. The first delivery’s receipts
+remain in [build 1](qa/testflight-1.0.0-1/README.md). Local release files live
+under the ignored `build/ios/` directory. Keep the latest signed archive and
+IPA, with compressed symbols for earlier releases.
 
 ## Release procedure
 
@@ -16,7 +17,8 @@ and archive are retained under the ignored `build/ios/` directory.
    `docs/submission/`. Commit and merge the intended source onto `main`.
 2. Run `tools/check_fun_pass.sh --preview` and `tools/check_local_work.sh --preview`
    **sequentially**. Native renderer windows can interfere with each other's
-   pointer/focus tests. Tests use isolated user-data profiles.
+   pointer/focus tests. Tests use isolated user-data profiles. Run the full
+   `tools/check_night_line.sh --preview` suite for Night Line as well.
 3. Use a matching non-Mono Godot 4.7.2 editor for import/export. The local Mono
    editor can abort in its threaded resource importer. Set `GODOT_BIN` when
    running the QA scripts. Keep `textures/vram_compression/import_etc2_astc=true`:
@@ -37,7 +39,9 @@ and archive are retained under the ignored `build/ios/` directory.
    `testFlightInternalTestingOnly=true`.
 7. Verify the IPA signature, bundle/version/build, distribution entitlement,
    certificate/profile match, staged-source manifest and packaged PCK hash.
-   Record the IPA SHA-256. Keep all private keys outside the repository.
+   Record the IPA SHA-256. Use `tools/check_night_line_pack.sh` on the extracted
+   pack to boot, finish both campaign extremes, and play One Credit in a
+   temporary profile. Keep all private keys outside the repository.
 8. Validate with Apple, upload once, retain the delivery receipt, and poll that
    exact build until processing is `VALID`. Read back its internal-group
    membership, tester count, beta state and exact What to Test notes.

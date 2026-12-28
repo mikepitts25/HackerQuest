@@ -10,6 +10,10 @@ extends Node3D
 ## Districts are rebuilt from scratch on every visit, so any persistent state
 ## (searched trash, etc.) must live in GameState, not here.
 
+const Wardrobe := preload("res://scripts/nightline/wardrobe.gd")
+const Frontage := preload("res://scripts/nightline/frontage.gd")
+const Architecture := preload("res://scripts/nightline/architecture.gd")
+const Sightlines := preload("res://scripts/nightline/sightlines.gd")
 const PX := 1.0 / 80.0  # meters per legacy 2D pixel
 
 const InteractableScript := preload("res://scripts/iso/interactable_3d.gd")
@@ -27,10 +31,7 @@ const CHAR_SCENES := {
 	"oracle": "res://assets/iso/characters/char_oracle.tscn",
 }
 const CITIZEN_SCENE := "res://assets/iso/characters/char_citizen.tscn"
-const EXIT_SCENE := "res://assets/iso/props/prop_exit_marker.tscn"
 const TRASH_SCENE := "res://assets/iso/props/prop_trash_pile.tscn"
-const JOB_BOARD_SCENE := "res://assets/iso/props/prop_job_board.tscn"
-const COUNTER_SCENE := "res://assets/iso/props/prop_shop_counter.tscn"
 const RACK_SCENE := "res://assets/iso/props/prop_server_rack.tscn"
 const BED_SCENE := "res://assets/iso/props/prop_bed.tscn"
 const DESK_SCENE := "res://assets/iso/props/prop_desk_terminal.tscn"
@@ -70,6 +71,8 @@ const JOB_ARCHETYPES := {
 }
 var main: Node
 var area_size := Vector2(12, 9)  # meters
+var _streets: Array[ShaderMaterial] = []
+var _paving_sun := false
 var _spawns := {}                # spawn id -> Vector2 (x, z)
 var _buildings: Array = []       # {node, tall} — for botnet LEDs
 
@@ -79,6 +82,7 @@ var _buildings: Array = []       # {node, tall} — for botnet LEDs
 # which the legacy 2D shell still reads at its original small scale.
 var _npc_overrides := {}
 var _active_street_hostile: Node3D
+var _doors: Array[Dictionary] = []
 var _street_encounter_started := false
 # The district's placed R10T crew boss (one per district that has one, until
 # defeated). Kept so the transit gate can run him over to the player.
@@ -100,14 +104,17 @@ var traffic_lanes: Array = []
 func build(p_main: Node) -> void:
 	main = p_main
 	_build()
-	_ground_apron()
+	if not _doors.is_empty():
+		GameState.stats_changed.connect(_refresh_exits)
+	if main.get("current_district_id") != "home": _ground_apron()
 	preload("res://scripts/iso/city_set_dressing.gd").populate(self, str(main.get("current_district_id")))
 	var atmosphere := Node3D.new()
 	atmosphere.set_script(preload("res://scripts/iso/street_atmosphere.gd"))
 	add_child(atmosphere)
 	atmosphere.build(self, str(main.get("current_district_id")), area_size)
-	_add_heat_patrol()
-	_add_police_presence()
+	if main.get("current_district_id") != "home" or GameState.trace_active:
+		_add_heat_patrol()
+		_add_police_presence()
 	_add_botnet_glow()
 	if ambient_life_enabled:
 		_spawn_crowd(_crowd_size())
@@ -116,8 +123,16 @@ func build(p_main: Node) -> void:
 	_render_work_sources()
 	_render_job_markers()
 	_render_cryptogram_clues()
+	if not _streets.is_empty():
+		_update_paving()
+		GameState.stats_changed.connect(_update_paving)
 	_spawn_street_encounter()
 	_spawn_crew_boss()
+	var index := preload("res://scripts/nightline/line.gd").ORDER.find(main.get("current_district_id"))
+	if index >= 0 and main.has_method("open_relay"):
+		preload("res://scripts/nightline/relay.gd").new().install(self, index)
+		preload("res://scripts/nightline/platform.gd").new().install(self, index)
+		Sightlines.new().install(self,main.player)
 
 
 # Override in subclasses. Set area_size, then lay out the district.
@@ -178,14 +193,35 @@ func _slab(pos: Vector2, size: Vector2, thickness: float, y: float, color: Color
 	mat.albedo_color = color
 	mat.roughness = 0.95
 	bm.material = mat
-	if y <= 0.0 and thickness <= 0.12 and area_size.x > 20:
+	if y <= 0.03 and thickness <= 0.12 and area_size.x > 20:
 		var pavement := ShaderMaterial.new()
 		pavement.shader = preload("res://assets/iso/street_surface.gdshader")
 		pavement.set_shader_parameter("base_color", color)
+		var line := preload("res://scripts/nightline/line.gd")
+		var n := line.ORDER.find(main.get("current_district_id"))
+		pavement.set_shader_parameter("signs", preload("res://assets/nightline/stations.png"))
+		if n in [0,1,2,3]:
+			var lanes := [Vector4(29,30.5,47,16.9),Vector4(25.8,19.5,47,32.4),
+				Vector4(13,13.4,32.5,21.2),Vector4(17.2,21,36.4,35.6)]
+			pavement.set_shader_parameter("avenues", lanes[n])
+			pavement.set_shader_parameter("paint", Color(["ffbd55","ff8a59","a7bcfb","8ce3df"][n]))
+		if n >= 0:
+			pavement.set_shader_parameter("relay", line.CHAPTERS[n].at)
+			pavement.set_shader_parameter("spill", Color(["ff8235","ff5539","8088ff","83efff","e34593","38ffc8"][n]))
+			pavement.set_shader_parameter("panel", Vector2(n%2, floori(n/2.0)))
+		pavement.set_shader_parameter("rainy", n in [0,1,2,3,5])
+		if n in [0,1,3,5]: _streets.append(pavement)
 		bm.material = pavement
 	m.mesh = bm
 	m.position = Vector3(pos.x + size.x / 2.0, y, pos.y + size.y / 2.0)
 	add_child(m)
+
+
+func _update_paving() -> void:
+	if _paving_sun == GameState.daybreak: return
+	_paving_sun = GameState.daybreak
+	for pavement in _streets:
+		pavement.set_shader_parameter("daybreak",_paving_sun)
 
 
 # Walls the perimeter of area_size (low visible curbs that also collide).
@@ -231,6 +267,7 @@ func _collider(pos: Vector2, size: Vector3) -> void:
 func _sign(text: String, pos: Vector2, height := 1.9, font_size := 48) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
+	l.font = UITheme.HEAD
 	l.font_size = font_size
 	l.pixel_size = 0.0065
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -248,7 +285,10 @@ func _prop(path: String, pos: Vector2, yaw_deg := 0.0) -> Node3D:
 	p.rotation.y = deg_to_rad(yaw_deg)
 	add_child(p)
 	if path.begins_with("res://assets/iso/buildings/"):
-		_buildings.append({"node": p, "tall": path.contains("tower")})
+		var tall := path.contains("tower")
+		_buildings.append({"node": p, "tall": tall})
+		Architecture.tenement(p,tall)
+		Sightlines.mark(p,1.66 if tall else 1.43,4.52 if tall else 2.22)
 	return p
 
 
@@ -260,24 +300,9 @@ func _interact(visual: Node3D, prompt: String, size: Vector3, action: Callable) 
 	return obj
 
 
-# Generic colored-box interactable for things without a dedicated prop yet —
-# the 3D equivalent of the 2D colored rect + label.
+# Smaller street services and lost property share a stable interaction volume.
 func _box_interactable(prompt: String, pos: Vector2, size: Vector3, color: Color, label: String, action: Callable) -> Area3D:
-	var holder := Node3D.new()
-	holder.position = Vector3(pos.x, 0, pos.y)
-	add_child(holder)
-	var m := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.9
-	bm.material = mat
-	m.mesh = bm
-	m.position.y = size.y / 2.0
-	holder.add_child(m)
-	if label != "":
-		_sign(label, pos, size.y + 0.45, 36)
+	var holder := Frontage.cache_or_stall(self,pos,label,color)
 	return _interact(holder, prompt, size, action)
 
 
@@ -303,18 +328,41 @@ func _render_cryptogram_clues() -> void:
 		marker.add_to_group("cryptogram_clue")
 
 
-# A door to another district: glowing arch + travel interactable. Locked
-# doors dim and explain the status requirement instead of travelling.
+# The entrance stays in place when the player gains a rank nearby. Replacing
+# only the sign and turnstile keeps the current interaction and path valid.
 func _exit(label: String, pos: Vector2, target_district: String, target_spawn: String, yaw_deg := 0.0) -> void:
-	var marker := _prop(EXIT_SCENE, pos, yaw_deg)
-	var unlocked: bool = GameState.district_unlocked(target_district)
-	var face := ("→ %s" % label) if unlocked else ("LOCKED %s" % label)
-	_sign(face, pos, 2.1, 40)
-	var prompt := ("Go to %s" % label) if unlocked else ("%s — locked" % label)
-	var it := _interact(marker, prompt, Vector3(1.2, 1.6, 1.0),
+	var door := Node3D.new()
+	door.position = Vector3(pos.x,0,pos.y)
+	door.rotation.y = deg_to_rad(yaw_deg)
+	add_child(door)
+	var it := _interact(door, "", Vector3(1.2, 1.6, 1.0),
 			func() -> void: _try_exit(target_district, target_spawn, label))
-	if not unlocked:
-		it.set_dim(true)
+	var entry := {"door":door, "label":label, "target":target_district, "area":it}
+	_doors.append(entry)
+	_draw_exit(entry, GameState.district_unlocked(target_district))
+
+
+func _draw_exit(entry: Dictionary, unlocked: bool) -> void:
+	if entry.has("art"):
+		entry.art.hide()
+		entry.art.queue_free()
+	entry.unlocked = unlocked
+	entry.area.prompt_text = ("Go to %s" if unlocked else "%s — locked") % entry.label
+	entry.art = Frontage.portal(entry.door, entry.label, unlocked)
+	entry.art.rotation.y = -entry.door.rotation.y
+
+
+func _refresh_exits() -> void:
+	if is_queued_for_deletion():
+		return
+	var changed := false
+	for entry in _doors:
+		var unlocked: bool = GameState.district_unlocked(entry.target)
+		if unlocked != entry.unlocked:
+			_draw_exit(entry,unlocked)
+			changed = true
+	if changed and is_instance_valid(main.get("player")):
+		main.player.refresh_prompt()
 
 
 func _try_exit(target_district: String, target_spawn: String, label: String) -> void:
@@ -330,6 +378,8 @@ func _spawn_npcs(district_id: String) -> void:
 	var visitors := 0
 	for npc_id in GameData.NPCS:
 		var npc: Dictionary = GameData.NPCS[npc_id]
+		if npc_id == "riot" and GameState.cafe_riot_beaten:
+			continue
 		if GameState.npc_district(npc_id) != district_id:
 			continue
 		# R10T crew bosses get a dedicated, challengeable avatar (_spawn_crew_boss),
@@ -358,6 +408,10 @@ func _spawn_npcs(district_id: String) -> void:
 		ch.position = Vector3(pos.x, 0, pos.y)
 		ch.rotation.y = deg_to_rad(30)
 		add_child(ch)
+		Wardrobe.dress(ch,npc_id)
+		ch.set_meta("resident_id",npc_id)
+		if npc_id in ["vex","marlowe","sparks","ozark","tess"]:
+			ch.set_meta("waypoint","contact_"+npc_id)
 		var id: String = npc_id  # capture for the closure
 		_interact(ch, "Talk to %s" % npc.name, Vector3(0.6, 1.3, 0.6),
 				func() -> void: main.talk_npc(id))
@@ -398,9 +452,10 @@ func _spawn_wanderers(district_id: String) -> void:
 		add_child(ch)
 		_tint_body(ch, Color(w.color))
 		_vary_citizen(ch)
+		Wardrobe.dress(ch)
 		var nm: String = w.name
 		_interact(ch, "Talk to %s" % nm, Vector3(0.6, 1.3, 0.6),
-				func() -> void: main.talk_wanderer(nm))
+				func() -> void: main.talk_wanderer(nm)).add_to_group("passer_by")
 
 
 # Crowd size scales with district area so the bigger districts feel busier.
@@ -438,9 +493,10 @@ func _spawn_crowd(n: int) -> void:
 		add_child(ch)
 		_tint_body(ch, Color(GameData.CITIZEN_TINTS.pick_random()))
 		_vary_citizen(ch)
+		Wardrobe.dress(ch)
 		var nm: String = GameData.CITIZEN_NAMES.pick_random()
 		_interact(ch, "Greet %s" % nm, Vector3(0.6, 1.3, 0.6),
-				func() -> void: main.talk_wanderer(nm))
+				func() -> void: main.talk_wanderer(nm)).add_to_group("passer_by")
 
 
 # Recolors a citizen's torso so wanderers keep their GameState identity color.
@@ -534,9 +590,10 @@ func _spawn_hoverboarders(n: int) -> void:
 		add_child(ch)
 		_tint_body(ch, Color(GameData.CITIZEN_TINTS.pick_random()))
 		_vary_citizen(ch)
+		Wardrobe.dress(ch)
 		var nm: String = GameData.CITIZEN_NAMES.pick_random()
 		_interact(ch, "Greet %s" % nm, Vector3(0.6, 1.3, 0.6),
-				func() -> void: main.talk_wanderer(nm))
+				func() -> void: main.talk_wanderer(nm)).add_to_group("passer_by")
 
 
 # --- one R10T per zone --------------------------------------------------------
@@ -570,7 +627,7 @@ func _spawn_street_encounter() -> void:
 		return
 	# Never a second R10T: if the rival (or a café duel) is already in this zone,
 	# skip the roaming r10t ambush this time.
-	if enemy_id == "r10t" and _has_r10t_avatar():
+	if enemy_id == "r10t" and (GameState.cafe_riot_beaten or _has_r10t_avatar()):
 		return
 	var margin := 1.4
 	var zone := wander_zone
@@ -595,6 +652,7 @@ func _spawn_street_encounter() -> void:
 		ch.add_to_group("r10t_avatar")  # one R10T per zone
 	_tint_body(ch, Color("ff5a66") if enemy_id == "r10t" else Color("c84b55"))
 	_vary_citizen(ch)
+	Wardrobe.dress(ch,enemy_id)
 	var trigger := _interact(ch, "Bump into %s" % enemy.name, Vector3(1.0, 1.5, 1.0),
 			func() -> void: _begin_street_encounter(enemy_id, ch))
 	trigger.add_to_group("street_encounter_trigger")
@@ -627,6 +685,12 @@ func _begin_street_encounter(enemy_id: String, hostile: Node3D) -> void:
 
 
 func resolve_street_encounter(enemy_id: String, outcome: String) -> void:
+	if enemy_id == _crew_boss_id and outcome == "win":
+		if is_instance_valid(_crew_boss_node):
+			_crew_boss_node.queue_free()
+		_crew_boss_id = ""
+		_crew_boss_node = null
+		return
 	if not is_instance_valid(_active_street_hostile):
 		return
 	if str(_active_street_hostile.get_meta("enemy_id", "")) != enemy_id:
@@ -727,16 +791,17 @@ func _spawn_crew_boss() -> void:
 	ch.rotation.y = deg_to_rad(30)
 	ch.scale = Vector3.ONE * 1.14  # reads as a heavier figure than the crowd
 	add_child(ch)
-	_tint_body(ch, Color("c81e2b"))
+	Wardrobe.dress(ch,crew_id)
 	_crew_boss_node = ch
 	_crew_boss_id = crew_id
 
 	var label := Label3D.new()
-	label.text = "⚠ %s\n[R10T CREW]" % enemy.name
-	label.font_size = 30
+	label.text = enemy.name.to_upper()
+	label.font = UITheme.HEAD
+	label.font_size = 42
 	label.pixel_size = 0.0065
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.modulate = Color("ff6b6b")
+	label.modulate = Color("ff8072")
 	label.outline_size = 8
 	label.position = Vector3(0, 2.0, 0)
 	ch.add_child(label)
@@ -849,53 +914,11 @@ func _job_marker(pos: Vector2, color: Color, label_text: String, prompt: String,
 	var holder := Node3D.new()
 	holder.position = Vector3(pos.x, 0, pos.y)
 	holder.add_to_group("job_marker")
+	holder.set_meta("job_id", jid)
+	holder.set_meta("local_work",local_work)
 	add_child(holder)
 
-	var disc := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 1.0
-	cm.bottom_radius = 1.0
-	cm.height = 0.04
-	var dmat := StandardMaterial3D.new()
-	dmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	dmat.albedo_color = Color(color.r, color.g, color.b, 0.7)
-	dmat.emission_enabled = true
-	dmat.emission = color
-	dmat.emission_energy_multiplier = 1.8
-	cm.material = dmat
-	disc.mesh = cm
-	disc.position.y = 0.03
-	holder.add_child(disc)
-
-	var beam := MeshInstance3D.new()
-	var bm := CylinderMesh.new()
-	bm.top_radius = 0.12
-	bm.bottom_radius = 0.12
-	bm.height = 3.0
-	var bmat := StandardMaterial3D.new()
-	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bmat.albedo_color = Color(color.r, color.g, color.b, 0.22)
-	bmat.emission_enabled = true
-	bmat.emission = color
-	bmat.emission_energy_multiplier = 1.3
-	bm.material = bmat
-	beam.mesh = bm
-	beam.position.y = 1.5
-	holder.add_child(beam)
-
-	var lbl := Label3D.new()
-	lbl.text = "◆ GIG\n%s" % label_text
-	lbl.font_size = 30
-	lbl.pixel_size = 0.0065
-	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.modulate = color
-	lbl.outline_size = 8
-	lbl.position = Vector3(0, 2.4, 0)
-	holder.add_child(lbl)
-
-	var pulse := disc.create_tween().set_loops()
-	pulse.tween_property(disc, "scale", Vector3(1.15, 1, 1.15), 0.8)
-	pulse.tween_property(disc, "scale", Vector3.ONE, 0.8)
+	Frontage.route_marker(holder, label_text, color, GameState.reduced_motion)
 
 	# Completing emits jobs_changed → main refreshes markers (frees this one).
 	_interact(holder, prompt, Vector3(1.6, 1.6, 1.6),
@@ -986,13 +1009,14 @@ func _spawn_cop(_index: int, tracker := false) -> void:
 	ch.add_to_group("police_pressure")
 	add_child(ch)
 	_tint_body(ch, Color("2f5f86") if not tracker else Color("b91c2b"))
+	Wardrobe.dress(ch,"tracker_unit" if tracker else "patrol")
 	# During a trace you can turn and fight a tracker (G6) instead of running —
 	# win and the trace ends with heat cleared; lose and they bust you.
 	if tracker:
 		_interact(ch, "Fight the trace unit", Vector3(0.7, 1.4, 0.7),
 				func() -> void:
 					if GameState.trace_active:
-						main.start_combat("tracker_unit"))
+						main.review_trace())
 	var label := Label3D.new()
 	label.text = "TRACE UNIT" if tracker else "BEAT COP"
 	label.font_size = 28
@@ -1075,57 +1099,25 @@ const AD_LIBRARY := [
 	{"slogan": "DERMA-INK\nget chromed", "color": Color(0.9, 0.3, 0.9)},
 ]
 
-# A big roadside billboard: two posts and a bright emissive ad panel with a
-# slogan. Pass `ad` to pin a specific face, else one is picked at random.
-func _billboard(pos: Vector2, yaw_deg := 0.0, ad := {}) -> void:
+# Show the artwork and type toward the fixed camera, on both sides of town.
+func _billboard(pos: Vector2, _yaw_deg := 0.0, ad := {}) -> void:
 	if ad.is_empty():
-		ad = AD_LIBRARY[randi() % AD_LIBRARY.size()]
-	var holder := Node3D.new()
-	holder.position = Vector3(pos.x, 0, pos.y)
-	holder.rotation.y = deg_to_rad(yaw_deg)
-	add_child(holder)
-	for dx in [-1.5, 1.5]:
-		var post := MeshInstance3D.new()
-		var pm := BoxMesh.new()
-		pm.size = Vector3(0.2, 3.2, 0.2)
-		var pmat := StandardMaterial3D.new()
-		pmat.albedo_color = Color(0.1, 0.11, 0.13)
-		pm.material = pmat
-		post.mesh = pm
-		post.position = Vector3(dx, 1.6, 0)
-		holder.add_child(post)
-	var panel := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(3.8, 2.1, 0.18)
-	var mat := StandardMaterial3D.new()
-	var c: Color = ad.color
-	mat.albedo_color = c.darkened(0.2)
-	mat.emission_enabled = true
-	mat.emission = c
-	mat.emission_energy_multiplier = 0.9
-	bm.material = mat
-	panel.mesh = bm
-	panel.position = Vector3(0, 3.8, 0)
-	holder.add_child(panel)
-	var lbl := Label3D.new()
-	lbl.text = ad.slogan
-	lbl.font_size = 64
-	lbl.pixel_size = 0.006
-	lbl.modulate = Color(1, 1, 1, 0.97)
-	lbl.outline_size = 14
-	lbl.outline_modulate = Color(0, 0, 0, 0.85)
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.position = Vector3(0, 3.8, 0.11)
-	holder.add_child(lbl)
+		ad = AD_LIBRARY[absi(hash(pos)) % AD_LIBRARY.size()]
+	var panel := Architecture.advert(self,pos,ad)
+	Sightlines.mark(panel,1.97,4.73,2.52)
 
 
 # A food venue you can buy a meal at: restores energy for cash (a top-up that
 # isn't sleep). Renders a lit stall with an awning and a glowing sign.
 func _eatery(label: String, pos: Vector2, cost: int, energy_gain: int, accent := Color(1.0, 0.55, 0.3), yaw_deg := 0.0) -> void:
+	# A city vendor can be approached from any side. Keep the original cart
+	# geometry for noodles and give the other stalls a staffed counter.
+	var meal := [label,cost,energy_gain]
 	var lower := label.to_lower()
 	if "noodle" in lower or "ramen" in lower or label in ["Underpass Cart", "Zero/One Counter"]:
 		var cart := _prop("res://assets/iso/props/city/prop_noodle_cart.tscn", pos, yaw_deg)
 		cart.set_accent(accent)
+		cart.set_meta("meal",meal)
 		var glow := OmniLight3D.new()
 		glow.position = Vector3(0, 1.7, 0.4)
 		glow.light_color = accent
@@ -1136,40 +1128,8 @@ func _eatery(label: String, pos: Vector2, cost: int, energy_gain: int, accent :=
 		_interact(cart, "Eat at %s ($%d)" % [label, cost], Vector3(2.6, 1.4, 1.6),
 				func() -> void: GameState.buy_meal(label, cost, energy_gain))
 		return
-	var holder := Node3D.new()
-	holder.position = Vector3(pos.x, 0, pos.y)
-	holder.rotation.y = deg_to_rad(yaw_deg)
-	add_child(holder)
-	var body := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(2.6, 1.1, 1.3)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.12, 0.13, 0.16)
-	mat.roughness = 0.85
-	bm.material = mat
-	body.mesh = bm
-	body.position.y = 0.55
-	holder.add_child(body)
-	var awn := MeshInstance3D.new()
-	var am := BoxMesh.new()
-	am.size = Vector3(3.0, 0.14, 1.7)
-	var amat := StandardMaterial3D.new()
-	amat.albedo_color = accent
-	amat.emission_enabled = true
-	amat.emission = accent
-	amat.emission_energy_multiplier = 1.1
-	am.material = amat
-	awn.mesh = am
-	awn.position = Vector3(0, 1.45, 0.25)
-	awn.rotation.x = deg_to_rad(-8)
-	holder.add_child(awn)
-	var light := OmniLight3D.new()
-	light.light_color = accent
-	light.light_energy = 1.3
-	light.omni_range = 4.5
-	light.position = Vector3(0, 1.7, 0.4)
-	holder.add_child(light)
-	_sign(label, pos, 2.3, 40)
+	var holder := Frontage.shop(self,pos,label,accent.to_html(false))
+	holder.set_meta("meal",meal)
 	_collider(pos, Vector3(2.6, 1.1, 1.3))
 	# Interact volume on the holder (ground origin), so the reach box sits right.
 	_interact(holder, "Eat at %s ($%d)" % [label, cost], Vector3(2.6, 1.4, 1.6),
@@ -1179,59 +1139,18 @@ func _eatery(label: String, pos: Vector2, cost: int, energy_gain: int, accent :=
 # A planter box with foliage — quiet decor to break up open ground (no collider,
 # so the crowd and player flow around it freely).
 func _planter(pos: Vector2) -> void:
-	var box := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.9, 0.4, 0.9)
-	var bmat := StandardMaterial3D.new()
-	bmat.albedo_color = Color(0.13, 0.14, 0.17)
-	bm.material = bmat
-	box.mesh = bm
-	box.position = Vector3(pos.x, 0.2, pos.y)
-	add_child(box)
-	var foliage := MeshInstance3D.new()
-	var fm := BoxMesh.new()
-	fm.size = Vector3(0.8, 0.6, 0.8)
-	var fmat := StandardMaterial3D.new()
-	fmat.albedo_color = Color(0.18, 0.4, 0.22)
-	fm.material = fmat
-	foliage.mesh = fm
-	foliage.position = Vector3(pos.x, 0.7, pos.y)
-	add_child(foliage)
+	Frontage.garden(self, pos)
 
 
-# A stylized tree: a trunk and a few stacked canopy tufts, with per-call color
-# and rotation jitter so a row of them doesn't look stamped. A slim trunk
-# collider keeps you from walking through it. `scale` sizes the whole tree.
+# Batched tree crowns and fallen leaves. Keep the existing trunk collision.
 func _tree(pos: Vector2, scale := 1.0) -> void:
-	var holder := Node3D.new()
-	holder.position = Vector3(pos.x, 0, pos.y)
-	holder.rotation.y = randf() * TAU
-	add_child(holder)
-	var trunk := MeshInstance3D.new()
-	var tm := BoxMesh.new()
-	tm.size = Vector3(0.22 * scale, 1.2 * scale, 0.22 * scale)
-	var tmat := StandardMaterial3D.new()
-	tmat.albedo_color = Color(0.18, 0.13, 0.1)
-	tmat.roughness = 1.0
-	tm.material = tmat
-	trunk.mesh = tm
-	trunk.position.y = 0.6 * scale
-	holder.add_child(trunk)
-	var leaf := Color(0.14, 0.34, 0.2).lerp(Color(0.1, 0.42, 0.32), randf())
-	# Three tapering canopy tiers stacked up the trunk.
-	for tier in [{"w": 1.5, "y": 1.5}, {"w": 1.2, "y": 2.05}, {"w": 0.8, "y": 2.5}]:
-		var c := MeshInstance3D.new()
-		var cm := BoxMesh.new()
-		var w: float = tier.w * scale
-		cm.size = Vector3(w, 0.7 * scale, w)
-		var cmat := StandardMaterial3D.new()
-		cmat.albedo_color = leaf.darkened(randf_range(0.0, 0.14))
-		cmat.roughness = 0.95
-		cm.material = cmat
-		c.mesh = cm
-		c.position.y = tier.y * scale
-		c.rotation.y = randf() * 0.7
-		holder.add_child(c)
+	var crown := Node3D.new()
+	crown.position = Vector3(pos.x,0,pos.y)
+	add_child(crown)
+	Sightlines.mark(crown,1.18*scale,3.55*scale,1.81*scale)
+	var nursery := preload("res://scripts/nightline/scenery.gd").new(crown, hash(pos))
+	nursery.tree(Vector3.ZERO, scale, int(pos.x + pos.y) % 3 == 0)
+	nursery.finish()
 	_collider(pos, Vector3(0.3 * scale, 1.2 * scale, 0.3 * scale))
 
 
@@ -1306,141 +1225,22 @@ func _stray(pos: Vector2, kind := "cat", roam := 4.0) -> void:
 # A street lamp: slim post with an emissive head and a soft pool of light. Use
 # sparingly (each adds a real light) to dot the larger streets at night.
 func _streetlamp(pos: Vector2, color := Color(1.0, 0.85, 0.6)) -> void:
-	var post := MeshInstance3D.new()
-	var pm := BoxMesh.new()
-	pm.size = Vector3(0.14, 3.0, 0.14)
-	var pmat := StandardMaterial3D.new()
-	pmat.albedo_color = Color(0.1, 0.11, 0.13)
-	pm.material = pmat
-	post.mesh = pm
-	post.position = Vector3(pos.x, 1.5, pos.y)
-	add_child(post)
-	var head := MeshInstance3D.new()
-	var hm := BoxMesh.new()
-	hm.size = Vector3(0.4, 0.12, 0.4)
-	var hmat := StandardMaterial3D.new()
-	hmat.albedo_color = color
-	hmat.emission_enabled = true
-	hmat.emission = color
-	hmat.emission_energy_multiplier = 1.6
-	hm.material = hmat
-	head.mesh = hm
-	head.position = Vector3(pos.x, 3.0, pos.y)
-	add_child(head)
-	var light := OmniLight3D.new()
-	light.light_color = color
-	light.light_energy = 0.9
-	light.omni_range = 5.0
-	light.position = Vector3(pos.x, 2.9, pos.y)
-	add_child(light)
+	Frontage.lamp(self, pos, color)
 
 
-# A simple bench — flavor seating; small collider so it reads as solid.
 func _bench(pos: Vector2, yaw_deg := 0.0) -> void:
-	var holder := Node3D.new()
-	holder.position = Vector3(pos.x, 0, pos.y)
-	holder.rotation.y = deg_to_rad(yaw_deg)
-	add_child(holder)
-	var seat := MeshInstance3D.new()
-	var sm := BoxMesh.new()
-	sm.size = Vector3(1.4, 0.1, 0.45)
-	var smat := StandardMaterial3D.new()
-	smat.albedo_color = Color(0.16, 0.15, 0.14)
-	sm.material = smat
-	seat.mesh = sm
-	seat.position.y = 0.42
-	holder.add_child(seat)
+	Frontage.park_bench(self, pos, yaw_deg)
 
 
-# An internet-café booth — the thing that makes a net-café read as one: a dark
-# desk with a glowing monitor, a chair, a privacy divider, and (optionally) a
-# hunched patron lit only by the screen. The monitor's emissive glow is the
-# booth's light; `glow` tints the screen, `occupied` seats a silhouette, `lit`
-# adds a real (perf-costed) monitor light, `tag` stamps a small station number.
-# Booth faces -z (screen at the back, patron on the +z side); `yaw_deg` aims it.
-func _workstation(pos: Vector2, yaw_deg := 0.0, glow := Color(0.3, 0.9, 0.8), occupied := false, lit := false, tag := "") -> Node3D:
-	var holder := Node3D.new()
-	holder.position = Vector3(pos.x, 0, pos.y)
+# Collision and coordinates are shared by all café stations. The art and
+# the per-booth response to a returned object live with the furniture.
+func _workstation(pos: Vector2, yaw_deg: float, glow: Color, occupied: bool, lit: bool, tag: String) -> Node3D:
+	var holder := preload("res://scripts/nightline/cafe_booth.gd").new()
+	holder.position = Vector3(pos.x,0,pos.y)
 	holder.rotation.y = deg_to_rad(yaw_deg)
 	add_child(holder)
-	# Desk pedestal + top.
-	var ped := _box(Vector3(1.0, 0.7, 0.5), Color(0.07, 0.07, 0.09))
-	ped.position = Vector3(0, 0.35, -0.05)
-	holder.add_child(ped)
-	var desk := _box(Vector3(1.12, 0.08, 0.62), Color(0.1, 0.1, 0.13))
-	desk.position = Vector3(0, 0.72, 0)
-	holder.add_child(desk)
-	# Monitor on a slim stand at the back, glowing.
-	var stand := _box(Vector3(0.08, 0.3, 0.08), Color(0.06, 0.06, 0.08))
-	stand.position = Vector3(0, 0.87, -0.24)
-	holder.add_child(stand)
-	var screen := MeshInstance3D.new()
-	var sm := BoxMesh.new()
-	sm.size = Vector3(0.72, 0.46, 0.05)
-	var smat := StandardMaterial3D.new()
-	smat.albedo_color = glow.darkened(0.35)
-	smat.emission_enabled = true
-	smat.emission = glow
-	smat.emission_energy_multiplier = 1.7
-	sm.material = smat
-	screen.mesh = sm
-	screen.position = Vector3(0, 1.14, -0.24)
-	holder.add_child(screen)
-	# A keyboard slab catching the screen glow.
-	var kb := _box(Vector3(0.5, 0.04, 0.18), glow.darkened(0.65))
-	kb.position = Vector3(0, 0.78, 0.08)
-	holder.add_child(kb)
-	# Privacy divider down the left side (cubicle feel).
-	var div := _box(Vector3(0.05, 1.0, 0.74), Color(0.085, 0.095, 0.115))
-	div.position = Vector3(-0.6, 0.6, -0.06)
-	holder.add_child(div)
-	# Chair: seat + low back, on the patron side.
-	var seat := _box(Vector3(0.46, 0.08, 0.46), Color(0.1, 0.1, 0.12))
-	seat.position = Vector3(0, 0.46, 0.42)
-	holder.add_child(seat)
-	var chair_back := _box(Vector3(0.46, 0.5, 0.08), Color(0.1, 0.1, 0.12))
-	chair_back.position = Vector3(0, 0.72, 0.62)
-	holder.add_child(chair_back)
-	if occupied:
-		# A hunched patron lit by the screen — torso, head (faintly screen-glowed),
-		# and a hood, leaning into the monitor.
-		var torso := _box(Vector3(0.42, 0.6, 0.34), Color(0.11, 0.11, 0.15))
-		torso.position = Vector3(0, 1.0, 0.34)
-		torso.rotation.x = -0.22
-		holder.add_child(torso)
-		var head := MeshInstance3D.new()
-		var hm := BoxMesh.new()
-		hm.size = Vector3(0.24, 0.26, 0.24)
-		var hmat := StandardMaterial3D.new()
-		hmat.albedo_color = Color(0.5, 0.42, 0.36)
-		hmat.emission_enabled = true        # screen light catching the face
-		hmat.emission = glow
-		hmat.emission_energy_multiplier = 0.18
-		hm.material = hmat
-		head.mesh = hm
-		head.position = Vector3(0, 1.42, 0.26)
-		holder.add_child(head)
-		var hood := _box(Vector3(0.3, 0.2, 0.32), Color(0.09, 0.09, 0.12))
-		hood.position = Vector3(0, 1.5, 0.36)
-		holder.add_child(hood)
-	if lit:
-		var light := OmniLight3D.new()
-		light.light_color = glow
-		light.light_energy = 0.7
-		light.omni_range = 2.4
-		light.position = Vector3(0, 1.1, 0.05)
-		holder.add_child(light)
-	if tag != "":
-		var lbl := Label3D.new()
-		lbl.text = tag
-		lbl.font_size = 22
-		lbl.pixel_size = 0.0065
-		lbl.modulate = Color(glow.r, glow.g, glow.b, 0.7)
-		lbl.outline_size = 6
-		lbl.position = Vector3(-0.6, 1.2, -0.06)
-		lbl.rotation.y = deg_to_rad(90)
-		holder.add_child(lbl)
-	_collider(pos, Vector3(0.95, 1.2, 0.95))
+	holder.assemble(glow,occupied,lit,tag)
+	_collider(pos,Vector3(.95,1.2,.95))
 	return holder
 
 
@@ -1577,8 +1377,7 @@ func _render_work_sources() -> void:
 		# Existing board geometry and interactions serve these two sources.
 		if id in ["plaza_board", "corp_board"]: continue
 		var pos := Vector2(source.pos[0],source.pos[1])
-		var prop := _prop(JOB_BOARD_SCENE,pos)
+		var prop := Frontage.kiosk(self,pos,id,source.tier)
 		prop.add_to_group("work_source")
 		prop.set_meta("source_id",id)
-		_sign(source.name + "\n" + source.category,pos,2.0,23)
 		_interact(prop,"Work · " + source.name,Vector3(1.4,1.5,0.5),Callable(main,"show_work_source").bind(id))

@@ -25,7 +25,7 @@ const PLACEMENTS := {
 		["vending_machine", Vector2(22.5, 24), 0],
 	],
 	"corp_row": [
-		["transit_shelter", Vector2(8, 24), 90],
+		["transit_shelter", Vector2(9, 31), 90],
 		["vending_machine", Vector2(24.5, 24), 0],
 		["utility_cabinet", Vector2(55, 39), 180],
 		["cargo_stack", Vector2(57, 39), -15],

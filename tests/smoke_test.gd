@@ -2,7 +2,7 @@ extends Node
 ## Headless smoke test. Boots the real main scene and drives the core loop:
 ## shop purchase, every terminal command, jobs, sleep, and the heat bust.
 ## Run with:
-##   godot --headless res://tests/smoke_test.tscn
+##   tools/check_fun_pass.sh   (isolated save directory)
 
 var _failures: Array[String] = []
 
@@ -190,25 +190,17 @@ func _has_label3d_text(node: Node, text: String) -> bool:
 
 
 func _large_water_slabs_are_below_ground(node: Node, max_top_y := -0.02) -> bool:
-	var status := _water_slab_status(node, max_top_y)
-	return bool(status[0]) and bool(status[1])
-
-
-func _water_slab_status(node: Node, max_top_y: float) -> Array:
-	var found_water := false
-	var valid_water := true
-	for child in node.get_children():
-		if child is MeshInstance3D and (child as MeshInstance3D).mesh is BoxMesh:
-			var mesh := (child as MeshInstance3D).mesh as BoxMesh
-			var mat := mesh.material as StandardMaterial3D
-			if mat != null and mat.emission_enabled and mesh.size.y <= 0.08 and mesh.size.x >= 10.0 and mesh.size.z >= 8.0:
-				found_water = true
-				if (child as MeshInstance3D).global_position.y + mesh.size.y / 2.0 > max_top_y:
-					valid_water = false
-		var child_status := _water_slab_status(child, max_top_y)
-		found_water = found_water or bool(child_status[0])
-		valid_water = valid_water and bool(child_status[1])
-	return [found_water, valid_water]
+	var count := 0
+	for panel: MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
+		if not panel.mesh is PlaneMesh or not panel.mesh.material is ShaderMaterial:
+			continue
+		if panel.mesh.material.shader != preload("res://assets/nightline/basin.gdshader"):
+			continue
+		var bounds := panel.global_transform * panel.get_aabb()
+		if bounds.size.x < 10. or bounds.size.z < 8. or bounds.end.y > max_top_y:
+			return false
+		count += 1
+	return count == 4
 
 
 func _has_overhead_full_width_slab(node: Node, district_width: float) -> bool:
@@ -283,7 +275,17 @@ func _count_in_group_under(node: Node, group_name: String) -> int:
 	return count
 
 
+func _fake_main() -> FakeMain:
+	var fake := FakeMain.new()
+	add_child(fake)
+	return fake
+
+
 func _ready() -> void:
+	if not str(ProjectSettings.get_setting("application/config/custom_user_dir_name", "")).begins_with("HackerQuest-Fun-QA"):
+		printerr("Run smoke tests with tools/check_fun_pass.sh to protect your save.")
+		get_tree().quit(2)
+		return
 	await get_tree().process_frame
 	GameState.lock_ui()
 	GameState.new_game()  # deterministic start, clears any prior save
@@ -621,7 +623,7 @@ func _ready() -> void:
 	_check(GameState.status_seen == GameState.status_index(), "god test mode suppresses rank reward spam")
 	var plaza3d: Node3D = load("res://scenes/iso/districts/plaza_3d.tscn").instantiate()
 	add_child(plaza3d)
-	plaza3d.build(FakeMain.new())
+	plaza3d.build(_fake_main())
 	await get_tree().process_frame
 	_check(_has_label3d_text(plaza3d, "Pix\n(starter mentor)"), "named NPC labels include role descriptions")
 	_check(_has_label3d_text(plaza3d, "PET SHOP"), "plaza has a visible pet shop")
@@ -807,12 +809,14 @@ func _ready() -> void:
 	var net := GameState.sniff_wifi()
 	_check(net.has("ssid") and net.has("enc"), "sniff returns a network")
 	_check(GameState.wifi_chance(net) > 0.0, "crack chance computed")
-	# Force a guaranteed Open-network crack and check the payout path.
+	# Even at the cap there is a 3% miss chance. Use a fixed game roll
+	# to exercise payout every run without changing the player's odds.
 	GameState.wifi_current = {"ssid": "Loading...", "enc": 0, "bars": 4}
 	GameState.cpu = GameState.max_cpu
 	GameState.energy = 5
 	GameState.reputation = 60  # pins odds high
 	var wcash := GameState.cash
+	seed(63)
 	var wres := GameState.crack_wifi()
 	_check(wres.get("ok", false), "open network cracked")
 	_check(GameState.cash > wcash, "wifi crack paid out")
@@ -822,6 +826,7 @@ func _ready() -> void:
 	GameState.cpu = GameState.max_cpu
 	GameState.energy = 5
 	var seeded := false
+	seed(20)
 	for i in 8:
 		GameState.wifi_current = {"ssid": "CorpGuest_%d" % i, "enc": 0, "bars": 4, "district": "corp_row"}
 		var seeded_res := GameState.crack_wifi()
@@ -867,7 +872,7 @@ func _ready() -> void:
 		GameState.apartment = apt_info.id
 		var home3d: Node3D = home_scene.instantiate()
 		add_child(home3d)
-		home3d.build(FakeMain.new())
+		home3d.build(_fake_main())
 		await get_tree().process_frame
 		var footprint: float = home3d.area_size.x * home3d.area_size.y
 		_check(footprint >= float(apt_info.min_area), "%s home footprint matches apartment tier" % apt_info.id)
@@ -1033,7 +1038,7 @@ func _ready() -> void:
 	rider.queue_free()
 
 	# --- street encounters: contact NPCs trigger fights, then flee afterward ---
-	var street_fake := FakeMain.new()
+	var street_fake := _fake_main()
 	street_fake.current_district_id = "plaza"
 	street_fake.forced_street_enemy = "street_hacker"
 	var street_district: Node3D = load("res://scenes/iso/districts/plaza_3d.tscn").instantiate()
@@ -1232,7 +1237,7 @@ func _ready() -> void:
 
 	# Each combat district places its crew boss as a visible set-trigger encounter.
 	GameState.new_game()
-	var boss_fake := FakeMain.new()
+	var boss_fake := _fake_main()
 	boss_fake.current_district_id = "plaza"
 	var boss_district: Node3D = load("res://scenes/iso/districts/plaza_3d.tscn").instantiate()
 	add_child(boss_district)
@@ -1270,7 +1275,7 @@ func _ready() -> void:
 	# --- underpass shade set dressing ---
 	var underpass: Node3D = load("res://scenes/iso/districts/underpass_3d.tscn").instantiate()
 	add_child(underpass)
-	underpass.build(FakeMain.new())
+	underpass.build(_fake_main())
 	await get_tree().process_frame
 	_check(_count_in_group_under(underpass, "underpass_encampment") >= 3, "underpass has homeless encampments")
 	_check(_count_in_group_under(underpass, "underpass_cart") >= 3, "underpass has shopping carts")
@@ -1305,7 +1310,7 @@ func _ready() -> void:
 	GameState.trace_active = false
 	var drowned: Node3D = load("res://scenes/iso/districts/drowned_quarter_3d.tscn").instantiate()
 	add_child(drowned)
-	var drowned_main := FakeMain.new()
+	var drowned_main := _fake_main()
 	drowned.build(drowned_main)
 	await get_tree().process_frame
 	_check(_count_nodes_with_script(drowned, "res://scripts/iso/wanderer_3d.gd") == 0,
@@ -1354,4 +1359,5 @@ func _ready() -> void:
 	else:
 		for f in _failures:
 			print("SMOKE TEST FAIL: " + f)
+	await preload("res://tests/qa_shutdown.gd").drain(get_tree())
 	get_tree().quit(0 if _failures.is_empty() else 1)

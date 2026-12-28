@@ -16,39 +16,36 @@ func _build() -> void:
 	_border()
 
 	_sign("MARKET", Vector2(8, 2.5), 2.6, 72)
-	_sign("PAWN SHOP", Vector2(9, 6.5), 2.0, 48)
 	_sign("E-WASTE YARD", Vector2(8, 27), 1.6, 44)
 
 	# The shop building looms behind its counter.
 	_prop(SHOP_BLDG_SCENE, Vector2(14, 8))
 	_collider(Vector2(14, 8), Vector3(2, 1.8, 2))
 
-	var counter := _prop(COUNTER_SCENE, Vector2(14, 12))
+	var counter := Frontage.shop(self,Vector2(14,12),"Pawn shop","ff9973")
 	var shut := _night_shutter(Vector2(14, 12))  # stall keeps odd hours
+	counter.set_meta("waypoint", "pawn")
 	_interact(counter, "Browse wares" if not shut else "Knock (after hours)",
 			Vector3(1.8, 1.2, 0.8), func() -> void:
 				if shut:
 					GameState.notify("The pawn shop's shuttered for the night. The owner sighs and lets you in anyway.", GameState.COL_INFO)
 				main.open_shop())
 	_collider(Vector2(14, 12), Vector3(1.8, 1.2, 0.7))
-	var laptop_hint := _sign("YOUR FIRST LAPTOP · $100", Vector2(14, 12), 2.0, 25)
-	laptop_hint.modulate = Color("ffd18a")
-	laptop_hint.set_script(preload("res://scripts/iso/starter_hint.gd"))
-	laptop_hint.refresh()
-	GameState.stats_changed.connect(laptop_hint.refresh)
 
 	# Vex the fence keeps to the back alley; Sparks the parts-buyer works a mid-
 	# yard stall. Spread out so the market isn't one clump of regulars.
 	_npc_overrides = {
+		"packet_jackal": Vector2(10.7, 17.4), # In front of the pawn shop, clear of its roof.
 		"vex": Vector2(56, 6),       # data fence — shady, down the vendor alley
 		"sparks": Vector2(40, 22),   # parts buyer, mid-lot stall
 	}
 	_spawn_npcs("market")
 
 	# Goods exchange — buy-low/sell-high commodities, the Market's grind loop.
-	_box_interactable("Trade goods", Vector2(24, 12), Vector3(1.0, 0.8, 0.8),
+	var trade := _box_interactable("Trade goods", Vector2(24, 12), Vector3(1.0, 0.8, 0.8),
 			Color(0.49, 0.36, 0.2), "GOODS",
 			func() -> void: main.open_goods())
+	trade.get_parent().set_meta("waypoint","trade")
 	_collider(Vector2(24, 12), Vector3(1.0, 0.8, 0.7))
 
 	# Street food along the market — a ramen stall to refuel between deals.
@@ -76,7 +73,7 @@ func _build() -> void:
 	_statue(Vector2(28, 9), "TRADERS'\nMEMORIAL", Color(0.85, 0.6, 0.3))
 
 	# A few hardy trees breaking up the forecourt and the e-waste yard edges.
-	for p in [Vector2(10, 14), Vector2(30, 16), Vector2(50, 18), Vector2(8, 38),
+	for p in [Vector2(10, 14), Vector2(30, 16), Vector2(48, 20.5), Vector2(8, 38),
 			Vector2(46, 38), Vector2(52, 33)]:
 		_tree(p, randf_range(0.85, 1.1))
 

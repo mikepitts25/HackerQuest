@@ -1,49 +1,84 @@
 class_name Inbox
-## The burner phone — messages from your contacts, generated from live
-## GameState. Tips, nudges, and the occasional lead, addressed to you (unlike
-## the CITY WIRE, which talks ABOUT you). Used by the HUD PHONE modal.
+## The burner phone is a live list of leads. Offers use the same quotes as
+## the people on the street. Opening a message never commits a transaction.
+const Line := preload("res://scripts/nightline/line.gd")
+const AFTER := [
+	["I played Mara’s count to Mum. She joined in. She remembers every name.",
+	"The conductor’s roll ends with a blank space. I keep going back to it."],
+	["That sun in the steam was Lio’s signature. She put one on my lunch tin every morning.",
+	"Jun’s daughter asked for his voice. I told her the line went down. I hate how easy that was."],
+	["Inez heard another train. What if we’ve been listening to the reflection?",
+	"The ambulance crew left the light on for Inez. It’s been twelve years."],
+	["Sol was right about the bills. We got another one today. Mum opened it over the bin.",
+	"Mum wants to know why they’ve stopped charging us for Sol. I didn’t know what to tell her."],
+	["Ren said he saw a man step into a screen. I think I know whose face he saw.",
+	"The guard’s booth is empty. His keys are still on the hook."],
+	["She said she got the window seat. I had to sit down on the pavement.",
+	"That was Lio’s stop. I know what the register sounds like now."],
+]
 
 
-# Returns [{from, color, text}] — newest-feeling first.
+static func _pix() -> String:
+	var at := Line.next_stop(GameState)
+	if at == 0: return "I’m at the red train in the Plaza. That jellyfish is blinking at us. Can you answer it?"
+	if at == 6 and GameState.line_ending_seen:
+		var kept: bool = GameState.line_history.drowned_quarter == "V"
+		if GameState.line_projects.has("drowned_quarter"):
+			return "Mum got up early for the first ferry. She saved the window seat for me." if kept else "I went down to see the carriage. There’s a little sun drawn on the glass."
+		if kept: return "I took the long way home. I wanted to hear her say it again."
+		if Line.count_voices(GameState)>0: return "I’m glad some of them made it. I’m going to sit here a while."
+		return "I put the radio in the kitchen. I still switch it on every morning."
+	return AFTER[at-1][0 if GameState.line_history[Line.ORDER[at-1]]=="V" else 1]
+
+
+static func _glitch() -> String:
+	if GameState.trace_active: return "The trackers are out. Get to another district before time runs out."
+	if GameState.heat>=70:
+		return "Heat’s at %d. A trace starts at 100. Sleep at home to drop it to %d." % [GameState.heat,GameState.overnight().heat]
+	if not GameState.has_computer:
+		if GameState.cash<100:
+			return "Patch has a used laptop for $100. If you’re $%d short, ask about the signal job." % (100-GameState.cash)
+		return "You’ve got the $100. Head to Patch in the Plaza for that laptop."
+	if not GameState.crew_boss_defeated("byte_bully"):
+		if GameState.reputation<3: return "Your desk at home can get you to 3 REP. Try drawing the Parking Meter route."
+		return "Watch Byte’s next move. Catch a flood for two charge. Surge at three to cancel his hit."
+	if GameState.line_projects.is_empty() and GameState.line_history.has("plaza"):
+		return "The Plaza crew want to put a roof over the platform. Look for Reopen the line in Quests. Wiring it yourself cuts the price."
+	if GameState.night_bells.size()<6 and not GameState.line_history.is_empty():
+		return "That cat was at a mailbox again. Try Null’s trail in Quests. You can follow the bells with the sound off."
+	if GameState.line_projects.size()==6:
+		return "I can see the pier light from my window. You should see the morning crowd."
+	return "Looking for more work? The next morning brings new shifts to the city."
+
+
 static func messages() -> Array:
 	var out: Array = []
-
-	# Pix mentors early, hypes you late.
-	if not GameState.has_computer:
-		out.append(_m("Pix", "7ee787", "scrap up $100 and grab that laptop. you can't hack on vibes."))
-	elif GameState.botnet_size == 0:
-		out.append(_m("Pix", "7ee787", "got the rig? sit at the desk: scan, inspect, exploit. then install_bot."))
-	else:
-		out.append(_m("Pix", "7ee787", "%d bots and climbing. you're somebody now." % GameState.botnet_size))
-
-	# Glitch sells warnings.
-	if GameState.heat >= 80:
-		out.append(_m("Glitch", "e0894a", "they're SWEEPING. go dark. do NOT hit anything tonight."))
-	elif GameState.heat_penalty() > 0.0:
-		out.append(_m("Glitch", "e0894a", "heat's up. patrols out. sleep it off before the big jobs."))
-	else:
-		out.append(_m("Glitch", "e0894a", "you're cold right now. good window for a fat target."))
-
-	# Vex wants product when you're holding.
-	var data: int = GameState.inventory.get("stolen_data", 0)
-	if data > 0:
-		out.append(_m("Vex", "c060c0", "heard you're holding %d packet(s). my stall, today. don't dawdle." % data))
-
-	# R10T taunts up the ladder.
-	var idx := GameState.status_index()
-	if idx >= 4:
-		out.append(_m("R10T", "ff4f66", "saw '%s' on a job board. cute handle. i got there first 😏" % GameState.handle))
-
-	# Marlowe surfaces when you're hot and flush.
-	if GameState.heat >= 40 and GameState.cash >= 200:
-		out.append(_m("Marlowe", "3b5dc9", "a name can vanish for the right price. you know where i am."))
-
-	# Today's opportunity, echoing the daily modifier.
-	var mod: Dictionary = GameState.daily_modifier()
-	out.append(_m("CITY WIRE", "7adfff", "today: %s — %s" % [mod.name, mod.desc]))
-
+	if GameState.line_started or not GameState.line_history.is_empty():
+		out.append(_m("pix",_pix()))
+	out.append(_m("glitch",_glitch()))
+	var cool := GameState.bribe_fixer_quote()
+	if GameState.heat>=40 and cool.ok:
+		out.append(_m("marlowe","$%d and your Heat goes from %d to %d. One favour today." % [cool.cost,cool.before,cool.after],true))
+	var records := GameState.fence_stolen_data_quote()
+	if records.count>0:
+		var lot := "that packet" if records.count==1 else "all %d packets" % records.count
+		out.append(_m("vex","I can pay $%d for %s. That’s today’s price." % [records.total,lot],true))
+	var parts := GameState.bulk_sell_loot_quote()
+	if parts.count>0:
+		var lot := "the part" if parts.count==1 else "all %d parts" % parts.count
+		out.append(_m("sparks","I’ll take %s in your bag for $%d." % [lot,parts.total],true))
+	var bounty := GameState.scrap_bounty_quote()
+	if bounty.ok:
+		out.append(_m("ozark","Before you sell the lot, bring me %d scrap. I’ve got $%d and 2 REP for you." % [bounty.need,bounty.reward],true))
+	var lesson := GameState.train_skill_quote()
+	if lesson.ok and not GameState.trace_active:
+		out.append(_m("tess","My next session costs $%d. You pick where the skill point goes." % lesson.cost,true))
+	if GameState.status_index()>=4 and not GameState.cafe_riot_beaten and not GameState.game_beaten:
+		out.append(_m("riot","You’re getting close, %s. When the doors open, count the shadows." % GameState.handle))
+	var today := GameState.daily_modifier()
+	out.append({"from":"CITY WIRE","id":"wire","text":"%s   /   %s" % [today.name,today.desc],"zone":"","visit":false})
 	return out
 
 
-static func _m(who: String, color: String, text: String) -> Dictionary:
-	return {"from": who, "color": color, "text": text}
+static func _m(id: String, text: String, visit := false) -> Dictionary:
+	return {"from":GameData.NPCS[id].name,"id":id,"text":text,"zone":GameState.npc_district(id),"visit":visit}

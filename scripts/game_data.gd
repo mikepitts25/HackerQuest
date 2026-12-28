@@ -2,6 +2,14 @@ class_name GameData
 ## Static game data. Everything here is fictional, locally simulated content —
 ## no real networking is performed anywhere in the game.
 
+# Used both by inventory previews and the actual cast. Never query the active
+# save when simulating a duel with a different loadout.
+const BOTNET_FLOOD_MIN := 10
+
+static func flood_power(count: int) -> int:
+	return clampi(18 + count, 35, 70) if count >= BOTNET_FLOOD_MIN else 0
+
+
 const TARGETS := {
 	"parking_meter_node": {
 		"name": "parking_meter_node",
@@ -12,7 +20,7 @@ const TARGETS := {
 	},
 	"coffee_shop_router": {
 		"name": "coffee_shop_router",
-		"desc": "Free wifi, default admin password. A classic.",
+		"desc": "The coffee queue is repeating yesterday’s orders.",
 		"difficulty": 1, "cpu_cost": 2, "payout_min": 25, "payout_max": 40,
 		"heat": 5, "botnet_value": 1, "rep_req": 0,
 		"district": "plaza", "district_tier": 1,
@@ -75,7 +83,7 @@ const TARGETS := {
 	},
 	"ai_datacenter": {
 		"name": "ai_datacenter",
-		"desc": "A sentient-grade cluster. Pwn it before it pwns you.",
+		"desc": "The city’s last backup still thinks it’s the night of the flood.",
 		"difficulty": 10, "cpu_cost": 16, "payout_min": 4000, "payout_max": 5500,
 		"heat": 50, "botnet_value": 28, "rep_req": 80,
 		"district": "drowned_quarter", "district_tier": 6, "required_gear": "rig_ghostroot",
@@ -93,7 +101,7 @@ const TARGETS := {
 const UPGRADES := {
 	"used_laptop": {
 		"name": "Used Laptop",
-		"desc": "Boots... mostly. Unlocks the terminal at your apartment desk. +6 max CPU.",
+		"desc": "Use the signal desk at home. Adds 6 max CPU.",
 		"price": 100, "req": "",
 	},
 	"battery": {
@@ -103,7 +111,7 @@ const UPGRADES := {
 	},
 	"wifi_adapter": {
 		"name": "Wireless Adapter",
-		"desc": "High-gain USB antenna. Sniff and crack WiFi networks anywhere (📶 button).",
+		"desc": "Find signals across the city. Open WiFi in More.",
 		"price": 80, "req": "",
 	},
 	"hoverboard": {
@@ -508,19 +516,19 @@ const CONSUMABLES := {
 	# fight so they aren't wasted. The `combat` block is read by the combat UI.
 	"logic_bomb": {
 		"name": "Logic Bomb",
-		"desc": "Combat: a burst payload — 14 damage that ignores their firewall.",
+		"desc": "Deals 14 damage through armor in a duel.",
 		"price": 70, "energy": 0, "cpu": 0, "wired": 0,
 		"combat": {"damage": 14},
 	},
 	"patch_kit": {
 		"name": "Patch Kit",
-		"desc": "Combat: hotfix your deck mid-fight for +20 integrity.",
+		"desc": "Restores up to 20 HP in a duel.",
 		"price": 55, "energy": 0, "cpu": 0, "wired": 0,
 		"combat": {"heal": 20},
 	},
 	"proxy_smoke": {
 		"name": "Proxy Smoke",
-		"desc": "Combat: bounce your signal — your next JACK OUT can't fail.",
+		"desc": "Guarantees your next escape in a duel that allows retreat.",
 		"price": 40, "energy": 0, "cpu": 0, "wired": 0,
 		"combat": {"flee_bonus": 1.0},
 	},
@@ -570,16 +578,17 @@ const ENEMIES := {
 	# bay as the Trunk's human form. This is the earlier, human skirmish:
 	# survivable, no root key, and it doesn't touch the endgame `r10t` boss gate.
 	"riot": {
-		"name": "R10T", "integrity": 82, "attack": 15, "defense": 9, "crit": 0.15,
+		"name": "R10T", "integrity": 122, "attack": 22, "defense": 16, "crit": 0.15,
 		"moveset": ["exploit", "ddos", "exploit", "firewall", "exploit"],
 		"loot": {"cash": [400, 600], "xp": 110, "rep": 6},
 		"flee": false, "tier": 4,
-		"intro": "R10T kicks the cafe door open, eyes sweeping the booths you just drained. \"That was MY house LAN. You don't get to walk in and own my room.\"",
-		"taunts": ["You hacked my whole cafe and thought I wouldn't feel it?",
-			"Every laptop in here routes back to me, genius.",
-			"Rivalry's one thing. Robbing me in my own room? Sit DOWN."]},
+		"intro": "Every screen in the café goes dark. R10T can finally hear himself think.",
+		"taunts": ["Those voices were all I had.",
+			"Every screen in here used to say my name.",
+			"I can still hear the wheels."]},
 	"byte_bully": {
 		"name": "Byte Bully", "integrity": 38, "attack": 7, "defense": 4, "crit": 0.06,
+		"opening": ["exploit", "ddos"], "practice": true,
 		"moveset": ["exploit", "exploit", "ddos", "firewall"],
 		"loot": {"cash": [95, 150], "xp": 55, "rep": 2, "gear": "rig_sidewalk_slicer"},
 		"flee": false, "tier": 1, "crew": "r10t", "district": "plaza",
@@ -679,21 +688,25 @@ const HEAT_TIERS := [
 # "slot" is worn at a time. The price-0 defaults are owned from the start.
 #   slot  : "outfit" (recolors body) or "hat" (drawn on the head)
 #   color : hex used by the sprite
-#   style : hat shape — "none" | "beanie" | "cap" | "crown"
+#   style : hat shape — "none" | "beanie" | "cap" | "conductor" | "crown"
 const COSMETICS := {
-	"hoodie_gray": {"name": "Gray Hoodie", "desc": "The classic. You started in this.", "slot": "outfit", "price": 0, "color": "3c4454"},
+	"jacket_arcade": {"name": "Star Bomber", "desc": "Win six fights in One Credit at the rebuilt arcade.", "slot": "outfit", "price": 0, "earned": true, "color": "984795"},
+	"coat_conductor": {"name": "Conductor’s Coat", "desc": "Reopen all six stations.", "slot": "outfit", "price": 0, "earned": true, "color": "a31e2b"},
+	"raincoat": {"name": "Harbor Slicker", "desc": "Patchwork yellow vinyl, lined with an old route map.", "slot": "outfit", "price": 0, "color": "ffaf20"},
+	"hoodie_gray": {"name": "Gray Hoodie", "desc": "Faded cuffs and a deep pocket for ticket stubs.", "slot": "outfit", "price": 0, "color": "3c4454"},
 	"hoodie_red": {"name": "Red Hoodie", "desc": "A little louder.", "slot": "outfit", "price": 40, "color": "b3433a"},
 	"jacket_neon": {"name": "Neon Windbreaker", "desc": "Visible from orbit.", "slot": "outfit", "price": 90, "color": "2bd4a8"},
 	"track_gold": {"name": "Gold Tracksuit", "desc": "For when the botnet pays the bills.", "slot": "outfit", "price": 300, "color": "d4af37", "status_req": 2},
 	"hat_none": {"name": "No Hat", "desc": "Bare head.", "slot": "hat", "price": 0, "color": "000000", "style": "none"},
 	"hat_beanie": {"name": "Beanie", "desc": "Keeps the ideas warm.", "slot": "hat", "price": 30, "color": "5a5f6e", "style": "beanie"},
 	"hat_cap": {"name": "Snapback", "desc": "Brim down, eyes up.", "slot": "hat", "price": 70, "color": "2f4a8a", "style": "cap"},
+	"hat_conductor": {"name": "Conductor’s Cap", "desc": "Find all six bells with Null.", "slot": "hat", "price": 0, "earned": true, "color": "132d48", "style": "conductor"},
 	"hat_crown": {"name": "Hacker Crown", "desc": "Self-appointed royalty of the subnet.", "slot": "hat", "price": 450, "color": "ffd166", "style": "crown", "status_req": 4},
 }
 
 const SKILLS := {
-	"hardware": {"name": "Hardware", "desc": "+2 max CPU per rank.", "max": 3},
-	"stealth": {"name": "Stealth", "desc": "-12% Heat gain per rank.", "max": 3},
+	"hardware": {"name": "Hardware", "desc": "+2 max CPU and +1 attack per rank.", "max": 3},
+	"stealth": {"name": "Stealth", "desc": "12% less heat and +1 defense per rank.", "max": 3},
 	"hustle": {"name": "Hustle", "desc": "+15% cash from jobs, scrap and loot sales per rank.", "max": 3},
 	"wardriving": {"name": "War Driving", "desc": "Sniff stronger WiFi and crack it easier. +10% odds, better finds per rank.", "max": 3},
 }
@@ -757,17 +770,17 @@ const FURNITURE := {
 
 # Sequential main quest line. cond/value checked in GameState._check_quests.
 const QUESTS := [
-	{"text": "Scrape together $100 (alley trash + job board)", "cond": "cash", "value": 100, "xp": 20, "cash": 0},
-	{"text": "Buy the used laptop at the PAWN SHOP", "cond": "computer", "value": 1, "xp": 30, "cash": 0},
-	{"text": "Pwn your first target from your desk", "cond": "hacks", "value": 1, "xp": 25, "cash": 25},
-	{"text": "Install your first bot (install_bot)", "cond": "botnet", "value": 1, "xp": 30, "cash": 0},
+	{"text": "Save $100 for a laptop at the Plaza", "cond": "cash", "value": 100, "xp": 20, "cash": 0},
+	{"text": "Buy the used laptop at Patch in the Plaza", "cond": "computer", "value": 1, "xp": 30, "cash": 0},
+	{"text": "Connect a site from your desk at home", "cond": "hacks", "value": 1, "xp": 25, "cash": 25},
+	{"text": "Link a bot to a connected site at your desk", "cond": "botnet", "value": 1, "xp": 30, "cash": 0},
 	{"text": "Grow your botnet to 5", "cond": "botnet", "value": 5, "xp": 50, "cash": 100},
 	{"text": "Reach Operator status", "cond": "status", "value": 2, "xp": 75, "cash": 0},
 	{"text": "Pwn MegaCorp's mail relay", "cond": "target", "value": "corp_mail_relay", "xp": 150, "cash": 500},
 	{"text": "Make Black Hat status", "cond": "status", "value": 3, "xp": 120, "cash": 0},
 	{"text": "Crack the bank core", "cond": "target", "value": "bank_core", "xp": 250, "cash": 1000},
 	{"text": "Grow your botnet to 25", "cond": "botnet", "value": 25, "xp": 300, "cash": 500},
-	{"text": "Pwn the AI datacenter", "cond": "target", "value": "ai_datacenter", "xp": 600, "cash": 4000},
+	{"text": "Link the AI datacenter", "cond": "target", "value": "ai_datacenter", "xp": 600, "cash": 4000},
 	{"text": "Become a Legend", "cond": "status", "value": 8, "xp": 1000, "cash": 5000},
 ]
 
@@ -785,7 +798,7 @@ const QUESTS := [
 const GEAR_SLOTS := ["rig", "firewall", "implant"]
 const GEAR := {
 	"rig_script": {"name": "Script Deck", "slot": "rig", "cyber": 3, "price": 120,
-		"desc": "A starter deck. Better than your bare hands."},
+		"desc": "The machine spat this out with your first ticket."},
 	"rig_breaker": {"name": "Breaker Rig", "slot": "rig", "cyber": 7, "price": 600, "status_req": 2,
 		"desc": "Purpose-built for cracking. It hums."},
 	"rig_zeroday": {"name": "Zero-Day Cannon", "slot": "rig", "cyber": 14, "price": 2500, "status_req": 4,
@@ -801,7 +814,7 @@ const GEAR := {
 	"rig_ghostroot": {"name": "Ghostroot Rig", "slot": "rig", "cyber": 19, "price": 0, "crew_drop": true,
 		"desc": "Ghost Admin's root kit deck. It gives you a real shot at Drowned Quarter targets."},
 	"rig_trunkneedle": {"name": "Trunkneedle", "slot": "rig", "cyber": 21, "price": 0, "crew_drop": true,
-		"desc": "Deep Marrow's trunk-side rig. It is tuned for the last door, not the shop window."},
+		"desc": "Deep Marrow’s deck is tuned to the last door."},
 	"fw_foam": {"name": "Foam Firewall", "slot": "firewall", "defense": 3, "price": 100,
 		"desc": "Cheap, but it'll soak a hit."},
 	"fw_ice": {"name": "Hardened ICE", "slot": "firewall", "defense": 7, "price": 550, "status_req": 2,
@@ -902,5 +915,5 @@ const CONTRACTS := {
 	"bounty_corp": {"name": "Burn the relay", "target": "corp_mail_relay", "desc": "A client wants MegaCorp's mail relay gutted.", "cash": 800, "rep": 3, "xp": 100, "status_req": 3},
 	"bounty_bank": {"name": "Empty the vault", "target": "bank_core", "desc": "Crack the bank core. No questions, big numbers.", "cash": 2500, "rep": 5, "xp": 250, "status_req": 4},
 	"bounty_sat": {"name": "Own the sky", "target": "satellite_uplink", "desc": "Hijack the orbital relay for a silent backer.", "cash": 4000, "rep": 8, "xp": 350, "status_req": 5},
-	"bounty_ai": {"name": "Kill the machine", "target": "ai_datacenter", "desc": "Pwn the AI cluster. The whole grid is watching.", "cash": 9000, "rep": 15, "xp": 600, "status_req": 6},
+	"bounty_ai": {"name": "Kill the machine", "target": "ai_datacenter", "desc": "Break the loop inside the city’s flood archive.", "cash": 9000, "rep": 15, "xp": 600, "status_req": 6},
 }

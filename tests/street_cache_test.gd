@@ -43,4 +43,5 @@ func run() -> void:
 	else:
 		for failure in failures:
 			print("FAIL: " + failure)
+	await preload("res://tests/qa_shutdown.gd").drain(self)
 	quit(0 if failures.is_empty() else 1)

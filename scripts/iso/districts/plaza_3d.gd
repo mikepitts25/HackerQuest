@@ -16,25 +16,21 @@ func _build() -> void:
 	_sign("PLAZA", Vector2(8, 4.5), 2.6, 80)
 	_sign("CENTRAL", Vector2(34, 4.5), 1.8, 40)
 
-	var board := _prop(JOB_BOARD_SCENE, Vector2(24, 12))
+	var board := Frontage.kiosk(self,Vector2(24,12),"plaza_board",0)
 	board.add_to_group("work_source")
 	board.set_meta("source_id","plaza_board")
 	_interact(board, "Check jobs", Vector3(1.5, 1.5, 0.4),
 			func() -> void: main.show_jobs())
 	_collider(Vector2(24, 12), Vector3(1.5, 1.5, 0.3))
-	var starter_hint := _sign("STREET GIGS · START HERE", Vector2(24, 12), 2.0, 25)
-	starter_hint.modulate = Color("8af0d8")
-	starter_hint.set_script(preload("res://scripts/iso/starter_hint.gd"))
-	starter_hint.refresh()
-	GameState.stats_changed.connect(starter_hint.refresh)
 
 	# Community board — favors for REP, the Plaza's grind identity.
-	_box_interactable("Help out (favors)", Vector2(28, 12), Vector3(0.9, 1.3, 0.25),
+	var favors := _box_interactable("Help out (favors)", Vector2(28, 12), Vector3(0.9, 1.3, 0.25),
 			Color(0.227, 0.651, 0.541), "FAVORS",
 			func() -> void: main.open_favors())
-	_box_interactable("Visit pet shop", Vector2(39, 37), Vector3(2.2, 1.2, 1.2),
-			Color(0.18, 0.56, 0.54), "PET SHOP",
-			func() -> void: main.open_pet_shop())
+	favors.get_parent().set_meta("waypoint","favors")
+	var pet_stand := Frontage.shop(self,Vector2(39,37),"PET SHOP","5fe0d4",true)
+	pet_stand.set_meta("waypoint","pet_shop")
+	_interact(pet_stand,"Visit pet shop",Vector3(2.2,1.2,1.2),func() -> void: main.open_pet_shop())
 
 	# Food on the square — a noodle bar and a coffee cart you can actually use.
 	_eatery("Synth-Noodle Bar", Vector2(16, 11), 12, 4, Color(1.0, 0.45, 0.7), 90)
@@ -72,7 +68,7 @@ func _build() -> void:
 
 	# A little park of trees scattered through the open paving and along the
 	# promenade, softening the bare square.
-	for p in [Vector2(46, 16), Vector2(52, 32), Vector2(22, 32), Vector2(14, 38),
+	for p in [Vector2(46, 16), Vector2(52, 32), Vector2(22, 32), Vector2(11, 42),
 			Vector2(60, 40), Vector2(40, 34), Vector2(30, 38), Vector2(58, 12)]:
 		_tree(p, randf_range(0.9, 1.2))
 

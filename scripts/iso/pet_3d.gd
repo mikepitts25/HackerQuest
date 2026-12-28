@@ -11,13 +11,16 @@ const SPEED := 4.5
 
 var _t := 0.0
 var _body: Node3D
+var _cat: Node3D
+var _chatter := RandomNumberGenerator.new()
 var _bubble: Label3D
 var _yip_at := 0.0
 
 
 func _ready() -> void:
 	_build()
-	_yip_at = randf_range(8.0, 20.0)
+	_chatter.seed = _pet_id().hash()
+	_yip_at = _chatter.randf_range(8.0, 20.0)
 
 
 func _pet_id() -> String:
@@ -54,21 +57,10 @@ func _build_dog() -> void:
 			_box(_body, Vector3(0.06, 0.18, 0.06), Vector3(x, 0.09, z), dark)  # legs
 
 
-# Null — a sleek shadow cat: low slim torso, pointed ears, upright curl tail.
 func _build_cat() -> void:
-	var fur := _mat(Color(0.12, 0.1, 0.16), false)
-	var glow := _mat(_accent(), true)
-	_box(_body, Vector3(0.2, 0.16, 0.42), Vector3(0, 0.24, 0), fur)        # sleek torso
-	_box(_body, Vector3(0.18, 0.17, 0.17), Vector3(0, 0.32, 0.27), fur)    # head
-	_box(_body, Vector3(0.05, 0.09, 0.04), Vector3(-0.06, 0.43, 0.27), fur)  # ears
-	_box(_body, Vector3(0.05, 0.09, 0.04), Vector3(0.06, 0.43, 0.27), fur)
-	_box(_body, Vector3(0.045, 0.03, 0.02), Vector3(-0.05, 0.34, 0.36), glow)  # slit eyes
-	_box(_body, Vector3(0.045, 0.03, 0.02), Vector3(0.05, 0.34, 0.36), glow)
-	_box(_body, Vector3(0.05, 0.2, 0.05), Vector3(0, 0.32, -0.22), fur)    # upright tail
-	_box(_body, Vector3(0.05, 0.05, 0.09), Vector3(0, 0.42, -0.24), glow)  # tail tip
-	for x in [-0.07, 0.07]:
-		for z in [-0.14, 0.14]:
-			_box(_body, Vector3(0.045, 0.16, 0.045), Vector3(x, 0.08, z), fur)  # slim legs
+	_cat = preload("res://scripts/nightline/null_cat.gd").new()
+	_cat.build(_body)
+	preload("res://scripts/nightline/scenery.gd").contact(self,.89,1.08)
 
 
 # Cache — a courier drone bird: compact body floating high on rotor wings, beak.
@@ -110,18 +102,24 @@ func _process(delta: float) -> void:
 	# Trail a fixed distance behind the player's recent position.
 	var to_me: Vector3 = global_position - player.global_position
 	to_me.y = 0.0
+	if _cat:
+		_cat.running = to_me.length() > FOLLOW_DIST+.012
 	if to_me.length() > FOLLOW_DIST:
 		var step: Vector3 = to_me.normalized() * (to_me.length() - FOLLOW_DIST)
-		var move: Vector3 = step.limit_length(SPEED * delta)
+		var pace := maxf(SPEED,player.velocity.length()*1.08) if player is CharacterBody3D else SPEED
+		var move: Vector3 = step.limit_length(pace * delta)
 		global_position -= move
 		if move.length() > 0.001:
 			_body.rotation.y = atan2(-move.x, -move.z)
-	_body.position.y = sin(_t * 4.0) * 0.04  # hover bob
+	_body.position.y = 0. if _cat or GameState.reduced_motion else sin(_t * 4.0) * 0.04
 
+	if GameState.is_ui_locked() or GameState.reduced_motion:
+		return
 	_yip_at -= delta
 	if _yip_at <= 0.0:
-		_yip_at = randf_range(10.0, 25.0)
-		_yip(_voice().pick_random())
+		_yip_at = _chatter.randf_range(10.0, 25.0)
+		var words := _voice()
+		_yip(words[_chatter.randi_range(0,words.size()-1)])
 
 
 # Per-pet chatter so the companions read as different creatures, not just shapes.

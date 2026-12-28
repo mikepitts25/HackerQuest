@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/svg+xml" href="../../assets/nightline/bell.svg">
+<title>HackerQuest • Night Line | Design review</title>
+<style>
+@font-face{font-family:Poster;src:url(../../assets/fonts/BarlowCondensed-BlackItalic.ttf)}
+@font-face{font-family:Night;src:url(../../assets/fonts/BarlowSemiCondensed-Medium.ttf)}
+@font-face{font-family:Night;src:url(../../assets/fonts/BarlowSemiCondensed-Bold.ttf);font-weight:700}
+:root{--ink:#071822;--paper:#fff3d4;--silver:#b0c9d0;--gold:#ffbf44;--glow:#54f4d2;--edge:#30505a;--cut:50%}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 86% 20%,#123c48 0,#091e2a 45%,#06121c 95%);color:var(--paper);font:18px/1.35 Night,system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--edge);gap:20px;padding:15px 0}
+.wrapper{width:min(95vw,1480px);margin:auto}
+.brand{display:flex;gap:12px;align-items:center;font:26px/1 Poster,Impact,sans-serif}
+.brand em{color:var(--glow);font-style:normal}
+.brand img{width:37px}
+small,.kicker,figcaption,.step,header p{font-size:14px;letter-spacing:1.9px;font-weight:700;text-transform:uppercase;line-height:1.3}
+header p,.step{color:var(--silver);margin:0}
+main{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(520px,1.8fr);gap:clamp(24px,4vw,86px);align-items:center;min-height:calc(100svh - 72px);padding:24px 0 34px}
+article{max-width:460px;margin-left:auto}
+h1{font:clamp(45px,5.25vw,80px)/.95 Poster,Impact,sans-serif;margin:12px 0 20px;text-transform:uppercase;text-wrap:balance}
+.copy{font-size:clamp(18px,1.5vw,25px);color:#e2eff1;line-height:1.35;margin:0 0 24px;text-wrap:pretty}
+.kicker{color:var(--glow)}
+.note{border-left:3px solid var(--gold);padding-left:14px;font-size:17px;color:var(--silver);margin:0 0 30px}
+button,select{cursor:pointer;border:1px solid var(--edge);background:#102e3d;color:var(--paper);font:700 17px/1.2 Night,system-ui,sans-serif;border-radius:6px;min-height:47px;padding:10px 16px}
+select{max-width:100%;width:100%;margin:7px 0 13px}
+button:hover,select:hover{border-color:var(--glow);background:#194358}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.controls{display:flex;align-items:center;gap:10px}
+.controls button{flex:1}
+#next{color:var(--ink);background:var(--gold);border-color:var(--gold)}
+#next:hover{background:#ffcf77}
+figure{margin:0;display:grid;gap:13px;width:min(100%,calc((100svh - 230px)*1.125 + 20px));min-width:min(100%,510px);justify-self:center}
+figcaption{display:flex;justify-content:space-between;align-items:end;gap:10px;color:var(--silver)}
+#now{color:var(--glow);text-align:right}
+.pair{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;border-radius:8px}
+.pair img{display:block;width:100%;aspect-ratio:9/16;border-radius:8px;box-shadow:0 14px 38px #0005,0 0 0 1px #bdeeff2f}
+.mode{display:flex;align-items:center;gap:10px;justify-content:center}
+.mode button{min-height:44px;background:transparent;color:var(--silver);font-size:16px}
+.mode button:hover{color:var(--glow)}
+.mode button[aria-pressed=true]{color:var(--ink);background:var(--glow)}
+.track{position:absolute;inset:0;display:none}
+.track:before{content:"";position:absolute;left:var(--cut);top:0;bottom:0;width:3px;transform:translateX(-1px);background:var(--gold);box-shadow:0 0 4px #062637}
+.track:after{content:"↔";position:absolute;top:50%;left:var(--cut);transform:translate(-50%,-50%);background:var(--gold);color:var(--ink);width:45px;height:45px;border-radius:50%;display:grid;place-items:center;box-shadow:0 3px 14px #0007;font:700 24px system-ui;pointer-events:none}
+input{cursor:ew-resize;opacity:0;height:100%;width:100%;margin:0;position:relative}
+.track:focus-within{outline:3px solid var(--gold);outline-offset:6px}
+.wipe .pair{display:block;width:calc((100% - 18px)/2);margin:auto}
+.wipe .track{display:block}
+.wipe #old{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0);z-index:1}
+.wipe #new{box-shadow:0 14px 38px #0005}
+.wipe .track{z-index:2}
+.wipe figcaption{justify-content:center;gap:28px}
+dialog{background:var(--ink);color:var(--paper);border:1px solid var(--edge);border-radius:8px;padding:15px;width:min(96vw,1500px);max-width:100vw}
+dialog::backdrop{background:#010810e8}
+dialog section{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+dialog div{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;position:sticky;top:0;background:var(--ink);padding:6px 0}
+dialog img{width:100%;display:block}
+dialog h2{margin:0;font:30px/1 Poster,Impact,sans-serif;text-transform:uppercase}
+a{color:var(--glow);text-decoration:none}
+@media(max-width:900px){
+.wrapper{width:min(92vw,700px)}main{display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:20px 0}
+header{padding:10px 0}.brand{font-size:21px;gap:7px}.brand img{width:28px}header p{font-size:11px;letter-spacing:1px;text-align:right}
+article{display:contents}#intro{order:1}figure{order:2;width:100%;min-width:0}nav{order:3}#detail{order:4}
+h1{font-size:clamp(36px,7vw,57px);margin:8px 0 0}
+.copy{margin-bottom:15px;font-size:20px}.note{margin-bottom:0}
+.pair{gap:9px}.wipe .pair{width:min(92%,400px)}
+figcaption,.kicker,.step{font-size:12px;letter-spacing:1px}
+figure{gap:10px}.mode{gap:7px}.mode button{padding:8px 13px}
+dialog section{grid-template-columns:1fr}dialog h2{font-size:23px}
+}
+@media (max-width:400px){.brand em{display:none}.mode button{padding:8px 10px}}
+</style>
+</head>
+<body>
+<div class="wrapper">
+<header>
+<div class="brand"><img alt="" src="../../assets/nightline/bell.svg">HACKERQUEST <em>NIGHT LINE</em></div>
+<p>Design review &nbsp; / &nbsp; In-game captures</p>
+</header>
+<main>
+<article>
+<div id="intro" aria-live="polite">
+<span class="kicker" id="tag"></span>
+<h1 id="subject"></h1></div>
+<div id="detail"><p class="copy" id="detailText"></p><p class="note" id="detailNote"></p></div>
+<nav aria-label="Scenes">
+<label for="scene" id="counter" class="step">Scene</label>
+<select id="scene"></select>
+<div class="controls"><button id="prev">← &nbsp; Previous</button><button id="next">Next &nbsp; →</button></div>
+</nav>
+</article>
+<figure id="photos" aria-labelledby="subject">
+<figcaption><span id="then">Original</span><span id="now">Night Line</span></figcaption>
+<div class="pair">
+<img id="old" width="720" alt="">
+<img id="new" width="720" alt="">
+<div class="track"><input type="range" min="0" max="100" value="50" id="divide" aria-label="Reveal original on left"></div>
+</div>
+<div class="mode"><button id="side" aria-pressed="true">Side by side</button><button id="drag" aria-pressed="false">Wipe</button><button id="full">Enlarge</button></div>
+</figure>
+</main>
+</div>
+<dialog id="zoom"><div><h2 id="zoomTitle"></h2><button id="close">Close</button></div><section>
+<a id="first" target="_blank" rel="noopener"><span></span><img alt=""></a>
+<a id="second" target="_blank" rel="noopener"><span></span><img alt=""></a>
+</section></dialog>
+<script>
+"use strict";
+const scenes = [
+["cover","Title","Keep the city. Rebuild the game.","The old title promised a climb to the top. The new one asks you to pick up a distress call from a train that sank twelve years ago.","The jellyfish, yellow coat and red train all turn up in play. Sound and motion are adjustable before the first call."],
+["open","Opening","Let me answer.","The original opening told you about rent. Now Pix is trying to reach Train Nine. Trace a live wire to the train and you hear the next part of the call.","The first board teaches a single action. There is no timer, and a wrong turn costs nothing."],
+["identity","Operator","Meet your night shift.","The old form asked you to picture the outfit. The new booth puts the actual street model on a turntable. Pick a coat, check a starting perk, and walk out in it.","Three local operators can keep different crews, cases, passengers and sound settings. A new run can use an empty slot."],
+["arrival","First steps","Start at the signal.","The old route began with a trip from home to find work. Now the first live relay is within reach as you step out into the Plaza. What happens to the conductor is up to you.","These are the two starting points. The seven city comparisons later in this tour use matched positions."],
+["choice","Two outcomes","A voice or a fare.","These are two outcomes in Night Line. Save Mara and hear the conductor count heads. Take the money and there is a ticket on an empty seat. That seat stays empty on this operator’s run.","The extra fare pays for a laptop immediately. The voice gives permanent health. Both tickets have a use in the last duel."],
+["map","Wayfinding","See the walk first.","District travel still exists. Within a district, you can now pick a person, shop or job on an overhead view and see the actual route before setting off.","The gold path uses street collisions. You can interrupt the walk, and arrival never agrees to a purchase for you."],
+["job","Work","One shift to a laptop.","Saving Mara leaves $57. A nearby repair job can cover the gap to a $100 laptop. The offer spells out the stages, total effort and pay before you accept.","The images show two real job boards. Daily offers and current equipment differ between the runs."],
+["duel","Showdown","Read the next hit.","The old battle hid the next threat in a black log. Now you can see exactly what Byte Bully is about to do. Take a small hit, catch the flood, then spend your charge to interrupt.","The first moves teach timing. Later rivals can steal charge, heal, or fade when you repeat an attack."],
+["retry","Failure","Give me a rematch.","A loss to the first boss now points out a turn where a different move could have saved you. Try again on the spot with your cash and data intact.","Spent supplies stay spent. Other bosses show the price of defeat before you agree to fight."],
+["home","Home","Leave a light on.","Warm window light, a rug and the skyline turn the starter room into a place to return to. The bedside preview explains tomorrow’s resources before a night passes.","Recorded at the home spawn. The city clock advances when you sleep."],
+["plaza","Plaza","Make the station visible.","A glowing train and reflected window lights turn the station into a landmark. The relay sits beside it, a few steps from the old street kiosk.","The player stands at the same point in both builds. A live crowd can move between shots."],
+["market","Market","Give a shop a face.","The tree, service counter and lit pawn shop break up the old open square. A different roof and a readable sign separate shopping from picking up work.","Both images use the pawn shop approach. Pedestrians can still be selected while a shop is within reach."],
+["underpass","Underpass","Clear the view.","A huge slab used to swallow the player and the path at this bend. The new pump station frames the relay and gives the district its own color.","The test camera follows each version’s actual gameplay framing. No player or props were cut out of the pictures."],
+["corp_row","Corp Row","Find the other list.","Here the question changes from who was aboard to who keeps paying for the copies. The registry window and its cold light carry that change into the street.","Collision clearance shifts the final player position by about 19 cm between these runs."],
+["darknet","Darknet Café","Look behind the glass.","The café hides a lost property cabinet. Reunite objects with their owners to weaken a rival who has been living off the signal.","The monitor wall and illuminated counter are a visual payoff with a rendering cost. See the measurements in the written review."],
+["drowned_quarter","Drowned Quarter","Go to the end of the pier.","The jellyfish on the poster is waiting at the end of the walkway. Your six earlier choices come back as the Trunk attacks.","Both views are before the final confrontation. The ending and the rebuilt stations stay yours to discover."]
+];
+const by=id=>document.getElementById(id);
+const label=n=>String(n).padStart(2,"0");
+let current=0;
+scenes.forEach((s,i)=>by("scene").add(new Option(label(i+1)+"   /   "+s[1],String(i))));
+function choose(index){
+ current=(index+scenes.length)%scenes.length;
+ const [key,name,title,text,note]=scenes[current],choice=key==="choice";
+ by("scene").selectedIndex=current;
+ by("counter").textContent="Scene "+label(current+1)+" of "+scenes.length;
+ by("tag").textContent=(current<9?"Design":"Location")+"   /   "+name;
+ by("subject").textContent=title;
+ by("detailText").textContent=text;
+ by("detailNote").textContent=note;
+ by("then").textContent=choice?"Fare taken":"Original · 6f7a02e";
+ by("now").textContent=choice?"Voice saved":"Night Line";
+ by("divide").setAttribute("aria-label",choice?"Reveal the fare outcome on the left":"Reveal original on left");
+ for(const [id,suffix,heading] of [["old","-old","then"],["new","","now"]]){
+  const img=by(id);
+  img.alt=by(heading).textContent+" — "+name;
+  img.src="screens/"+key+suffix+".png";
+ }
+}
+function compare(wipe){
+ by("photos").classList.toggle("wipe",wipe);
+ by("drag").setAttribute("aria-pressed",String(wipe));
+ by("side").setAttribute("aria-pressed",String(!wipe));
+}
+by("divide").oninput=e=>document.documentElement.style.setProperty("--cut",e.target.value+"%");
+by("prev").onclick=()=>choose(current-1);
+by("next").onclick=()=>choose(current+1);
+by("scene").onchange=e=>choose(e.target.selectedIndex);
+by("drag").onclick=()=>compare(true);
+by("side").onclick=()=>compare(false);
+by("full").onclick=()=>{
+ by("zoomTitle").textContent=scenes[current][1];
+ for(const [target,frame,text] of [["first","old","then"],["second","new","now"]]){
+  const link=by(target),source=by(frame),shot=link.querySelector("img");
+  link.href=source.src;
+  link.querySelector("span").textContent=by(text).textContent+" ↗";
+  shot.src=source.src;
+  shot.alt=source.alt;
+ }
+ by("zoom").showModal();
+ by("zoom").scrollTop=0;
+ by("close").focus();
+};
+by("close").onclick=()=>by("zoom").close();
+document.onkeydown=e=>{
+ if (by("zoom").open || ["INPUT","SELECT"].includes(e.target.tagName) || e.altKey || e.ctrlKey || e.metaKey) return;
+ if(e.key==="ArrowLeft")choose(current-1);
+ if(e.key==="ArrowRight")choose(current+1);
+};
+choose(0);
+</script>
+</body>
+</html>

@@ -1,14 +1,18 @@
 extends RefCounted
 ## Transactional local-work service. Persisted data stays in GameState's save blob.
+const Dispatch := preload("res://scripts/nightline/dispatch.gd")
 const Catalog = preload("res://scripts/work_catalog.gd")
 
+const PAY := {"rig_script":10,"rig_breaker":15,"rig_zeroday":20}
+const PROTECTION := {"fw_foam":1,"fw_ice":2,"fw_black":3}
+const CLUES := {"imp_reflex":1,"imp_neural":2,"imp_ghost":3}
+
+
 static func gear_utility(state: Node) -> Dictionary:
-	var rigs := {"rig_script": 0.10, "rig_breaker": 0.15, "rig_zeroday": 0.20}
-	var walls := {"fw_foam": 1, "fw_ice": 2, "fw_black": 3}
-	var implants := {"imp_reflex": 1, "imp_neural": 2, "imp_ghost": 3}
-	return {"pay": rigs.get(state.gear.get("rig", ""), 0.0),
-		"heat": walls.get(state.gear.get("firewall", ""), 0),
-		"clues": implants.get(state.gear.get("implant", ""), 0)}
+	return {"pay":float(PAY.get(state.gear.get("rig",""),0))*.01,
+		"heat":PROTECTION.get(state.gear.get("firewall",""),0),
+		"clues":CLUES.get(state.gear.get("implant",""),0)}
+
 
 static func offers(state: Node, source_id: String) -> Array:
 	var all_sources := Catalog.sources()
@@ -105,12 +109,14 @@ static func start(state: Node, uid: String, expected_step: int) -> bool:
 		if state.energy < job.energy or state.cpu < job.cpu:
 			state.notify("Need %d energy and %d CPU. Nothing spent." % [job.energy,job.cpu], state.COL_WARN)
 			return false
+		state.shift_worked = true
 		state.energy -= int(job.energy)
 		state.cpu -= int(job.cpu)
 		job.started = true
 		var stage: Dictionary = job.stages[expected_step-1]
 		if stage.kind in ["repair", "signal", "decrypt"]:
-			job.puzzle = Catalog.challenge(stage.kind, int(job.seed) + expected_step)
+			var tier := int(Catalog.sources().get(job.source,{"tier":0}).tier)
+			job.puzzle = Catalog.challenge(stage.kind, int(job.seed) + expected_step, tier)
 			job.puzzle.clues = int(gear_utility(state).clues)
 		_set_stage(job)
 		_put(state, job)
@@ -129,9 +135,10 @@ static func submit(state: Node, uid: String, expected_step: int, choice: int, ex
 	var correct: bool = choice == int(p.answer[int(p.progress)])
 	if correct:
 		p.progress = int(p.progress) + 1
-		p.feedback = "Correct. Link %d of %d restored." % [p.progress,p.answer.size()]
+		var verb: String = {"signal":"Connected","repair":"Isolated","decrypt":"Filed"}.get(p.get("kind"),"Done")
+		p.feedback = "%s    /    %s" % [verb,p.labels[choice]]
 	else:
-		p.feedback = "That component is OK; choose the next FAILED component." if p.kind == "repair" else "That is not the next entry. Follow the displayed order; your correct entries are kept."
+		p.feedback = "Try again. " + Catalog.Workbench.correction(p,choice)
 	_put(state, job)
 	if int(p.progress) == p.answer.size():
 		_finish_stage(state, uid, expected_step)
@@ -173,9 +180,10 @@ static func _finish_stage(state: Node, uid: String, expected_step: int) -> void:
 		if int(job.rep) > 0: state.add_rep(int(job.rep))
 		if int(job.heat) > 0: state.add_heat(int(job.heat),true)
 		state.add_mastery("corp_row" if int(Catalog.sources().get(job.source,{"tier":0}).tier) >= 3 else "plaza")
-		state.notify("JOB COMPLETE · +$%d · +%d XP%s%s" % [job.cash,job.xp,
+		var reply := Dispatch.message(job.template,true)
+		state.notify("JOB COMPLETE · +$%d · +%d XP%s%s%s" % [job.cash,job.xp,
 			" · gear bonus $%d included" % job.bonus if int(job.bonus)>0 else "",
-			" · +%d REP" % job.rep if int(job.rep)>0 else ""], state.COL_GOOD)
+			" · +%d REP" % job.rep if int(job.rep)>0 else "", "\n“"+reply+"”" if reply else ""], state.COL_GOOD)
 		state._maybe_nudge_laptop()
 	_changed(state)
 
@@ -245,23 +253,35 @@ static func _changed(state: Node) -> void:
 	state.save_game()
 
 static func equipment_text(id: String, state: Node) -> String:
-	var item: Dictionary = GameData.GEAR.get(id,{})
-	if item.is_empty(): return ""
-	var current_id: String = state.gear.get(item.slot,"")
-	var current: Dictionary = GameData.GEAR.get(current_id,{})
-	var out := "Equipped: %s" % current.get("name","empty")
-	for key in ["cyber","defense","integrity","crit"]:
-		if not item.has(key): continue
-		var factor := 100.0 if key=="crit" else 1.0
-		var value := int(round(float(item[key])*factor))
-		var delta := value-int(round(float(current.get(key,0))*factor))
-		var labels := {"cyber":"Attack","defense":"Defense","integrity":"Integrity","crit":"Critical chance"}
-		out += "\n%s %d%s (%+d%s)" % [labels[key],value,"%" if key=="crit" else "",delta,"%" if key=="crit" else ""]
-	var rigs := {"rig_script":10,"rig_breaker":15,"rig_zeroday":20}
-	var walls := {"fw_foam":1,"fw_ice":2,"fw_black":3}
-	var implants := {"imp_reflex":1,"imp_neural":2,"imp_ghost":3}
-	if rigs.has(id): out += "\nTechnical work pay +%d%% (%+d%%)" % [rigs[id],int(rigs[id])-int(rigs.get(current_id,0))]
-	elif item.slot=="rig": out += "\nTechnical work pay +0%% (%+d%%). Trophy target affinity retained." % -int(rigs.get(current_id,0))
-	if walls.has(id): out += "\nRisky technical work heat -%d (%+d protection)" % [walls[id],int(walls[id])-int(walls.get(current_id,0))]
-	if implants.has(id): out += "\nPuzzle clues %d (%+d)" % [implants[id],int(implants[id])-int(implants.get(current_id,0))]
-	return out
+	var candidate: Dictionary = GameData.GEAR.get(id,{})
+	if candidate.is_empty(): return ""
+	var now: String = state.gear.get(candidate.slot,"")
+	var worn: Dictionary = GameData.GEAR.get(now,{})
+	var comparing := now != "" and now != id
+	var rows: Array[String] = []
+	if comparing: rows.append("Compared with " + worn.name)
+	var titles := {"cyber":"Attack","defense":"Defense","integrity":"HP","crit":"Critical chance"}
+	for key in titles:
+		if not candidate.has(key): continue
+		var m := 100.0 if key=="crit" else 1.0
+		var count := roundi(candidate[key]*m)
+		var prev := roundi(float(worn.get(key,0))*m)
+		rows.append(_compare(titles[key],count,prev,comparing,"%" if key=="crit" else ""))
+	if candidate.slot == "rig":
+		rows.append(_compare("Technical pay",PAY.get(id,0),PAY.get(now,0),comparing,"%"))
+		for site in GameData.TARGETS.values():
+			if site.get("required_gear","") == id:
+				rows.append("+2 links on matching routes")
+				break
+	elif candidate.slot == "firewall":
+		rows.append(_compare("Job Heat blocked",PROTECTION.get(id,0),PROTECTION.get(now,0),comparing))
+	else:
+		rows.append(_compare("Puzzle clues",CLUES.get(id,0),CLUES.get(now,0),comparing))
+	return "\n".join(rows)
+
+
+static func _compare(label: String, amount: int, equipped: int, compare: bool, unit := "") -> String:
+	var line := "%s   %d%s" % [label,amount,unit]
+	if compare and amount != equipped:
+		line += "   (%+d%s)" % [amount-equipped,unit]
+	return line

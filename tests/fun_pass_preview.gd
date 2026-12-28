@@ -20,8 +20,8 @@ func check(ok: bool, message: String) -> void:
 
 func capture(name: String) -> void:
 	await create_timer(0.5).timeout
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("/tmp/hackerquest-" + name + ".png")
+	RenderingServer.force_draw(false)
+	root.get_texture().get_image().save_png(preload("res://tests/qa_shutdown.gd").output("hackerquest-" + name + ".png"))
 
 func run() -> void:
 	var state := root.get_node("GameState")
@@ -99,4 +99,5 @@ func run() -> void:
 	else:
 		for failure in failures:
 			print("FAIL: " + failure)
+	await preload("res://tests/qa_shutdown.gd").drain(self)
 	quit(0 if failures.is_empty() else 1)

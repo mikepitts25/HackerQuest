@@ -4,8 +4,12 @@ extends Panel
 ## Mobile-friendly: quick-command buttons, and target names in the output are
 ## tappable links (inspect -> exploit -> install_bot).
 
-const C_GREEN := "#7ee787"
-const C_DIM := "#5a7a5a"
+const C_GREEN := "#57f1d7"
+const C_DIM := "#a3c4cb"
+const Print := preload("res://scripts/nightline/print.gd")
+const Desk := preload("res://scripts/nightline/desk.gd")
+var desk: Desk
+var _shell: MarginContainer
 const C_RED := "#ff6b6b"
 const C_YEL := "#ffd166"
 const C_CYAN := "#7adfff"
@@ -19,29 +23,56 @@ var _booted := false
 func _ready() -> void:
 	theme = UITheme.theme()
 	_build_ui()
+	desk = Desk.new()
+	add_child(desk)
+	desk.setup(self)
 	GameState.stats_changed.connect(_refresh_stats)
 	_refresh_stats()
 
 
 func open() -> void:
+	if visible or GameState.trace_active:
+		return
 	visible = true
 	GameState.lock_ui()
 	if not _booted:
 		_booted = true
 		_banner()
+	_shell.hide()
+	desk.open()
+	Navigation.push(self)
+
+
+func show_commands() -> void:
+	desk.hide()
+	_shell.show()
 	if not (OS.has_feature("android") or OS.has_feature("ios")):
 		_cmd_input.grab_focus()
 
 
+func _back_to_desk() -> void:
+	_cmd_input.release_focus()
+	_shell.hide()
+	desk.open(false)
+
+
 func close_terminal() -> void:
+	if not visible:
+		return
+	if is_instance_valid(desk._story):
+		desk._story._close()
 	_cmd_input.release_focus()
 	visible = false
 	GameState.unlock_ui()
+	GameState.save_game()
 
 
 func _input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
-		close_terminal()
+	if visible and event.is_action_pressed("ui_cancel") and not is_instance_valid(desk._story):
+		if _shell.visible:
+			_back_to_desk()
+		else:
+			close_terminal()
 		get_viewport().set_input_as_handled()
 
 
@@ -52,14 +83,11 @@ func _build_ui() -> void:
 	mono.font_names = PackedStringArray(["Menlo", "Consolas", "DejaVu Sans Mono", "Courier New"])
 
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("0a100b")
+	bg.bg_color = UITheme.INK
 	add_theme_stylebox_override("panel", bg)
 
-	var margin := MarginContainer.new()
-	add_child(margin)
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 14)
+	_shell = Print.frame(self,22)
+	var margin := _shell
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 10)
@@ -74,7 +102,7 @@ func _build_ui() -> void:
 	header.add_child(title_row)
 
 	var title := Label.new()
-	title.text = "pwn-shell v0.1"
+	title.text = "LOCAL  /  SHELL"
 	title.add_theme_font_override("font", mono)
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(C_CYAN))
@@ -84,18 +112,19 @@ func _build_ui() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(spacer)
 
+	Print.button(title_row, "Signal desk", _back_to_desk, false, 69)
 	var exit_btn := Button.new()
 	exit_btn.text = "EXIT"
-	exit_btn.focus_mode = Control.FOCUS_NONE
-	exit_btn.custom_minimum_size = Vector2(80, 44)
+	exit_btn.focus_mode = Control.FOCUS_ALL
+	exit_btn.custom_minimum_size = Vector2(83, 78)
 	exit_btn.pressed.connect(close_terminal)
 	title_row.add_child(exit_btn)
 
 	_stats_label = Label.new()
 	_stats_label.add_theme_font_override("font", mono)
-	_stats_label.add_theme_font_size_override("font_size", 14)
+	_stats_label.add_theme_font_size_override("font_size", 20)
 	_stats_label.add_theme_color_override("font_color", Color(C_DIM))
-	_stats_label.clip_text = true
+	_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(_stats_label)
 
 	_output = RichTextLabel.new()
@@ -103,7 +132,7 @@ func _build_ui() -> void:
 	_output.scroll_following = true
 	_output.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_output.add_theme_font_override("normal_font", mono)
-	_output.add_theme_font_size_override("normal_font_size", 17)
+	_output.add_theme_font_size_override("normal_font_size", 20)
 	_output.add_theme_color_override("default_color", Color(C_GREEN))
 	_output.meta_clicked.connect(_on_meta_clicked)
 	vbox.add_child(_output)
@@ -114,8 +143,8 @@ func _build_ui() -> void:
 	for cmd in ["help", "scan", "collect", "clear"]:
 		var b := Button.new()
 		b.text = cmd
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 52)
+		b.focus_mode = Control.FOCUS_ALL
+		b.custom_minimum_size = Vector2(0, 78)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_on_submit.bind(cmd))
 		quick.add_child(b)
@@ -132,7 +161,7 @@ func _build_ui() -> void:
 
 	_cmd_input = LineEdit.new()
 	_cmd_input.placeholder_text = "type a command..."
-	_cmd_input.custom_minimum_size = Vector2(0, 52)
+	_cmd_input.custom_minimum_size = Vector2(0, 78)
 	_cmd_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_cmd_input.add_theme_font_override("font", mono)
 	_cmd_input.text_submitted.connect(_on_submit)
@@ -140,8 +169,8 @@ func _build_ui() -> void:
 
 	var run := Button.new()
 	run.text = "RUN"
-	run.focus_mode = Control.FOCUS_NONE
-	run.custom_minimum_size = Vector2(90, 52)
+	run.focus_mode = Control.FOCUS_ALL
+	run.custom_minimum_size = Vector2(90, 78)
 	run.pressed.connect(func() -> void: _on_submit(_cmd_input.text))
 	row.add_child(run)
 
@@ -195,12 +224,18 @@ func _on_submit(cmd: String) -> void:
 	_cmd_input.text = ""
 	if cmd == "":
 		return
-	_output.append_text("[color=%s]$> %s[/color]\n" % [C_DIM, cmd])
-	_execute(cmd)
+	if not visible or is_instance_valid(desk._story):
+		return
+	_output.append_text("[color=%s]$> %s[/color]\n" % [C_DIM, cmd.replace("[","[lb]")])
+	_execute(cmd.replace("[","").replace("]",""))
+	if desk.visible:
+		desk.refresh()
 
 
 func _execute(cmd: String) -> void:
 	var parts := cmd.split(" ", false)
+	if parts.is_empty():
+		return
 	var name: String = parts[0]
 	var arg: String = parts[1] if parts.size() > 1 else ""
 	match name:
@@ -342,18 +377,20 @@ func _cmd_exploit(arg: String) -> void:
 	if req_gear != "" and not GameState.target_required_gear_equipped(t):
 		var gear_name: String = GameData.GEAR[req_gear].name
 		_say("wrong rig for this tier — %s would give you a much cleaner angle." % gear_name, C_YEL)
+	var odds := _chance(t)
+	var gained := GameState.heat_gain(t.heat)
 	GameState.spend_cpu(t.cpu_cost)
 	GameState.drain_energy(EXPLOIT_ENERGY)
 	_say("running exploit against %s ..." % arg, C_DIM)
-	if randf() < _chance(t):
+	if randf() < odds:
 		Audio.sfx("hack_ok")
 		var payout := randi_range(t.payout_min, t.payout_max)
 		GameState.exploited[arg] = true
 		GameState.add_cash(payout)
 		GameState.add_rep(1)
-		GameState.add_heat(t.heat)
+		GameState.add_heat(gained,true)
 		var dropped := GameState.register_hack(arg, t.difficulty)
-		_say("ACCESS GRANTED — siphoned $%d  (+1 REP, +%d XP, +%d HEAT, -%d CPU, -%d Energy)" % [payout, 10 * t.difficulty, t.heat, t.cpu_cost, EXPLOIT_ENERGY], C_CYAN)
+		_say("ACCESS GRANTED — siphoned $%d  (+%d REP, +%d XP, +%d HEAT, -%d CPU, -%d Energy)" % [payout, 1 + int(GameState.background == "face"), 10 * t.difficulty, gained, t.cpu_cost, EXPLOIT_ENERGY], C_CYAN)
 		if dropped:
 			_say("exfiltrated 1x Stolen Data — sell it at the pawn shop", C_YEL)
 		var loot_item := str(t.get("loot_item", ""))
@@ -409,9 +446,9 @@ func _cmd_collect() -> void:
 	var income := GameState.botnet_size * 2
 	if GameState.owned("desk_setup"):
 		income = int(income * 1.5)
-	var heat_gain := maxi(1, GameState.botnet_size / 3)
+	var heat_gain := GameState.heat_gain(maxi(1, GameState.botnet_size / 3))
 	GameState.add_cash(income)
-	GameState.add_heat(heat_gain)
+	GameState.add_heat(heat_gain,true)
 	_say("skimmed $%d from %d bots  (+%d HEAT, -1 CPU)" % [income, GameState.botnet_size, heat_gain], C_CYAN)
 
 

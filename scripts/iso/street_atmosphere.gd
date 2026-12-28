@@ -83,6 +83,8 @@ func _add_cache(district: Node3D, district_id: String, color: Color) -> void:
 						GameState.prompt_changed.emit(child.prompt_text))
 	area.add_to_group("signal_cache")
 	packet.visible = not spent
+	if GameState.reduced_motion or spent:
+		return
 	var tween := create_tween().set_loops()
 	tween.tween_property(packet, "position:y", 1.05, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(packet, "position:y", 0.85, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

@@ -20,7 +20,7 @@ static func sources() -> Dictionary:
 		"darknet_broker": {"name": "Alley broker", "district": "darknet", "pos": [28,37], "category": "Retrieval contracts", "tier": 4},
 		"drowned_fathom": {"name": "Fathom recovery station", "district": "drowned_quarter", "pos": [26,19], "category": "Recovery orders", "tier": 5},
 		"drowned_relay": {"name": "Spine relay terminal", "district": "drowned_quarter", "pos": [30,13], "category": "Relay restoration", "tier": 5},
-		"drowned_drop": {"name": "Deep salvage dead drop", "district": "drowned_quarter", "pos": [36,19], "category": "Dangerous retrievals", "tier": 5},
+		"drowned_drop": {"name": "Deep salvage dead drop", "district": "drowned_quarter", "pos": [37,13.2], "category": "Dangerous retrievals", "tier": 5},
 	}
 
 # Entries: source, title, kind, route points, objective text. No travel padding.
@@ -92,35 +92,10 @@ static func templates() -> Dictionary:
 			"enemy": ("contract_sentry" if tier == 3 else ("contract_ice" if tier == 4 else "contract_guardian")) if kind == "combat" else ""}
 	return result
 
-static func challenge(kind: String, seed_value: int) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var puzzle := {"kind": kind, "progress": 0, "attempts": 0, "hints_used": 0, "feedback": "", "labels": [], "answer": [], "rule": "", "clue": ""}
-	if kind == "repair":
-		var labels := ["Power: OK", "Cooler: FAILED", "Port: OK", "Memory: FAILED"]
-		for i in range(3, 0, -1):
-			var j := rng.randi_range(0, i)
-			var temp: String = labels[i]
-			labels[i] = labels[j]
-			labels[j] = temp
-		puzzle.labels = labels
-		var answer := []
-		for i in labels.size():
-			if "FAILED" in labels[i]: answer.append(i)
-		puzzle.answer = answer
-		puzzle.rule = "Replace each FAILED component, from top to bottom. Leave the OK components alone."
-		puzzle.clue = "The diagnostics already identify the failed components."
-	elif kind == "signal":
-		var a := rng.randi_range(2, 5)
-		puzzle.labels = ["Relay %d" % a, "Relay %d" % (a+2), "Relay %d" % (a+1), "Relay %d" % (a+3)]
-		puzzle.answer = [0,2,1]
-		puzzle.rule = "Connect three relays in order: %d → %d → %d. Each tap adds the next link." % [a,a+1,a+2]
-		puzzle.clue = "Follow the requested numbers in ascending order; the fourth relay is unused."
-	else:
-		var symbols := ["MOON", "KEY", "WAVE", "EYE"]
-		var start := rng.randi_range(0, 3)
-		puzzle.labels = symbols
-		puzzle.answer = [start, (start+2)%4, (start+1)%4]
-		puzzle.rule = "Archive key: %s → %s → %s. Enter the three symbols in that order." % [symbols[start], symbols[(start+2)%4], symbols[(start+1)%4]]
-		puzzle.clue = "Read the archive key from left to right; repeat it using the symbol buttons."
-	return puzzle
+const Workbench := preload("res://scripts/nightline/workbench.gd")
+
+# Persist the puzzle, never UI nodes or a second set of instructions.
+static func challenge(kind: String, seed_value: int, tier := 0) -> Dictionary:
+	var p := Workbench.make(kind,seed_value,tier)
+	p.erase("instrument")
+	return p

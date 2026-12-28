@@ -10,8 +10,8 @@ func _initialize() -> void:
 
 func capture(name: String) -> void:
 	await create_timer(0.5).timeout
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("/tmp/hackerquest-ui-" + name + ".png")
+	RenderingServer.force_draw(false)
+	root.get_texture().get_image().save_png(preload("res://tests/qa_shutdown.gd").output("hackerquest-ui-" + name + ".png"))
 
 func run() -> void:
 	var state := root.get_node("GameState")
@@ -47,4 +47,5 @@ func run() -> void:
 	await process_frame
 	state.new_game()
 	print("MODERN UI PREVIEW PASSED")
+	await preload("res://tests/qa_shutdown.gd").drain(self)
 	quit()

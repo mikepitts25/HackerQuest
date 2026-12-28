@@ -1,0 +1,63 @@
+extends SceneTree
+## Read-only smoke test of the exported PCK. Boots the configured main scene
+## and sends the same close event as the Mac title bar. Does not start a run.
+func _initialize() -> void:
+	_check.call_deferred()
+
+
+func _check() -> void:
+	if ProjectSettings.get_setting("application/config/custom_user_dir_name","") != "HackerQuest-Night-Line-Preview":
+		printerr("ERROR: Launch profile is not isolated.")
+		quit(1)
+		return
+	for k: String in ProjectSettings.get_property_list().map(func(p: Dictionary) -> String:return p.name):
+		if k.begins_with("autoload/MCP"):
+			printerr("ERROR: Editor service in build.")
+			quit(1)
+			return
+	var before := _save_bytes()
+	for entry in ["assets/nightline/harbor.png","assets/nightline/stations.png","assets/nightline/bay.png",
+			"assets/nightline/arcade.png","assets/nightline/stock.png","assets/nightline/gear.png","assets/nightline/trades.png",
+			"scripts/nightline/cabinet.gd","scripts/nightline/dispatch.gd","scripts/nightline/inspection.gd",
+			"assets/nightline/keepsakes.png","assets/nightline/endings.png","assets/nightline/locals.png",
+			"assets/audio/voice/call.mp3","assets/audio/voice/lio.mp3","assets/audio/voice/waiting.mp3",
+			"assets/audio/sfx/quay.wav","assets/audio/sfx/carriage.wav","assets/audio/sfx/switch.wav",
+			"assets/nightline/weather.gdshader","scenes/iso/iso_main.tscn",
+			"scripts/nightline/station_office.gd","scripts/nightline/last_train.gd","scripts/nightline/trace_review.gd",
+			"scripts/nightline/operators.gd","scripts/nightline/neighborhood.gd","scripts/nightline/street_plan.gd",
+			"scripts/nightline/preferences.gd","scripts/nightline/credits.gd","assets/ui/icons/fader.svg",
+			"scripts/nightline/passenger.gd","scripts/nightline/speech.gd","scripts/nightline/cafe_booth.gd"]:
+		if not load("res://"+entry):
+			printerr("ERROR: Missing resource ",entry)
+			quit(1)
+			return
+	if not FileAccess.file_exists("res://assets/fonts/OFL.txt") or ResourceLoader.exists("res://tests/campaign_test.gd"):
+		printerr("ERROR: Export filters failed.")
+		quit(1)
+		return
+	if change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene")) != OK:
+		printerr("ERROR: Cannot boot.")
+		quit(1)
+		return
+	await scene_changed
+	for frame in 12: await process_frame
+	if auto_accept_quit or root.get_node("Audio").current_track()!="title" or not current_scene.find_child("NewGame",true,false):
+		printerr("ERROR: Title was not ready.")
+		quit(1)
+		return
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	if before!=_save_bytes():
+		printerr("ERROR: Title screen changed the save.")
+		quit(1)
+		return
+	print("NIGHT LINE PACK PASSED")
+	await create_timer(2.).timeout
+	printerr("ERROR: Close timed out.")
+	quit(1)
+
+
+func _save_bytes() -> Dictionary:
+	var slots := {}
+	for path: String in root.get_node("GameState").SAVE_SLOTS:
+		if FileAccess.file_exists(path): slots[path] = FileAccess.get_file_as_bytes(path)
+	return slots

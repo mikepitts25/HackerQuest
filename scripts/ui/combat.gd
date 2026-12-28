@@ -1,79 +1,116 @@
 extends Panel
-## The turn-based combat screen (G6). Renders a CombatSession (pure logic in
-## scripts/combat/combat_session.gd) and drives it from the action buttons:
-## EXPLOIT / FIREWALL / PROGRAM / JACK OUT. Each press resolves the player's
-## move and the enemy's reply synchronously, so it's always the player's turn
-## again afterward (or the fight is over). On resolve it applies the enemy's
-## loot (win) or a mild setback (loss) — losing a fight is never a full bust.
-## Mirrors the terminal/shop panel pattern: a full-rect Panel, built in code,
-## opened with the UI lock held.
-
+## The portrait, damage previews and commands all read one CombatSession.
+## Buttons are valid for one revealed intent only.
 signal closed(enemy_id: String, outcome: String)
-
 const CombatSessionScript := preload("res://scripts/combat/combat_session.gd")
+const Product := preload("res://scripts/nightline/product.gd")
+const Print := preload("res://scripts/nightline/print.gd")
+const C_RED := UITheme.CORAL
+const C_CYAN := UITheme.MINT
+const C_YEL := UITheme.GOLD
+const LINES := {
+	"byte_bully":"“You want the train? Come take it.”",
+	"packet_jackal":"“One knock for the money. Two for the dead.”",
+	"tunnel_warden":"“Put your ear to the concrete. Hear them?”",
+	"ice_barron":"“Under the terms of their tickets, we own the passengers.”",
+	"ghost_admin":"“They pay me to keep the lights on. What do they pay you?”",
+	"deep_marrow":"“You don’t get to touch him.”",
+	"riot":"“Stop taking things that aren’t yours.”",
+	"r10t":"“You’re a long way from the Plaza.”",
+	"r10t_final":"“They’re alive down there. Who are you to pull the plug?”",
+	"trunk":"“Please stand clear of the closing doors.”",
+	"street_hacker":"“Wrong corner, friend.”",
+	"script_kid":"“Watch this.”",
+	"tracker_unit":"“Found you.”",
+}
 
-const C_GREEN := Color("7ee787")
-const C_RED := Color("ff6b6b")
-const C_CYAN := Color("7adfff")
-const C_YEL := Color("ffd166")
-const C_DIM := Color("5a7a5a")
-
-var _session  # CombatSession (RefCounted)
-var _mono: SystemFont
+var _session: CombatSessionScript
 var _prev_player_hp := 0
 var _prev_enemy_hp := 0
-
 var _enemy_name: Label
 var _enemy_bar: ProgressBar
 var _enemy_bar_label: Label
 var _player_bar: ProgressBar
 var _player_bar_label: Label
-var _log: RichTextLabel
-var _actions: HBoxContainer
+var _player_name: Label
+var _turn: Label
+var _result: Label
+const Plate := preload("res://scripts/nightline/fight_plate.gd")
+var _art: Plate
+var _intent: Label
+var _upcoming: Label
+var _guide: Label
+var _pip_label: Label
+var _pips: Array[ColorRect] = []
+var _actions: VBoxContainer
 var _boss_burst: Control
 var _boss_title: Label
 var _boss_subtitle: Label
 var _boss_flash: ColorRect
-# District track stashed while combat music plays, restored when the fight ends.
 var _prev_music := ""
 var _combat_audio := false
 var _outcome_applied := false
+var _transition: Tween
+var _burst: Tween
+var _reward := ""
+var _gear_drop := ""
+var _lesson := ""
+var _token := 0
 
 
 func _ready() -> void:
 	theme = UITheme.theme()
+	z_index = 14
 	_build_ui()
 	visible = false
 
 
-# Begin a fight against the given GameData.ENEMIES id.
 func start(enemy_id: String) -> void:
+	if visible or not GameData.ENEMIES.has(enemy_id):
+		return
+	visible = true
+	GameState.lock_ui()
+	_begin(enemy_id)
+	_start_combat_audio()
+	Navigation.push(self)
+
+
+# A practice rematch stays in the same modal and music session. Items are
+# consumed on use, so a replay cannot duplicate a healing or attack program.
+func _begin(enemy_id: String) -> void:
 	_outcome_applied = false
+	_lesson = ""
+	_reward = ""
+	_gear_drop = ""
+	_boss_burst.hide()
 	_session = CombatSessionScript.new()
-	_session.init(GameState.combat_stats(), enemy_id)
-	_enemy_name.text = "▓ %s" % _session.enemy.name
+	_session.init(GameState.combat_stats(),enemy_id)
 	_prev_player_hp = _session.player_hp
 	_prev_enemy_hp = _session.enemy_hp
-	visible = true
+	if _transition and _transition.is_valid(): _transition.kill()
+	_art.clear_impact()
 	_play_open_animation()
-	GameState.lock_ui()
-	_start_combat_audio()
 	_render()
 	_render_actions("choose")
 
 
+func _rematch() -> void:
+	if _session.outcome != _session.LOSE or not _session.enemy.get("practice",false): return
+	_begin(_session.enemy_id)
+	Audio.sfx("parry")
+
+
 func _play_open_animation() -> void:
-	pivot_offset = size * 0.5
-	modulate.a = 0.0
-	scale = Vector2(0.975, 0.975)
-	set_meta("animating_in", true)
-	set_meta("animating_out", false)
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(self, "modulate:a", 1.0, 0.18)
-	tw.tween_property(self, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.finished.connect(func() -> void:
-		if is_inside_tree():
-			set_meta("animating_in", false))
+	pivot_offset = size*.5
+	set_meta("animating_out",false)
+	set_meta("animating_in",not GameState.reduced_motion)
+	if GameState.reduced_motion: return
+	modulate.a = .12
+	scale = Vector2(.977,.977)
+	_transition = create_tween().set_parallel(true)
+	_transition.tween_property(self,"modulate:a",1.0,.16)
+	_transition.tween_property(self,"scale",Vector2.ONE,.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_transition.finished.connect(func() -> void: set_meta("animating_in",false))
 
 
 # Every fight swaps the district ambience for combat music, restored when the
@@ -82,7 +119,7 @@ func _play_open_animation() -> void:
 func _start_combat_audio() -> void:
 	_combat_audio = false
 	var track := "battle"
-	if _session.enemy_id in ["r10t", "r10t_final", "trunk"]:
+	if _session.enemy_id in ["riot", "r10t", "r10t_final", "trunk"]:
 		track = "riot_boss"
 		Audio.sfx("riot_sting")
 	elif _session.enemy.get("crew", "") == "r10t":
@@ -97,101 +134,75 @@ func _input(event: InputEvent) -> void:
 	# No escape hatch mid-fight — only the buttons (or a resolved CONTINUE) exit.
 	if visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
+		if _session and _session.outcome != _session.ONGOING: _on_continue()
 
 
 # --- UI construction ----------------------------------------------------------
 
 func _build_ui() -> void:
-	_mono = SystemFont.new()
-	_mono.font_names = PackedStringArray(["Menlo", "Consolas", "DejaVu Sans Mono", "Courier New"])
-
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("0a0d10")
-	add_theme_stylebox_override("panel", bg)
-
-	var margin := MarginContainer.new()
-	add_child(margin)
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 16)
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
-	margin.add_child(vbox)
-
-	var title := _label("// INTRUSION COUNTERMEASURE", 18, C_CYAN)
-	vbox.add_child(title)
-
-	# Enemy block — name + integrity bar.
-	_enemy_name = _label("▓ ENEMY", 24, C_RED)
-	vbox.add_child(_enemy_name)
-	_enemy_bar = _make_bar(C_RED)
-	vbox.add_child(_enemy_bar)
-	_enemy_bar_label = _label("", 14, C_DIM)
-	vbox.add_child(_enemy_bar_label)
-
-	# Combat log — fills the middle.
-	_log = RichTextLabel.new()
-	_log.bbcode_enabled = true
-	_log.scroll_following = true
-	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_log.add_theme_font_override("normal_font", _mono)
-	_log.add_theme_font_size_override("normal_font_size", 15)
-	var logbg := StyleBoxFlat.new()
-	logbg.bg_color = Color("06080a")
-	logbg.set_border_width_all(1)
-	logbg.border_color = Color(0.18, 0.28, 0.22)
-	logbg.set_content_margin_all(10)
-	_log.add_theme_stylebox_override("normal", logbg)
-	vbox.add_child(_log)
-
-	# Player block — "YOU" + integrity bar.
-	vbox.add_child(_label("▓ YOU", 18, C_GREEN))
-	_player_bar = _make_bar(C_GREEN)
-	vbox.add_child(_player_bar)
-	_player_bar_label = _label("", 14, C_DIM)
-	vbox.add_child(_player_bar_label)
-
-	# Action row — rebuilt per state by _render_actions.
-	_actions = HBoxContainer.new()
-	_actions.add_theme_constant_override("separation", 8)
-	_actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_child(_actions)
-
+	add_theme_stylebox_override("panel",UITheme.surface(0, UITheme.INK))
+	var stack := Print.column(Print.frame(self,23),12)
+	var info := Print.row(stack)
+	_turn = Print.label(info,"",24,UITheme.CORAL,UITheme.HEAD)
+	Print.space(info)
+	Print.label(info,"NIGHT LINE    /    DUEL",22,UITheme.MUTED,UITheme.HEAD)
+	var rival := Print.row(stack)
+	_enemy_name = Print.label(rival,"",48,UITheme.PAPER,UITheme.DISPLAY,true)
+	_enemy_bar_label = Print.label(rival,"",28,UITheme.CORAL,UITheme.HEAD)
+	_enemy_bar = _bar(stack,UITheme.CORAL)
+	_art = Plate.new()
+	_art.custom_minimum_size.y = 213
+	stack.add_child(_art)
+	_art.size_flags_vertical = SIZE_EXPAND_FILL
+	_art.clip_contents = true
+	_result = Print.label(stack,"",25,UITheme.PAPER,UITheme.STRONG,true)
+	_result.custom_minimum_size.y = 63
+	_result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var panel := Print.column(Print.box(stack, Color("162d38"),14,UITheme.GOLD),3)
+	var tell := Print.row(panel,8)
+	_intent = Print.label(tell,"",31,UITheme.GOLD,UITheme.HEAD,true)
+	_upcoming = Print.label(tell,"",22,UITheme.MUTED,UITheme.HEAD)
+	_guide = Print.label(panel,"",23,UITheme.TEXT,UITheme.BODY,true)
+	_guide.custom_minimum_size.y = 60
+	var player := Print.row(stack)
+	_player_name = Print.label(player,"",29,UITheme.MINT,UITheme.HEAD,true)
+	_player_bar_label = Print.label(player,"",28,UITheme.MINT,UITheme.HEAD)
+	_player_bar = _bar(stack,UITheme.MINT)
+	var power := Print.row(stack)
+	_pip_label = Print.label(power,"",22,UITheme.MUTED,UITheme.HEAD)
+	for k in 3:
+		var pip := ColorRect.new()
+		pip.custom_minimum_size = Vector2(0,15)
+		pip.size_flags_horizontal = SIZE_EXPAND_FILL
+		pip.size_flags_vertical = SIZE_SHRINK_CENTER
+		power.add_child(pip)
+		_pips.append(pip)
+	_actions = Print.column(stack,10)
 	_build_boss_burst()
 
 
-func _label(text: String, size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_override("font", _mono)
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	return l
-
-
-func _make_bar(color: Color) -> ProgressBar:
+func _bar(host: Node, color: Color) -> ProgressBar:
 	var bar := ProgressBar.new()
 	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 18)
+	bar.custom_minimum_size.y = 19
+	var background := StyleBoxFlat.new()
+	background.bg_color = Color("203542")
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = color
-	var bgs := StyleBoxFlat.new()
-	bgs.bg_color = Color(0.1, 0.12, 0.14)
-	bar.add_theme_stylebox_override("fill", fill)
-	bar.add_theme_stylebox_override("background", bgs)
+	bar.add_theme_stylebox_override("fill",fill)
+	bar.add_theme_stylebox_override("background",background)
+	host.add_child(bar)
 	return bar
 
 
-func _make_button(text: String, color: Color, action: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.add_theme_font_override("font", _mono)
-	b.add_theme_font_size_override("font_size", 16)
-	b.add_theme_color_override("font_color", color)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.pressed.connect(action)
-	return b
+func _label(words: String, pt: int, color: Color) -> Label:
+	var tag := Label.new()
+	tag.text = words
+	tag.add_theme_font_override("font",UITheme.DISPLAY if pt > 30 else UITheme.STRONG)
+	tag.add_theme_font_size_override("font_size",pt)
+	tag.add_theme_color_override("font_color",color)
+	tag.mouse_filter = MOUSE_FILTER_IGNORE
+	return tag
 
 
 func _build_boss_burst() -> void:
@@ -226,7 +237,7 @@ func _build_boss_burst() -> void:
 	_boss_title.add_theme_constant_override("outline_size", 10)
 	stack.add_child(_boss_title)
 
-	_boss_subtitle = _label("", 18, C_YEL)
+	_boss_subtitle = _label("", 25, C_YEL)
 	_boss_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_subtitle.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
 	_boss_subtitle.add_theme_constant_override("outline_size", 6)
@@ -234,25 +245,26 @@ func _build_boss_burst() -> void:
 
 
 func _show_boss_burst(title: String, subtitle: String) -> void:
-	_boss_burst.visible = true
+	if _burst and _burst.is_valid():
+		_burst.kill()
+	_clear_boss_effect_nodes()
+	_boss_burst.show()
 	_boss_burst.modulate = Color.WHITE
 	_boss_title.text = title
 	_boss_subtitle.text = subtitle
-	_boss_title.scale = Vector2(0.35, 0.35)
-	_boss_subtitle.modulate.a = 0.0
-	_boss_flash.color = Color(1, 0.12, 0.18, 0.92)
-	_clear_boss_effect_nodes()
-	_spawn_boss_rings()
-	_spawn_boss_sparks()
-
-	var title_t := create_tween().set_parallel(true)
-	title_t.tween_property(_boss_title, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	title_t.tween_property(_boss_subtitle, "modulate:a", 1.0, 0.28).set_delay(0.12)
-	title_t.tween_property(_boss_flash, "color:a", 0.0, 0.55)
-	title_t.tween_property(self, "position", Vector2(16, 0), 0.035)
-	title_t.chain().tween_property(self, "position", Vector2(-14, 0), 0.035)
-	title_t.chain().tween_property(self, "position", Vector2(10, 0), 0.035)
-	title_t.chain().tween_property(self, "position", Vector2.ZERO, 0.05)
+	_boss_title.scale = Vector2.ONE
+	_boss_subtitle.modulate.a = 1.0
+	_boss_flash.color = Color(UITheme.INK,.78)
+	_burst = create_tween()
+	if not GameState.reduced_motion:
+		_spawn_boss_rings()
+		_spawn_boss_sparks()
+		_boss_title.pivot_offset = _boss_title.size*.5
+		_boss_title.scale = Vector2(.75,.75)
+		_burst.tween_property(_boss_title,"scale",Vector2.ONE,.23).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_burst.tween_interval(.69)
+	_burst.tween_property(_boss_burst,"modulate:a",0.0,.17 if not GameState.reduced_motion else 0.0)
+	_burst.tween_callback(_boss_burst.hide)
 
 
 func _clear_boss_effect_nodes() -> void:
@@ -313,82 +325,167 @@ func _spawn_boss_sparks() -> void:
 # --- rendering ----------------------------------------------------------------
 
 func _render() -> void:
-	var crit: bool = not _session.log.is_empty() and "CRIT" in _session.log[-1]
-	# Enemy bar flashes bright on your hits; player bar flashes red on theirs.
-	_drain_bar(_enemy_bar, _session.enemy_max, _session.enemy_hp, _prev_enemy_hp, Color(1.8, 1.8, 1.8), crit)
-	_enemy_bar_label.text = "INTEGRITY %d / %d" % [_session.enemy_hp, _session.enemy_max]
-	_drain_bar(_player_bar, _session.player_max, _session.player_hp, _prev_player_hp, Color(2.0, 0.7, 0.7), crit)
-	_player_bar_label.text = "INTEGRITY %d / %d" % [_session.player_hp, _session.player_max]
-	_prev_enemy_hp = _session.enemy_hp
-	_prev_player_hp = _session.player_hp
-	var lines: Array[String] = []
-	for line in _session.log:
-		lines.append(_colorize(line))
-	_log.text = "\n".join(lines)
+	var s := _session
+	_enemy_name.text = str(s.enemy.name).to_upper()
+	_turn.text = ("TURN  %02d" % (s.turn+1)) if s.outcome == s.ONGOING else "%d MOVES" % s.turn
+	_enemy_bar_label.text = "%d / %d HP" % [s.enemy_hp,s.enemy_max]
+	_player_name.text = GameState.handle.to_upper()
+	_player_bar_label.text = "%d / %d HP" % [s.player_hp,s.player_max]
+	_bar_to(_enemy_bar,s.enemy_max,s.enemy_hp,_prev_enemy_hp)
+	_bar_to(_player_bar,s.player_max,s.player_hp,_prev_player_hp)
+	_prev_enemy_hp = s.enemy_hp
+	_prev_player_hp = s.player_hp
+	_art.pose(s.form(),s._enemy_guard)
+	_pip_label.text = "CHARGE    %d / 3    " % s.charge
+	for i in 3:
+		_pips[i].color = UITheme.GOLD if i < s.charge else UITheme.LINE
+	if s.turn == 0:
+		_result.text = LINES.get(s.form(),"The contract is guarded. Defeat the sentry to collect.")
+	else:
+		_result.text = s.action_text + ("      /      " + s.reply_text if s.reply_text != "" else "")
+	_upcoming.visible = s.outcome == s.ONGOING
+	if s.outcome == s.ONGOING:
+		_telegraph()
+	else:
+		match s.outcome:
+			s.WIN:
+				_intent.text = "SIGNAL CLEAR"
+				_guide.text = _reward if not _reward.is_empty() else "The channel is yours."
+			s.LOSE:
+				_intent.text = "CONNECTION LOST"
+				if s.enemy_id == "tracker_unit":
+					_guide.text = _reward + " Travel to avoid a fight next time."
+				else:
+					_guide.text = _reward + " " + (_lesson if _lesson != "" else "Save Catch for a heavy hit and use Surge to cancel the next one.")
+			s.FLED:
+				_intent.text = "SLIPPED AWAY"
+				_guide.text = "You got away with all your credits."
 
 
-# Tween the bar to its new value; flash it if integrity dropped (brighter and
-# longer on a crit) so hits read at a glance.
-func _drain_bar(bar: ProgressBar, max_v: int, hp: int, prev: int, flash: Color, crit: bool) -> void:
-	bar.max_value = max_v
-	create_tween().tween_property(bar, "value", hp, 0.25).from(prev)
-	if hp < prev:
-		bar.modulate = flash * 1.3 if crit else flash
-		var t := create_tween()
-		t.tween_interval(0.12 if crit else 0.05)
-		t.tween_property(bar, "modulate", Color.WHITE, 0.3)
+func _telegraph() -> void:
+	var forecast := preload("res://scripts/nightline/forecast.gd").read(_session)
+	_upcoming.text = forecast.upcoming
+	_intent.text = forecast.intent
+	_guide.text = forecast.guide
 
 
-# bbcode coloring for log lines so the fight reads: your hits green, theirs red,
-# crits gold, the verdict in its outcome color.
-func _colorize(line: String) -> String:
-	var col := ""
-	if "you win" in line or "spoils" in line:
-		col = "7ee787"
-	elif "you lose" in line or "JACK OUT failed" in line or "ripped" in line or "bled" in line:
-		col = "ff6b6b"
-	elif "CRIT" in line:
-		col = "ffd166"
-	elif line.begins_with("> you"):
-		col = "7ee787"
-	elif _session != null and line.begins_with("> %s" % _session.enemy.name):
-		col = "ff9b9b"
-	if col == "":
-		return line
-	return "[color=#%s]%s[/color]" % [col, line]
+func _bar_to(bar: ProgressBar, capacity: int, hp: int, prev: int) -> void:
+	bar.max_value = capacity
+	var old: Tween = bar.get_meta("movement") if bar.has_meta("movement") else null
+	if old and old.is_valid(): old.kill()
+	if GameState.reduced_motion or hp == prev or _session.turn == 0:
+		bar.value = hp
+	else:
+		bar.value = prev
+		var animation := bar.create_tween()
+		bar.set_meta("movement",animation)
+		animation.tween_property(bar,"value",hp,.19).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
-# state: "choose" (4 actions), "program" (item list), "done" (continue).
+func _command(host: Node, title: String, key: String, callback: Callable, strong := false, height := 81) -> Button:
+	var btn := Print.button(host,title,_once.bind(_token,callback),strong,height)
+	btn.name = key
+	btn.size_flags_horizontal = SIZE_EXPAND_FILL
+	btn.add_theme_font_size_override("font_size",24 if strong else 23)
+	return btn
+
+
+func _once(version: int, action: Callable) -> void:
+	if visible and _session and version == _token and not get_meta("animating_out",false):
+		_token += 1
+		action.call()
+
+
 func _render_actions(state: String) -> void:
-	for c in _actions.get_children():
-		c.queue_free()
-	match state:
-		"choose":
-			_actions.add_child(_make_button("EXPLOIT", C_GREEN, _on_exploit))
-			_actions.add_child(_make_button("FIREWALL", C_CYAN, _on_firewall))
-			_actions.add_child(_make_button("PROGRAM", C_YEL, _on_program))
-			_actions.add_child(_make_button("JACK OUT", C_RED, _on_jack_out))
-		"program":
-			var progs: Array = CombatSessionScript.available_programs(GameState.inventory, GameState.botnet_size)
-			for p in progs:
-				var entry: Dictionary = p
-				_actions.add_child(_make_button(
-					entry.name.to_upper(), C_YEL,
-					func() -> void: _on_run_program(entry)))
-			_actions.add_child(_make_button("BACK", C_DIM, func() -> void: _render_actions("choose")))
-		"done":
-			_actions.add_child(_make_button("CONTINUE", C_GREEN, _on_continue))
+	_token += 1
+	Print.clear(_actions)
+	var s := _session
+	if state == "done":
+		if _gear_drop != "" and GameState.gear.get("rig","") != _gear_drop and int(GameData.GEAR[_gear_drop].cyber) > int(GameState.gear_stat("rig","cyber")):
+			var diff := int(GameData.GEAR[_gear_drop].cyber)-int(GameState.gear_stat("rig","cyber"))
+			var prefix := "+" if diff > 0 else ""
+			var offer := "Equip %s   /   %s%d attack" % [GameData.GEAR[_gear_drop].name,prefix,diff]
+			var slot := _command(_actions,offer,"EquipDrop",_equip_drop,false,86)
+			Product.on_button(slot,_gear_drop,62)
+		if s.outcome == s.LOSE and s.enemy.get("practice",false):
+			_command(_actions,"Rematch","Rematch",_rematch,true,89)
+			_command(_actions,"Back to the street","Continue",_on_continue,false,80)
+			return
+		_command(_actions,"Continue","Continue",_on_continue,true,89)
+		return
+	var programs := CombatSessionScript.available_programs(GameState.inventory,GameState.botnet_size)
+	if state == "program":
+		for entry: Dictionary in programs:
+			var effect: Dictionary = entry.combat
+			var detail := "%d damage" % effect.get("damage",0)
+			if effect.has("heal"): detail = "Restore %d HP" % effect.heal
+			if effect.has("flee_bonus"): detail = "Boost escape"
+			if entry.id == "botnet_flood": detail += "   /   Burn %d bots" % ceili(GameState.botnet_size*.5)
+			var use := _command(_actions,"%s   /   %s" % [entry.name,detail],"Use_"+entry.id,_on_run_program.bind(entry),false,67)
+			Product.on_button(use,entry.id,49)
+			use.disabled = (effect.has("flee_bonus") and not s.enemy.get("flee",true)) or (effect.has("heal") and s.player_hp == s.player_max)
+		_command(_actions,"Back","Back",_render_actions.bind("choose"),false,66)
+		return
+	var row := Print.row(_actions,10)
+	_command(row,"Strike   /   %d damage%s" % [s.strike," !" if s.spike else ""],"Strike",_on_exploit,true,95)
+	var guard := "Catch   /   Take %d" % s.catch_damage() if s.can_catch() else ("Catch   /   Resting" if s.guarded else "Can’t catch this")
+	if s.can_catch() and s.siphon():
+		guard = "Siphon   /   +%d HP" % s.catch_heal() if s.catch_heal() > 0 else "Siphon   /   Stop shield"
+	elif s.can_catch() and s.hijack():
+		guard = "Hijack   /   +%d charge" % mini(s.FULL-s.charge,2)
+	var parry := _command(row,guard,"Catch",_on_firewall,false,95)
+	parry.disabled = not s.can_catch()
+	if not parry.disabled: Print.paint(parry,UITheme.MINT)
+	var ready := s.charge == s.FULL
+	var words := "Surge   /   %d damage + interrupt" % s.surge_damage() if ready else "Surge   /   Needs 3 charge"
+	if ready and s.surge_heal() > 0:
+		words = "Surge   /   %d damage   +%d HP   + interrupt" % [s.surge_damage(),s.surge_heal()]
+	var special := _command(_actions,words,"Surge",_on_surge,ready,81)
+	special.disabled = not ready
+	var menu := Print.row(_actions)
+	var inventory := _command(menu,"Programs   /   %d" % programs.size(),"Programs",_on_program,false,72)
+	inventory.disabled = programs.is_empty()
+	var chance := s.escape_chance()
+	var leave := _command(menu,"Exit locked" if chance == 0 else "Escape   /   %d%%" % roundi(chance*100),"Exit",_on_jack_out,false,72)
+	leave.disabled = chance == 0
+	Navigation.horizontal(row)
+	Navigation.horizontal(menu)
 
 
-# --- player actions -----------------------------------------------------------
+func _equip_drop() -> void:
+	GameState.equip_gear(_gear_drop)
+	_guide.text = "%s equipped. Your attack is now %d." % [GameData.GEAR[_gear_drop].name,GameState.total_cyber_attack()]
+	_render_actions("done")
+
+
+func _on_surge() -> void:
+	if _session.charge < 3: return
+	_art.impact("surge",_session.surge_damage())
+	Audio.sfx("surge")
+	_session.player_surge()
+	_post_move()
+
 
 func _on_exploit() -> void:
+	# Record only alternatives the player could actually have selected at
+	# that instant. After the move the forecast belongs to a different turn.
+	var s := _session
+	var n := s.turn + 1
+	if s.charge == s.FULL and s.incoming > 0:
+		_lesson = "Turn %d. Surge was ready. It would have stopped %d damage." % [n,s.incoming]
+	elif s.can_catch() and (s.intent == "ddos" or s.critical or s.incoming >= s.player_hp):
+		_lesson = "Turn %d. Catch would have cut that hit from %d damage to %d." % [n,s.incoming,s.catch_damage()]
+	elif s.guarded and s.intent == "ddos":
+		_lesson = "Turn %d. Catch was recovering. Save it for the Flood." % n
+	_art.impact("strike",_session.strike)
 	Audio.sfx("hit")
 	_session.player_exploit()
 	_post_move()
 
 
 func _on_firewall() -> void:
+	_art.impact("catch",0)
+	Audio.sfx("parry")
 	_session.player_firewall()
 	_post_move()
 
@@ -412,7 +509,9 @@ func _on_run_program(entry: Dictionary) -> void:
 		_session._log("> you burn %d bots into a synchronized flood." % int(payload.burn))
 		_session.player_program(payload.combat, payload.name)
 	else:
-		GameState.consume_item(entry.id)
+		if not GameState.consume_item(entry.id):
+			_render_actions("choose")
+			return
 		_session.player_program(entry.combat, entry.name)
 	_post_move()
 
@@ -427,7 +526,6 @@ func _post_move() -> void:
 	_render()
 	# A gauntlet phase may have swapped the enemy mid-fight: refresh the name and
 	# punch in a boss-burst + sting for the new arrival.
-	_enemy_name.text = "▓ %s" % _session.enemy.name
 	if not _session.phase_banner.is_empty():
 		var pb: Dictionary = _session.phase_banner
 		_session.phase_banner = {}
@@ -444,11 +542,11 @@ func _post_move() -> void:
 
 
 func _on_continue() -> void:
-	if _session == null or get_meta("animating_out",false): return
-	# A trace fight resolves its trace state here, after the panel closes, so the
-	# bust dialog (on a loss) doesn't stack on top of combat.
-	var was_tracker: bool = _session.enemy_id == "tracker_unit"
-	var won: bool = _session.outcome == _session.WIN
+	if _session == null or _session.outcome == _session.ONGOING or get_meta("animating_out",false): return
+	if _transition and _transition.is_valid(): _transition.kill()
+	if _burst and _burst.is_valid(): _burst.kill()
+	_boss_burst.hide()
+	set_meta("animating_in",false)
 	var closed_enemy_id: String = _session.enemy_id
 	var closed_outcome: String = _session.outcome
 	# Drop the combat track and bring the district ambience back.
@@ -457,21 +555,19 @@ func _on_continue() -> void:
 		_combat_audio = false
 		_prev_music = ""
 	set_meta("animating_out", true)
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(self, "modulate:a", 0.0, 0.16)
-	tw.tween_property(self, "scale", Vector2(1.018, 1.018), 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	await tw.finished
+	if not GameState.reduced_motion:
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(self, "modulate:a", 0.0, 0.16)
+		tw.tween_property(self, "scale", Vector2(1.018, 1.018), 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		await tw.finished
+	else:
+		await get_tree().process_frame
 	visible = false
 	scale = Vector2.ONE
 	modulate.a = 1.0
 	set_meta("animating_out", false)
 	GameState.unlock_ui()
 	_session = null
-	if was_tracker and GameState.trace_active:
-		if won:
-			GameState.defeat_trace()
-		else:
-			GameState.lose_trace_fight()
 	closed.emit(closed_enemy_id, closed_outcome)
 
 
@@ -484,13 +580,20 @@ func _apply_outcome() -> void:
 	var job: Dictionary = work.find(GameState,GameState.work_battle)
 	work.finish_combat(GameState,_session.enemy_id,_session.outcome)
 	if not job.is_empty() and _session.outcome == _session.WIN:
-		_session._log("> contract complete — agreed $%d paid." % int(job.cash))
+		_reward = "Contract paid   +$%d" % int(job.cash)
+		_session._log(_reward)
 	match _session.outcome:
 		_session.WIN:
 			_award_loot()
+			if _session.enemy_id == "tracker_unit" and GameState.trace_active:
+				GameState.defeat_trace()
 		_session.LOSE:
 			if _session.enemy_id == "tracker_unit" and GameState.trace_active:
-				_session._log("> they had you cold. the trace completes...")  # bust applied on CONTINUE
+				# Settle at the last move. Closing the game before Continue
+				# must never change a win or allow a loss to be dodged.
+				var risk := GameState.bust_cost()
+				GameState.lose_trace_fight()
+				_reward = "Lost %s. Heat is now 50." % risk.stake
 			else:
 				_apply_loss()
 		_session.FLED:
@@ -514,30 +617,41 @@ func _award_loot() -> void:
 	var rep := int(loot.get("rep", 0))
 	if rep > 0:
 		GameState.add_rep(rep)
-		parts.append("+%d REP" % rep)
+		parts.append("+%d REP" % (rep + int(GameState.background == "face")))
 	if loot.has("gear"):
 		var gear_id: String = loot.gear
 		var fresh := GameState.grant_gear(gear_id)
-		parts.append("GEAR: %s%s" % [GameData.GEAR[gear_id].name, "" if fresh else " tuned"])
+		_gear_drop = gear_id
+		parts.append("%s%s" % [GameData.GEAR[gear_id].name,"" if fresh else " owned"])
 	if loot.has("item"):
 		var item_id: String = loot.item
 		if GameState.inventory.get(item_id, 0) <= 0:
 			GameState.add_item(item_id)
-			parts.append("ITEM: %s" % GameData.ITEMS[item_id].name)
+			parts.append(GameData.ITEMS[item_id].name)
 	if loot.get("heat_clear", false):
 		GameState.heat = 0
 		GameState.stats_changed.emit()
 		parts.append("heat cleared")
-	if _session.enemy_id == "r10t":
+	if _session.enemy_id == "riot":
+		GameState.cafe_riot_beaten = true
+		parts.append("R10T fled to the bay")
+	elif _session.enemy_id == "r10t":
 		GameState.r10t_beaten = true
 		Audio.sfx("riot_down")
 		_session._log("> R10T's avatar detonates into corrupted light.")
 		_show_boss_burst("R10T DOWN", "rival process terminated")
 	elif _session.enemy_id == "r10t_final":
+		GameState.r10t_finale_won = true
+		if _session._gauntlet and not GameState.crew_boss_defeated("deep_marrow"):
+			GameState.mark_crew_boss_defeated("deep_marrow")
+			_gear_drop = GameData.ENEMIES.deep_marrow.loot.gear
+			GameState.grant_gear(_gear_drop)
+			parts.append(GameData.GEAR[_gear_drop].name)
 		Audio.sfx("riot_down")
 		_session._log("> R10T comes apart on the deck. The R10T Root Key clatters loose.")
 		_show_boss_burst("R10T DOWN", "his root key is yours")
 	elif _session.enemy_id == "trunk":
+		GameState.mark_game_beaten()
 		Audio.sfx("riot_down")
 		_session._log("> THE TRUNK's core cracks — but it won't die until you wipe it.")
 		_show_boss_burst("TRUNK BREACHED", "drive the key home")
@@ -545,20 +659,26 @@ func _award_loot() -> void:
 		Audio.sfx("crew_down")
 		GameState.mark_crew_boss_defeated(_session.enemy_id)
 		_session._log("> %s drops out of R10T's channel. The crew just got quieter." % _session.enemy.name)
+	if not parts.is_empty():
+		_reward = "   /   ".join(parts)
+	GameState.quest_changed.emit()
 	GameState.save_game()
-	_session._log("> spoils: %s" % (", ".join(parts) if not parts.is_empty() else "nothing of value"))
+	_session._log(_reward)
 
 
 func _apply_loss() -> void:
-	# A setback, not a bust: lose one stolen_data if you have it, else ~25% cash.
+	if _session.enemy.get("practice",false):
+		_reward = "Cash and data safe."
+		return
+	# Lose one stolen_data if you have it, else ~25% cash.
 	if GameState.inventory.get("stolen_data", 0) > 0:
 		GameState.consume_item("stolen_data")
-		_session._log("> they ripped a stolen_data packet off your deck.")
+		_reward = "Lost one stolen data packet."
 	else:
 		var lost := int(GameState.cash * 0.25)
 		if lost > 0:
 			GameState.add_cash(-lost)
-			_session._log("> you bled $%d in the scramble out." % lost)
+			_reward = "Lost $%d during the escape." % lost
 		else:
-			_session._log("> nothing left to take. just your pride.")
+			_reward = "You got away empty-handed."
 	GameState.save_game()

@@ -15,8 +15,13 @@ func _build() -> void:
 	_sign("THE UNDERPASS", Vector2(8, 2.5), 2.4, 64)
 	_sign("keep your voice down", Vector2(8, 4), 1.6, 28)
 
-	# The expressway deck overhead, on concrete pillars marching the length.
-	_slab(Vector2(0, 14), Vector2(48, 6), 0.4, 2.9, Color(0.08, 0.085, 0.1))
+	# Section view of the road. Cut through the deck so the walkway and its
+	# interactables remain visible from the fixed isometric camera.
+	var ribs := preload("res://scripts/nightline/scenery.gd").new(self)
+	for x in [6.5, 16.5, 26.5, 36.5]:
+		ribs.box(Vector3(x,2.77,16.5),Vector3(1.36,.27,2.29),"44516a")
+		ribs.box(Vector3(x,2.68,17.67),Vector3(.92,.094,.1),"9bc3ff",Vector3.ZERO,true)
+	ribs.finish()
 	for px in [6.0, 16.0, 26.0, 36.0]:
 		_wall(px, 16.0, 1.0, 1.0, 2.75)
 		_graffiti(Vector2(px + 0.5, 17.2), Color(1, 0.243, 0.784) if int(px) % 12 == 0 else Color(0.494, 0.906, 0.529))
@@ -30,7 +35,7 @@ func _build() -> void:
 	_trash_pile("underpass_trash_4", Vector2(26, 30))
 	_trash_pile("underpass_trash_5", Vector2(40, 27))
 
-	_box_interactable("Inspect crate", Vector2(42, 16.5), Vector3(0.8, 0.6, 0.6),
+	_box_interactable("Inspect crate", Vector2(45.4, 12.6), Vector3(0.8, 0.6, 0.6),
 			Color(0.29, 0.23, 0.35), "???",
 			func() -> void: GameState.notify("A padlocked crate. Somebody's stash — not yours. Yet.", GameState.COL_WARN))
 

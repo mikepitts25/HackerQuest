@@ -3,7 +3,7 @@ var failures: Array[String] = []
 func check(ok: bool, message: String) -> void:
 	if not ok: failures.append(message)
 func _initialize() -> void:
-	if ProjectSettings.get_setting("application/config/custom_user_dir_name", "") != "HackerQuest-Work-QA":
+	if not preload("res://tests/qa_shutdown.gd").work_profile():
 		quit(2)
 		return
 	call_deferred("run")
@@ -218,10 +218,11 @@ func run() -> void:
 		var quotes: Array = service.offers(state,source)
 		var q: Dictionary = quotes[0]
 		report.append({"source":source,"job":q.name,"pay":q.cash,"energy":q.energy_total,"cpu":q.cpu_total,"food_allowance":int(q.energy_total)*4,"net_after_food":int(q.cash)-int(q.energy_total)*4})
-	var report_file := FileAccess.open("/tmp/hackerquest-work-economy.json",FileAccess.WRITE)
+	var report_file := FileAccess.open(preload("res://tests/qa_shutdown.gd").output("hackerquest-work-economy.json"),FileAccess.WRITE)
 	report_file.store_string(JSON.stringify(report,"\t"))
 	report_file.close()
 	if failures.is_empty(): print("LOCAL WORK TEST PASSED")
 	else:
 		for failure in failures: print("FAIL: " + failure)
+	await preload("res://tests/qa_shutdown.gd").drain(self)
 	quit(0 if failures.is_empty() else 1)

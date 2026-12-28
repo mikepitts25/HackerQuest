@@ -1,0 +1,114 @@
+extends "res://tests/portrait_test.gd"
+## Beyond the front door. Exercise the longest controls in full inventories,
+## input feedback and substitute strings on the compact supported window.
+const DATA := preload("res://scripts/game_data.gd")
+
+
+func scenario() -> void:
+	_device = "readability"
+	root.size = SIZES.compact
+	gs.new_game()
+	gs.reduced_motion = true
+	await wait_n()
+	change_scene_to_file("res://scenes/ui/title_screen.tscn")
+	await scene_changed
+	await wait_n(9)
+	var start := button(current_scene,"NewGame")
+	var touch := InputEventMouseButton.new()
+	touch.button_index=MOUSE_BUTTON_LEFT
+	touch.pressed=true
+	touch.position=start.get_global_rect().get_center()
+	touch.global_position=touch.position
+	root.push_input(touch,true)
+	await process_frame
+	ok(start.get_draw_mode()==BaseButton.DRAW_PRESSED,"Immediate pressed state")
+	# Capture this frame. A long wait with a live mouse press lets a desktop
+	# window activation cancel the release before the test can deliver it.
+	if DisplayServer.get_name()!="headless":
+		RenderingServer.force_draw(false)
+		ok(root.get_texture().get_image().save_png(QA.output("pressed.png"))==OK,"Pressed state captured")
+	touch.pressed=false
+	root.push_input(touch,true)
+	await wait_n(7)
+	var call := current_scene.get_node_or_null("Transmission")
+	if not ok(call!=null,"Releasing the button answers the call"):return
+	ok(call._send.disabled and call._send.get_draw_mode()==BaseButton.DRAW_DISABLED,"Disabled send state")
+	await tap(call.rail.global_position+call.rail.center(7))
+	ok(not call.circuit.tip.is_empty() and call._guide.text==call.circuit.tip,"Rejected link is explained")
+	await view(call,"bad_link")
+	var header: Label = call._guide
+	header.text="Faites glisser le signal en suivant les lignes. Reliez chaque losange, puis rejoignez le train."
+	call._send.text="Établir la communication avec le train"
+	await view(call,"translated")
+	await solve(call,"")
+	await view(call,"reply")
+	if not await press("Choose your operator"): return
+	await wait_n(10)
+	var edit: LineEdit = current_scene._handle_edit
+	edit.text="WWWWWWWWWWWWWWWW"
+	ok(edit.text.length()==16,"Maximum-length handle")
+	current_scene._perk.text = "Gagnez un point de réputation supplémentaire à chaque fois que vous faites vos preuves."
+	await view(current_scene,"operator")
+	if not await press("Enter the Plaza"): return
+	await wait_n(12)
+	main=current_scene
+	hud=main.hud
+	gs.cash=12345678
+	gs.day=12345
+	gs.reputation=12345
+	gs.status_seen=gs.status_index()
+	gs.skill_points=123
+	gs.has_computer=true
+	gs.upgrades.append("used_laptop")
+	gs.cpu=28
+	gs.max_cpu=28
+	gs.botnet_size=12
+	for k: String in DATA.CONSUMABLES: gs.inventory[k]=25
+	for k: String in DATA.ITEMS: gs.inventory[k]=12
+	gs.stats_changed.emit()
+	hud._apply_hud_insets(118.,74.)
+	await view(hud,"counters")
+	var status := hud.get_node("StatusCard")
+	var dock := hud.get_node("NavigationDock")
+	ok(status.position.y>=118. and dock.get_global_rect().end.y<=1206.,"Injected sensor and home-indicator margins")
+	ok(hud.get_node("ActionButton").get_global_rect().end.y<dock.get_global_rect().position.y,"Separate action and navigation targets")
+	hud._layout_safe_hud()
+	gs.notify("SIGNAL FOUND    /    A message with enough space for an extra explanation.",Color.WHITE)
+	await wait_n(6)
+	ok(hud._reward_panel.visible and hud._reward_panel.mouse_filter==Control.MOUSE_FILTER_IGNORE,"Non-blocking reward")
+	await view(hud,"banner")
+	hud.show_confirm_dialog(["Pix: Tu es sur le point de quitter le quartier. Tu peux reprendre ton travail ici demain, après la fermeture du marché."],"D’accord, allons-y","Rester ici",func(): pass)
+	await view(hud._dialog_panel,"offer")
+	if not await press("Decline"): return
+	for menu in ["MoreButton","MapButton","QuestsButton","BagButton","show_loadout","show_goods","show_favors","_open_phone","_open_skills","show_furnish","show_apartments","show_pet_shop","show_contracts","show_settings","_open_wifi"]:
+		if menu.ends_with("Button"):
+			if not await press(menu,hud):return
+		else:
+			hud.call(menu)
+		await wait_n(6)
+		var parent: Control = root.get_node("Navigation").page()
+		if not ok(parent!=hud and gs.is_ui_locked(),"Open "+menu): continue
+		audit(parent,menu)
+		if menu in ["show_goods","_open_wifi","show_settings","MoreButton","_open_phone"]: await snap("test_"+menu)
+		if not await press("Back to city",parent):return
+	main.shop.open()
+	await wait_n(8)
+	for dept: String in main.shop.DEPTS:
+		if not await press(dept,main.shop):return
+		await wait_n(5)
+		audit(main.shop,dept)
+	await snap("test_shop")
+	if not await press("Back to city",main.shop):return
+	main.terminal.open()
+	await wait_n(8)
+	await view(main.terminal,"desktop")
+	if not await press("Commands"):return
+	await view(main.terminal,"terminal")
+	main.terminal.close_terminal()
+	main.combat.start("ghost_admin")
+	await wait_n(18)
+	await view(main.combat,"rival")
+	if not await press("Programs",main.combat):return
+	await view(main.combat,"programs")
+	ok(Engine.time_scale==1.0,"Normal clock throughout")
+	if failures==0:print("READABILITY PASSED")

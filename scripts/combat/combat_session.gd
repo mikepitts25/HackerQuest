@@ -1,19 +1,7 @@
 extends RefCounted
-## Headless turn-based combat core (G6). Pure logic — no GameState or UI deps —
-## so it runs in the smoke test. Construct, call init(player_stats, enemy_id),
-## then drive it with the player_* methods. Each player action resolves and then
-## (unless the fight ended or you fled) the enemy takes its turn. Read `log` for
-## narration and `outcome` for the result. Referenced by path (no class_name,
-## per the repo's stale-cache gotcha).
-##
-## Combat math:
-##   EXPLOIT  dmg = max(1, atk - def/2) * randf(0.85,1.15); x2 on crit; halved
-##            if the target is guarding (used its FIREWALL last turn).
-##   FIREWALL one-turn guard (halves the next incoming hit) + regen ~10% max.
-##   PROGRAM  applies a combat item's effect (damage / heal / flee_bonus).
-##   JACK OUT flee, chance = clamp(0.4 + stealth*0.1 + bonus - lock, .05, .95).
-## Enemy-only moves: ddos (1.4x hit), trace_lock (0.5x hit + harder to flee).
-
+## A turn is a published intent followed by a response. Player and enemy rolls
+## are fixed at the reveal, so opening the program drawer or rereading a move
+## cannot reroll the turn. All damage previews are the actual resolved values.
 const ONGOING := "ongoing"
 const WIN := "win"
 const LOSE := "lose"
@@ -35,8 +23,27 @@ var outcome := ONGOING
 var turn := 0
 var log: Array[String] = []
 
-var _player_guard := false   # player used FIREWALL last turn → next enemy hit halved
-var _enemy_guard := false    # enemy used FIREWALL → next player EXPLOIT halved
+const FULL := 3
+var charge := 0
+var guarded := false
+var intent := ""
+var incoming := 0
+var critical := false
+var strike := 0
+var spike := false
+var recovery := 0
+var action_text := ""
+var reply_text := ""
+# Always expose the next move in the deck, never roll while rendering.
+var following := ""
+var undertow := false
+var faded := false
+var _train := ""
+var _used_tickets := 0
+var _enemy_guard := false
+var _cycle: Array = []
+var _last_move := ""
+var _mask := ""
 var _flee_penalty := 0.0     # trace_lock makes the next JACK OUT harder
 var _flee_bonus := 0.0       # proxy_smoke etc. make the next JACK OUT easier
 var rng := RandomNumberGenerator.new()
@@ -55,6 +62,27 @@ var phase_banner: Dictionary = {}
 
 
 func init(player_stats: Dictionary, p_enemy_id: String, seed_val := -1) -> void:
+	log.clear()
+	turn = 0
+	charge = clampi(int(player_stats.get("charge",0)),0,FULL)
+	guarded = false
+	undertow = false
+	faded = false
+	following = ""
+	_train = str(player_stats.get("train", ""))
+	_used_tickets = 0
+	outcome = ONGOING
+	_flee_penalty = 0.0
+	_flee_bonus = 0.0
+	_gauntlet_phase = 0
+	_gauntlet = false
+	phase_banner = {}
+	_enemy_guard = false
+	_cycle.clear()
+	_last_move = ""
+	action_text = ""
+	reply_text = ""
+	_mask = p_enemy_id
 	enemy_id = p_enemy_id
 	enemy = GameData.ENEMIES[p_enemy_id].duplicate(true)
 	atk = int(player_stats.get("attack", 0))
@@ -63,11 +91,15 @@ func init(player_stats: Dictionary, p_enemy_id: String, seed_val := -1) -> void:
 	stealth = int(player_stats.get("stealth", 0))
 	if enemy_id == "r10t" and not bool(player_stats.get("endgame_loadout", false)):
 		_empower_r10t()
+	if enemy_id == "riot" and player_stats.get("echoes_recovered",false):
+		enemy.attack -= 3
 	player_max = maxi(1, int(player_stats.get("integrity", 20)))
 	player_hp = player_max
 	enemy_max = maxi(1, int(enemy.get("integrity", 10)))
 	enemy_hp = enemy_max
-	if enemy.get("gauntlet", false):
+	# Clearing the guardian on the walkway earns a shorter rematch. Beating
+	# him inside this fight also retires him once the gauntlet is won.
+	if enemy.get("gauntlet", false) and not player_stats.get("marrow_cleared",false):
 		_gauntlet = true
 		_gauntlet_phase = 0
 		_r10t_form = enemy  # stashed so we can restore R10T after the interrupt
@@ -76,6 +108,7 @@ func init(player_stats: Dictionary, p_enemy_id: String, seed_val := -1) -> void:
 	else:
 		rng.randomize()
 	_log("> %s" % enemy.get("intro", "%s blocks your path." % enemy.name))
+	_reveal()
 
 
 func _empower_r10t() -> void:
@@ -92,68 +125,162 @@ func _empower_r10t() -> void:
 	]
 
 
-# --- player actions -----------------------------------------------------------
+func form() -> String:
+	return _mask
+
+
+# At the terminus each surge calls two stops, in order. A voice gives
+# integrity back. A spent fare burns hot. This only consumes combat charges.
+func tickets() -> String:
+	return _train.substr(_used_tickets,2) if _mask == "trunk" and _used_tickets < _train.length() else ""
+
+
+func surge_damage() -> int:
+	return 10 + ceili(atk*1.52) + (5 if _enemy_guard else 0) + tickets().count("$")*3
+
+
+func surge_heal() -> int:
+	return mini(player_max-player_hp,tickets().count("V")*2)
+
+
+func siphon() -> bool:
+	return _mask == "ice_barron" and intent == "firewall"
+
+
+func hijack() -> bool:
+	return _mask == "packet_jackal" and intent == "trace_lock"
+
+
+func draining() -> bool:
+	return _mask in ["riot","r10t_final"] and intent in ["exploit","ddos"] and (turn+1)%3 == 0
+
+
+func can_catch() -> bool:
+	return not guarded and (intent in ["exploit","ddos"] or siphon() or hijack())
+
+
+func catch_damage() -> int:
+	if not can_catch(): return incoming
+	if siphon() or hijack(): return 0
+	return maxi(1,roundi(incoming*.18))
+
+
+func catch_gain() -> int:
+	return 2 if intent == "ddos" or hijack() else 1
+
+
+func catch_heal() -> int:
+	if not can_catch(): return 0
+	var heal := recovery if siphon() else (5 if _mask == "deep_marrow" and intent == "ddos" else 0)
+	return mini(heal, player_max-player_hp)
+
+
+func _clear_momentum() -> void:
+	faded = false
+	undertow = false
+
+
+func escape_chance() -> float:
+	if not enemy.get("flee",true): return 0.0
+	return clampf(.4 + stealth*.1 + _flee_bonus - _flee_penalty, .05, .95)
+
 
 func player_exploit() -> void:
-	if outcome != ONGOING:
-		return
-	_flee_penalty = 0.0  # acting shakes a trace lock
-	var hit := _resolve_hit(atk, int(enemy.get("defense", 0)), crit, _enemy_guard)
+	if outcome != ONGOING: return
+	guarded = false
+	_flee_penalty = 0.0
 	_enemy_guard = false
-	enemy_hp = maxi(0, enemy_hp - hit.amount)
-	_log("> you EXPLOIT for %d%s." % [hit.amount, "  ✦CRIT" if hit.crit else ""])
+	enemy_hp = maxi(0, enemy_hp-strike)
+	charge = mini(FULL,charge+1)
+	var name := "Undertow" if undertow else ("Glancing hit" if faded else ("Critical" if spike else "Strike"))
+	action_text = "%s  −%d" % [name,strike]
+	undertow = false
+	faded = _mask == "ghost_admin"
+	_log(action_text)
 	_after_player_action()
 
 
 func player_firewall() -> void:
-	if outcome != ONGOING:
-		return
+	if outcome != ONGOING: return
 	_flee_penalty = 0.0
-	_player_guard = true
-	var regen := int(round(player_max * 0.1))
-	player_hp = mini(player_max, player_hp + regen)
-	_log("> you raise a FIREWALL (+%d integrity, next hit softened)." % regen)
-	_after_player_action()
+	_clear_momentum()
+	var able := can_catch()
+	var steal := able and (hijack() or siphon())
+	if able:
+		var earned := mini(FULL-charge,catch_gain())
+		charge += earned
+		var restore := catch_heal()
+		player_hp += restore
+		incoming = catch_damage()
+		undertow = _mask == "tunnel_warden" and intent == "ddos"
+		var word := "Hijack" if hijack() else ("Siphon" if siphon() else "Caught")
+		action_text = "%s  +%d charge" % [word,earned]
+		if restore > 0: action_text += "  +%d HP" % restore
+	else:
+		# Older callers can request a guard any turn. A spent guard cannot
+		# convert another hit. The player panel disables it in this state.
+		action_text = "Guard exhausted"
+	guarded = true
+	_log(action_text)
+	_after_player_action(steal)
 
 
-# `combat` is an item's combat block: {damage?, heal?, flee_bonus?}. The caller
-# (combat UI) looks up the owned item and decrements inventory; the session just
-# applies the effect, keeping this object free of GameState.
+func player_surge() -> void:
+	if outcome != ONGOING or charge < FULL: return
+	guarded = false
+	_flee_penalty = 0.0
+	_clear_momentum()
+	var amount := surge_damage()
+	var restore := surge_heal()
+	player_hp += restore
+	_used_tickets += tickets().length()
+	_enemy_guard = false
+	enemy_hp = maxi(0,enemy_hp-amount)
+	charge = 0
+	action_text = "Surge  −%d" % amount
+	if restore > 0: action_text += "  +%d HP" % restore
+	_log(action_text)
+	_after_player_action(true)
+
+
 func player_program(combat: Dictionary, item_name := "a program") -> void:
-	if outcome != ONGOING:
-		return
+	if outcome != ONGOING: return
 	_flee_penalty = 0.0
+	guarded = false
+	_clear_momentum()
 	var dmg := int(combat.get("damage", 0))
 	var heal := int(combat.get("heal", 0))
 	var fb := float(combat.get("flee_bonus", 0.0))
 	if dmg > 0:
-		enemy_hp = maxi(0, enemy_hp - dmg)
-		_log("> you run %s — %d damage, straight through the ICE." % [item_name, dmg])
+		enemy_hp = maxi(0,enemy_hp-dmg)
+		action_text = "%s  −%d" % [item_name,dmg]
 	if heal > 0:
-		player_hp = mini(player_max, player_hp + heal)
-		_log("> you run %s — +%d integrity." % [item_name, heal])
+		var restored := mini(heal,player_max-player_hp)
+		player_hp += restored
+		action_text = "%s  +%d" % [item_name,restored]
 	if fb > 0.0:
 		_flee_bonus = fb
-		_log("> you run %s — escape routes open." % item_name)
+		action_text = "Exit chance boosted"
+	_log(action_text)
 	_after_player_action()
 
 
 func player_jack_out() -> void:
-	if outcome != ONGOING:
-		return
-	if not enemy.get("flee", true):
-		_log("> JACK OUT failed — %s has you locked in." % enemy.name)
-		_flee_bonus = 0.0
-		_enemy_turn()
-		return
-	var chance := clampf(0.4 + stealth * 0.1 + _flee_bonus - _flee_penalty, 0.05, 0.95)
+	if outcome != ONGOING: return
+	_clear_momentum()
+	var chance := escape_chance()
+	guarded = false
 	_flee_bonus = 0.0
-	if rng.randf() < chance:
+	_flee_penalty = 0.0
+	if chance > 0.0 and rng.randf() < chance:
 		outcome = FLED
-		_log("> you JACK OUT — gone before the trace completes.")
+		action_text = "Disconnected"
+		reply_text = ""
+		_log(action_text)
 		return
-	_log("> JACK OUT failed!")
-	_enemy_turn()
+	action_text = "Exit blocked"
+	_log(action_text)
+	_after_player_action()
 
 
 # Items the player can run as a PROGRAM this fight: owned consumables that carry
@@ -166,104 +293,139 @@ static func available_programs(inventory: Dictionary, botnet_size := 0) -> Array
 		var c: Dictionary = GameData.CONSUMABLES.get(id, {})
 		if c.has("combat"):
 			out.append({"id": id, "name": c.name, "combat": c.combat})
-	if botnet_size >= GameState.BOTNET_FLOOD_MIN:
+	if botnet_size >= GameData.BOTNET_FLOOD_MIN:
 		out.append({"id": "botnet_flood", "name": "Botnet Flood",
-			"combat": {"damage": GameState.botnet_flood_damage()},
+			"combat": {"damage": GameData.flood_power(botnet_size)},
 			"desc": "Burn half your botnet for a heavy distributed strike."})
 	return out
 
 
-# --- enemy turn ---------------------------------------------------------------
+# --- intent and resolution --------------------------------------------------
 
-func _after_player_action() -> void:
-	# Gauntlet phase swaps fire before any win/death check.
-	if _gauntlet and _gauntlet_phase == 0 and enemy_hp <= int(enemy_max * 0.5):
-		_gauntlet_deep_marrow_in()
+# Shuffle an enemy's authored deck without replacement. A cycle can't open
+# with the same move that just closed the preceding one when alternatives exist.
+func _ready_cycle() -> void:
+	if _cycle.is_empty():
+		_cycle = enemy.get("moveset",["exploit"]).duplicate()
+		if _cycle.is_empty(): _cycle = ["exploit"]
+		for i in range(_cycle.size()-1,0,-1):
+			var j := rng.randi_range(0,i)
+			var card: String = _cycle[j]
+			_cycle[j] = _cycle[i]
+			_cycle[i] = card
+		# Put the teaching pair on top. The rest of the same four cards stay
+		# shuffled, so holding a charged interrupt still takes judgment.
+		if _last_move == "" and enemy.has("opening"):
+			var pair: Array = enemy.opening.duplicate()
+			for card: String in pair: _cycle.erase(card)
+			pair.reverse()
+			_cycle.append_array(pair)
+			return
+		var preferred := ""
+		if _last_move == "":
+			preferred = {"packet_jackal":"trace_lock","tunnel_warden":"ddos",
+					"ice_barron":"firewall","ghost_admin":"ddos","trunk":"trace_lock"}.get(_mask,"")
+		if _cycle.has(preferred):
+			_cycle.erase(preferred)
+			_cycle.push_back(preferred)
+		elif _cycle.back() == _last_move:
+			for i in _cycle.size():
+				if _cycle[i] != _last_move:
+					var pick: String = _cycle.pop_at(i)
+					_cycle.push_back(pick)
+					break
+
+
+func _reveal() -> void:
+	_ready_cycle()
+	_last_move = _cycle.pop_back()
+	intent = _last_move
+	# The Trunk's last third accelerates. Every shield becomes a heavy hit.
+	if _mask == "trunk" and enemy_hp * 3 <= enemy_max and intent == "firewall":
+		intent = "ddos"
+	var assault := float(enemy.attack)
+	var mult := 1.0
+	if intent == "ddos": mult = 1.42
+	if intent == "trace_lock": mult = .57
+	var opening: bool = enemy.has("opening") and turn < enemy.opening.size()
+	critical = not opening and intent in ["exploit","ddos"] and rng.randf() < float(enemy.get("crit",0.0))
+	var power := maxf(1.0,assault*mult*.94 - def*.44)
+	incoming = maxi(1,roundi(power*rng.randf_range(.91,1.1)*(1.55 if critical else 1.0)))
+	if intent == "firewall": incoming = 0
+	recovery = 0
+	if intent == "firewall":
+		recovery = maxi(1,roundi(enemy_max*(.1 if _mask=="ice_barron" else .042)))
+	var raw := maxf(1.0,4 + atk - float(enemy.defense)*.5)
+	spike = rng.randf() < crit
+	var bonus := 1.8 if undertow else (.45 if faded else 1.0)
+	strike = maxi(1,roundi(raw*rng.randf_range(.92,1.08)*(1.7 if spike else 1.0)*(.52 if _enemy_guard else 1.0)*bonus))
+	_ready_cycle()
+	following = _cycle.back()
+	if _mask == "trunk" and following == "firewall":
+		following = "ddos" if enemy_hp * 3 <= enemy_max else "tide"
+
+
+func _after_player_action(interrupt := false) -> void:
+	var drain := draining() and not guarded and not interrupt
+	turn += 1
+	reply_text = ""
+	if _gauntlet and _gauntlet_phase == 0 and enemy_hp * 2 <= enemy_max:
+		_r10t_stashed_hp = maxi(1,enemy_hp)
+		_gauntlet_phase = 1
+		_mask = GAUNTLET_INTERRUPT_ENEMY
+		enemy = GameData.ENEMIES[_mask].duplicate(true)
+		enemy_max = int(enemy.integrity)
+		enemy_hp = enemy_max
+		phase_banner = {"title":"DEEP MARROW","subtitle":"R10T’s last defender","sting":"crew_sting"}
+		_swap()
 		return
 	if _gauntlet and _gauntlet_phase == 1 and enemy_hp <= 0:
-		_gauntlet_back_to_r10t()
+		_gauntlet_phase = 2
+		_mask = enemy_id
+		enemy = _r10t_form
+		enemy_max = int(enemy.integrity)
+		enemy_hp = _r10t_stashed_hp
+		phase_banner = {"title":"R10T","subtitle":"The line is clear","sting":"riot_sting"}
+		_swap()
 		return
 	if enemy_hp <= 0:
 		outcome = WIN
-		_log("> %s flatlines. you win." % enemy.name)
+		_log("%s disconnected." % enemy.name)
 		return
-	_enemy_turn()
-
-
-# Half-health interrupt: Deep Marrow jumps in to shield R10T. R10T's current HP
-# is stashed (clamped so a lethal blow can't kill him before the save), and the
-# crew boss takes the field at full integrity — and opens with a hit.
-func _gauntlet_deep_marrow_in() -> void:
-	_r10t_stashed_hp = maxi(1, enemy_hp)
-	_gauntlet_phase = 1
-	var dm: Dictionary = GameData.ENEMIES[GAUNTLET_INTERRUPT_ENEMY].duplicate(true)
-	enemy = dm
-	enemy_max = maxi(1, int(dm.get("integrity", 100)))
-	enemy_hp = enemy_max
-	_enemy_guard = false
-	phase_banner = {"title": "DEEP MARROW", "subtitle": "throws himself in front of R10T", "sting": "crew_sting"}
-	_log("> Deep Marrow slams in, body between you and R10T. \"You don't get to touch him.\"")
-	_enemy_turn()
-
-
-# Crew boss down: R10T resumes at his stashed (low) HP with nothing left to hide
-# behind. Player keeps the initiative — no free swing for R10T on the swap.
-func _gauntlet_back_to_r10t() -> void:
-	_log("> Deep Marrow flatlines. \"...boss... I'm sorry...\"")
-	_gauntlet_phase = 2
-	enemy = _r10t_form
-	enemy_max = maxi(1, int(_r10t_form.get("integrity", 100)))
-	enemy_hp = _r10t_stashed_hp
-	_enemy_guard = false
-	phase_banner = {"title": "R10T", "subtitle": "no one left to hide behind", "sting": "riot_sting"}
-	_log("> R10T stands alone again, bleeding light. \"...fine. FINE. Just us.\"")
-
-
-func _enemy_turn() -> void:
-	if outcome != ONGOING:
-		return
-	turn += 1
-	var taunts: Array = enemy.get("taunts", [])
-	if not taunts.is_empty() and rng.randf() < 0.25:
-		_log("> %s: \"%s\"" % [enemy.name, taunts[rng.randi() % taunts.size()]])
-	var moves: Array = enemy.get("moveset", ["exploit"])
-	match String(moves[rng.randi() % moves.size()]):
-		"firewall":
-			_enemy_guard = true
-			var regen := int(round(enemy_max * 0.08))
-			enemy_hp = mini(enemy_max, enemy_hp + regen)
-			_log("> %s hardens its ICE (+%d)." % [enemy.name, regen])
-		"ddos":
-			var h := _resolve_hit(int(enemy.get("attack", 0) * 1.4), def, float(enemy.get("crit", 0.0)), _player_guard)
-			_player_guard = false
-			player_hp = maxi(0, player_hp - h.amount)
-			_log("> %s floods you with a DDOS — %d%s." % [enemy.name, h.amount, "  ✦CRIT" if h.crit else ""])
-		"trace_lock":
-			var h2 := _resolve_hit(int(enemy.get("attack", 0) * 0.5), def, 0.0, _player_guard)
-			_player_guard = false
-			player_hp = maxi(0, player_hp - h2.amount)
-			_flee_penalty = 0.4
-			_log("> %s locks your exit — %d damage, escape harder." % [enemy.name, h2.amount])
-		_:
-			var h3 := _resolve_hit(int(enemy.get("attack", 0)), def, float(enemy.get("crit", 0.0)), _player_guard)
-			_player_guard = false
-			player_hp = maxi(0, player_hp - h3.amount)
-			_log("> %s exploits you — %d%s." % [enemy.name, h3.amount, "  ✦CRIT" if h3.crit else ""])
+	if interrupt:
+		reply_text = "Interrupted"
+	elif intent == "firewall":
+		_enemy_guard = true
+		var repair := mini(enemy_max-enemy_hp,recovery)
+		enemy_hp += repair
+		reply_text = "Shield up  +%d" % repair
+	else:
+		player_hp = maxi(0,player_hp-incoming)
+		if intent == "trace_lock": _flee_penalty = .4
+		var verb: String = {"ddos":"Flood","exploit":"Hit","trace_lock":"Lock"}[intent]
+		reply_text = "%s  −%d" % [verb,incoming]
+		if drain and charge > 0:
+			charge -= 1
+			reply_text += "   −1 charge"
+	_log(reply_text)
 	if player_hp <= 0:
 		outcome = LOSE
-		_log("> your deck flatlines. you lose.")
+		_log("Your connection dropped.")
+		return
+	_reveal()
 
 
-# --- shared math --------------------------------------------------------------
-
-func _resolve_hit(a: int, d: int, c: float, target_guarding: bool) -> Dictionary:
-	var amt := maxf(1.0, a - d / 2.0) * rng.randf_range(0.85, 1.15)
-	var is_crit := rng.randf() < c
-	if is_crit:
-		amt *= 2.0
-	if target_guarding:
-		amt *= 0.5
-	return {"amount": maxi(1, int(round(amt))), "crit": is_crit}
+func _swap() -> void:
+	# Changes of opponent preserve charge and cost no invisible hit.
+	_clear_momentum()
+	_cycle.clear()
+	_last_move = ""
+	_enemy_guard = false
+	guarded = false
+	_flee_penalty = 0
+	reply_text = phase_banner.title
+	_log(reply_text)
+	_reveal()
 
 
 func _log(line: String) -> void:

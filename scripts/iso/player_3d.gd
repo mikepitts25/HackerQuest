@@ -4,7 +4,7 @@ extends CharacterBody3D
 ## plane in camera-relative space. The visual is the blocky char_player scene;
 ## only it rotates to face travel, the body itself never turns.
 ## Interaction mirrors player.gd: a reach volume tracks nearby Interactable3D
-## areas, the nearest one owns the prompt, and interact() fires its Callable.
+## areas. Explicit picks take priority, then fixtures, then passing citizens.
 
 # Big City pass: districts are ~10x larger, so the base walk is faster to keep
 # traversal from feeling tedious (boards still multiply on top, see _move_speed).
@@ -16,8 +16,13 @@ const InteractableScript := preload("res://scripts/iso/interactable_3d.gd")
 const SCREEN_RIGHT := Vector3(0.707107, 0, -0.707107)
 const SCREEN_DOWN := Vector3(0.707107, 0, 0.707107)
 
+var route := preload("res://scripts/nightline/footpath.gd").new()
+var _tap := Vector2.ZERO
+var _can_tap := false
+var _manual := false
 var _near: Array = []          # Interactable3Ds currently in reach
 var _current: Area3D = null
+var _last_prompt := ""
 
 @onready var _visual: Node3D = $Visual
 @onready var _anim: AnimationPlayer = $Visual/AnimationPlayer
@@ -45,20 +50,35 @@ func _ready() -> void:
 	_update_pet()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var dir := Vector2.ZERO
-	if not GameState.is_ui_locked():
+	if not GameState.is_ui_locked() and not Navigation.browsing:
 		dir = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if dir == Vector2.ZERO:
 			dir = GameState.touch_vector
 		dir = dir.limit_length(1.0)
 	var world := SCREEN_RIGHT * dir.x + SCREEN_DOWN * dir.y
 	var spd := _move_speed()
+	if dir.length() > .01:
+		if not _manual:
+			route.stop()
+			_manual = true
+	else:
+		_manual = false
+		if GameState.is_ui_locked():
+			# Inspecting the walking map pauses a route until the player
+			# picks a different place. Other encounters still cancel it.
+			if route.walking:
+				var overlay := Navigation.page()
+				if not overlay or not overlay.is_in_group("route_preview"):
+					route.stop()
+		elif route.walking:
+			world = route.direction(global_position,delta,spd)
 	velocity = Vector3(world.x * spd, 0.0, world.z * spd)
 	move_and_slide()
 	var moving := world.length() > 0.05
 	if moving:
-		_visual.rotation.y = atan2(world.x, world.z)
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(world.x, world.z), minf(1, delta*19.0))
 	_update_board(moving)
 	# On a board you glide (legs still) instead of walking.
 	if moving and not _on_board():
@@ -66,6 +86,7 @@ func _physics_process(_delta: float) -> void:
 			_anim.play("walk")
 	elif _anim.current_animation != "idle":
 		_anim.play("idle")
+	_anim.speed_scale = 0.0 if GameState.reduced_motion and not moving else (1.34 if moving else 1.0)
 	_update_nearest()
 	_update_focus_ring()
 
@@ -95,11 +116,7 @@ func _on_board() -> bool:
 
 
 func _move_speed() -> float:
-	if GameState.owned("maglev_board"):
-		return SPEED * 2.2
-	if GameState.owned("hoverboard"):
-		return SPEED * 1.6
-	return SPEED
+	return SPEED * GameState.street_speed_multiplier()
 
 
 # The board materializes under you when owned and banks into turns. Built in
@@ -128,12 +145,74 @@ func _update_board(moving: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if GameState.is_ui_locked() or Navigation.browsing:
+		_can_tap = false
+		return
 	if event.is_action_pressed("interact"):
 		try_interact()
+		get_viewport().set_input_as_handled()
+	# Touch is mapped to mouse by the project. Count the release only once.
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_can_tap = true
+			_tap = event.position
+		else:
+			if _can_tap and _tap.distance_to(event.position) < 20.0:
+				_walk_tap(event.position)
+			_can_tap = false
+
+
+func _walk_tap(point: Vector2) -> void:
+	var camera := $Camera3D as Camera3D
+	var aim: Variant = Plane(Vector3.UP, 0).intersects_ray(camera.project_ray_origin(point), camera.project_ray_normal(point))
+	if aim == null:
+		return
+	var preferred: Area3D
+	var nearest := 67.0
+	for candidate: Area3D in get_tree().get_nodes_in_group("interactable"):
+		if not candidate.is_visible_in_tree() or not route.district.is_ancestor_of(candidate):
+			continue
+		var loc := candidate.global_position
+		var foot := camera.unproject_position(loc)
+		var height := 2.45 if candidate.get_parent().is_in_group("night_relay") else 1.34
+		if candidate.get_parent().get_meta("waypoint","") == "trunk" and not GameState.game_beaten:
+			height = 4.65
+		var top := camera.unproject_position(loc + Vector3.UP*height)
+		var gap := point.distance_to(Geometry2D.get_closest_point_to_segment(point,foot,top))
+		if gap < nearest:
+			preferred = candidate
+			nearest = gap
+	if preferred:
+		walk_to(preferred)
+	else:
+		route.plot(global_position,aim)
+
+
+func in_reach(area: Area3D) -> bool:
+	return is_instance_valid(area) and area in _near
+
+
+func walk_to(area: Area3D) -> bool:
+	if not is_instance_valid(area):
+		return false
+	if in_reach(area):
+		route.stop()
+		route.focus = area
+		_update_nearest()
+		return true
+	return route.plot(global_position,area.global_position,area)
+
+
+func refresh_prompt() -> void:
+	_last_prompt = _current.prompt_text if is_instance_valid(_current) else ""
+	GameState.prompt_changed.emit(_last_prompt)
 
 
 func try_interact() -> void:
 	if GameState.is_ui_locked():
+		return
+	if route.walking:
+		route.stop()
 		return
 	if is_instance_valid(_current):
 		_current.interact()
@@ -141,60 +220,21 @@ func try_interact() -> void:
 
 # Called by the router when the district changes out from under us.
 func reset_proximity() -> void:
+	if is_instance_valid(_pet):
+		_pet.global_position = global_position + Vector3(-.83,0,.52)
+	_can_tap = false
+	route.stop()
 	if _focus_ring:
 		_focus_ring.hide()
 	_near.clear()
 	_current = null
-	GameState.prompt_changed.emit("")
+	refresh_prompt()
 
 
-# Wardrobe parity with the 2D player's _draw: outfit tints the torso/arms,
-# the hat slot toggles between the cap/beanie/crown meshes on the head.
-# material_override keeps the shared BoxMesh resources untouched.
 func _apply_cosmetics() -> void:
-	var outfit_mat := StandardMaterial3D.new()
-	outfit_mat.albedo_color = Color(GameState.cosmetic_color("outfit", "3c4454"))
-	outfit_mat.roughness = 0.9
-	for path in ["Visual/Body", "Visual/Body/ArmL", "Visual/Body/ArmR"]:
-		(get_node(path) as MeshInstance3D).material_override = outfit_mat
-
-	# Skin tone tints the head and hands (chosen at character creation).
-	var skin_mat := StandardMaterial3D.new()
-	skin_mat.albedo_color = Color(GameState.skin_tone)
-	skin_mat.roughness = 0.9
-	for path in ["Visual/Body/Head", "Visual/Body/ArmL/HandL", "Visual/Body/ArmR/HandR"]:
-		var n := get_node_or_null(path)
-		if n:
-			(n as MeshInstance3D).material_override = skin_mat
-
-	var head: Node3D = $Visual/Body/Head
-	const HAT_NODES := ["Cap", "CapBrim", "CapLogo", "Beanie", "BeanieFold",
-			"CrownBand", "CrownSpikeL", "CrownSpikeM", "CrownSpikeR"]
-	for n in HAT_NODES:
-		head.get_node(n).visible = false
-
-	var style := GameState.cosmetic_style("hat")
-	if style == "" or style == "none":
-		return
-	var hat_mat := StandardMaterial3D.new()
-	hat_mat.albedo_color = Color(GameState.cosmetic_color("hat", "5a5f6e"))
-	hat_mat.roughness = 0.85
-	var shown: Array = []
-	match style:
-		"cap":
-			shown = ["Cap", "CapBrim"]
-			head.get_node("CapLogo").visible = true  # keeps its emissive trim
-		"beanie":
-			shown = ["Beanie", "BeanieFold"]
-		"crown":
-			shown = ["CrownBand", "CrownSpikeL", "CrownSpikeM", "CrownSpikeR"]
-			hat_mat.emission_enabled = true
-			hat_mat.emission = hat_mat.albedo_color
-			hat_mat.emission_energy_multiplier = 1.2
-	for n in shown:
-		var mi: MeshInstance3D = head.get_node(n)
-		mi.visible = true
-		mi.material_override = hat_mat
+	preload("res://scripts/nightline/scenery.gd").contact(self,1.53,1.18)
+	preload("res://scripts/nightline/operator.gd").dress(_visual, GameState.skin_tone,
+			GameState.equipped.get("outfit", ""), GameState.equipped.get("hat", ""))
 
 
 func _on_reach_entered(area: Area3D) -> void:
@@ -204,20 +244,34 @@ func _on_reach_entered(area: Area3D) -> void:
 
 func _on_reach_exited(area: Area3D) -> void:
 	_near.erase(area)
+	if route.focus == area and not route.walking:
+		route.focus = null
 
 
 func _update_nearest() -> void:
-	_near = _near.filter(is_instance_valid)
+	_near = _near.filter(func(a) -> bool:
+		return is_instance_valid(a) and not a.is_queued_for_deletion() and a.is_visible_in_tree())
 	var best: Area3D = null
 	var best_dist := INF
+	var passing := true
 	for a in _near:
 		var d: float = global_position.distance_squared_to(a.global_position)
-		if d < best_dist:
+		# Someone crossing the counter must not replace a work or shop
+		# prompt under the player's thumb. They can still be tapped directly.
+		var ambient: bool = a.is_in_group("passer_by")
+		if (passing and not ambient) or (passing==ambient and d<best_dist):
+			passing = ambient
 			best_dist = d
 			best = a
-	if best != _current:
-		_current = best
-		GameState.prompt_changed.emit(_current.prompt_text if _current else "")
+	if is_instance_valid(route.focus) and route.focus in _near:
+		best = route.focus
+	# A freed Node can compare equal to null. The text is an independent
+	# change detector for consumed targets and in-place changes such as gates.
+	var changed := best != _current
+	_current = best
+	var next_text: String = best.prompt_text if best else ""
+	if changed or next_text != _last_prompt:
+		refresh_prompt()
 
 
 # A single shared ring follows the current target without changing its materials.

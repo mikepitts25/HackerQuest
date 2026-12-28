@@ -5,6 +5,12 @@ extends Node3D
 ## back into here, which forwards them to the right UI panel — districts and
 ## interactables can't tell which shell they're running under.
 
+const Journey := preload("res://scripts/nightline/journey.gd")
+const Line := preload("res://scripts/nightline/line.gd")
+const Transmission := preload("res://scripts/nightline/transmission.gd")
+const Weather := preload("res://scripts/nightline/weather.gd")
+var rain := Weather.new()
+
 const DISTRICT_SCENES := {
 	"home": "res://scenes/iso/districts/home_3d.tscn",
 	"plaza": "res://scenes/iso/districts/plaza_3d.tscn",
@@ -20,6 +26,9 @@ const DISTRICT_SCENES := {
 
 @onready var world_container: Node3D = $WorldContainer
 @onready var player: CharacterBody3D = $Player
+@onready var _street_camera: Camera3D = $Player/Camera3D
+@onready var _street_width: float = _street_camera.size
+var _terminus: Node3D
 @onready var hud: Control = $UILayer/HUD
 @onready var terminal: Panel = $UILayer/Terminal
 @onready var shop: Panel = $UILayer/Shop
@@ -28,9 +37,14 @@ const DISTRICT_SCENES := {
 # Day/night ambience. The "clock" is your energy: fresh after sleep = warm
 # dusk; running on fumes = dead of night. Sleeping resets it to dusk.
 const DUSK := {
-	"amb": Color(0.4, 0.37, 0.47), "amb_e": 1.7,
-	"sun": Color(1.0, 0.87, 0.78), "sun_e": 1.3,
-	"bg": Color(0.06, 0.052, 0.09),
+	"amb": Color(0.25, 0.39, 0.50), "amb_e": 1.37,
+	"sun": Color(1.0, 0.81, 0.63), "sun_e": 1.04,
+	"bg": Color(0.024, 0.092, 0.132),
+}
+const DAYBREAK := {
+	"amb": Color(.68,.68,.78), "amb_e": 1.53,
+	"sun": Color(1.,.75,.42), "sun_e": 1.46,
+	"bg": Color(.89,.54,.35),
 }
 const NIGHT := {
 	"amb": Color(0.2, 0.23, 0.38), "amb_e": 1.05,
@@ -39,12 +53,25 @@ const NIGHT := {
 }
 
 var current_district_id := ""
+var trail := preload("res://scripts/nightline/night_bells.gd").new()
 var _day_t := -1.0
+var _sunrise := false
 var _day_tween: Tween
 var _news_day := -1
+var _software_view: TextureRect
 
 
 func _ready() -> void:
+	# The iOS simulator falls back to software OpenGL ES on some hosts.
+	# Keep its full 2D hit regions, but avoid rasterizing millions of samples
+	# and shadow taps per frame. Metal devices keep the full city.
+	if _software_renderer():
+		get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+		get_viewport().disable_3d = true
+		_software_view = preload("res://scripts/nightline/software_view.gd").new()
+		_software_view.install(self, $Player/Camera3D)
+		$Sun.shadow_enabled = false
+		$WorldEnvironment.environment.glow_enabled = false
 	GameState.busted.connect(_on_busted)
 	GameState.trace_started.connect(_on_trace_started)
 	GameState.trace_cleared.connect(_on_trace_cleared)
@@ -55,15 +82,61 @@ func _ready() -> void:
 	_news_day = GameState.day
 	_enc_rng.randomize()
 	Audio.apply_volumes()  # a loaded save may carry custom volumes
-	go_to("home", "start")
+	$UILayer.add_child(rain)
+	$UILayer.move_child(rain, 0)
+	trail.install(self)
+	var first: String = GameState.last_district
+	if not GameData.DISTRICTS.has(first) or not GameState.district_unlocked(first):
+		first = "home"
+	go_to(first, "start" if first == "home" else "night_line")
+	GameState.is_new_game = false
+	GameState.autosave_enabled = true
 	_update_daylight()
-	_announce_daily_mod()
+	call_deferred("_check_ending")
+
+
+static func _software_renderer() -> bool:
+	if OS.has_feature("ios") and OS.has_feature("x86_64"):
+		return true
+	return "Software Renderer" in RenderingServer.get_video_adapter_name()
+
+
+func _exit_tree() -> void:
+	var view := get_viewport()
+	if view:
+		view.disable_3d = false
+		if _software_view:
+			get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+
+
+func _frame_terminus() -> void:
+	# Leave room between the route card and the top of the five-metre bell.
+	# Wider screens see less vertical space. Keep a fixed composition for
+	# reduced motion and return to normal framing when leaving the bay.
+	var distance := player.global_position.distance_to(_terminus.global_position)
+	var weight := 1.0 if GameState.reduced_motion else 1.0 - smoothstep(2.6,8.0,distance)
+	var ratio := get_viewport().get_visible_rect().size.aspect()
+	var wide := smoothstep(.54,.77,ratio)
+	_street_camera.size = _street_width + weight * (.35 + 1.64 * wide)
+	_street_camera.v_offset = weight * (1.14 + .46 * wide)
 
 
 func _process(delta: float) -> void:
-	# The trace countdown pauses while you're in a fight — standing to fight a
-	# tracker shouldn't let the timer bust you mid-combat.
-	if not combat.visible:
+	if is_instance_valid(_terminus): _frame_terminus()
+	# A solid page covers the entire 3D view. Keep simulating, skip the
+	# offscreen draws, and restore the camera as soon as the page is gone.
+	var covered := combat.visible or terminal.visible or shop.visible
+	if not covered:
+		for screen: CanvasItem in get_tree().get_nodes_in_group("full_page_background"):
+			if screen.is_visible_in_tree():
+				covered = true
+				break
+	if _software_view:
+		_software_view.set_covered(covered)
+	elif get_viewport().disable_3d != covered:
+		get_viewport().disable_3d = covered
+	# A combat turn or reading a hot delivery must never cost escape time.
+	if GameState.trace_active and not combat.visible and not get_tree().has_group("line_receipt") and not get_tree().has_group("trace_review"):
 		GameState.tick_trace(delta)
 
 
@@ -72,25 +145,62 @@ func _check_morning_news() -> void:
 	if GameState.day == _news_day:
 		return
 	_news_day = GameState.day
-	_on_toast("// CITY WIRE: " + NewsFeed.morning_headline(), Color("7adfff"))
-	_announce_daily_mod()
-
-
-func _announce_daily_mod() -> void:
 	var m: Dictionary = GameState.daily_modifier()
-	_on_toast("★ TODAY: %s — %s" % [m.name, m.desc], Color(0.91, 0.66, 0.24))
-	if GameState.is_new_game:
-		hud.show_dialog([
-			"Another overdue rent notice. You're broke — but you've got a plan: become the best hacker this city has ever seen.",
-			"Pix left you a lead: glowing SIGNAL CACHES hold spare credits. Download one on the way through the PLAZA, then check the job board.",
-			"Your first big win: a $100 laptop. Earn it from PLAZA jobs, then visit the PATCH REPAIR KIOSK in the Plaza. The MARKET pawn shop has the full upgrade range.",
-		])
-		GameState.is_new_game = false  # intro shows once, not every morning
-	else:
-		hud.show_dialog([
-			"Welcome back. Day %d, $%d in your pocket." % [GameState.day, GameState.cash],
-			"Next up — %s." % GameState.current_quest_text(),
-		])
+	_on_toast("%s  /  %s" % [m.name, m.desc], UITheme.GOLD)
+
+
+func open_relay(i: int) -> void:
+	if GameState.is_ui_locked() or Line.ORDER[i] != current_district_id:
+		return
+	if GameState.trace_active:
+		GameState.notify("Lose the trace before making a call.", GameState.COL_WARN)
+		return
+	var choice: String = GameState.line_history.get(current_district_id, "")
+	if not choice.is_empty():
+		open_projects(i)
+		return
+	var reason := Line.block(GameState, i)
+	if not reason.is_empty():
+		hud.show_dialog([reason])
+		return
+	var screen := Transmission.new()
+	$UILayer.add_child(screen)
+	screen.closed.connect(_on_relay_closed)
+	screen.open(Line.ticket(GameState, i))
+
+
+func open_projects(i := -1) -> void:
+	if GameState.is_ui_locked() or GameState.trace_active: return
+	var sheet := preload("res://scripts/nightline/station_office.gd").new()
+	$UILayer.add_child(sheet)
+	sheet.visit.connect(_visit_station)
+	sheet.play_arcade.connect(open_arcade)
+	sheet.open(i,hud)
+
+
+func open_arcade() -> void:
+	if GameState.is_ui_locked() or GameState.trace_active or not GameState.line_projects.has("darknet"): return
+	var cabinet := preload("res://scripts/nightline/cabinet.gd").new()
+	$UILayer.add_child(cabinet)
+	cabinet.open()
+
+
+func _visit_station(zone: String) -> void:
+	go_to(zone,"night_line")
+
+
+func _on_relay_closed(sent: bool) -> void:
+	if sent:
+		player.refresh_prompt()
+		_check_ending.call_deferred()
+
+
+func _check_ending(replay := false) -> void:
+	if GameState.game_beaten and (replay or not GameState.line_ending_seen) and Line.next_stop(GameState) == 6:
+		if not GameState.is_ui_locked() and not GameState.trace_active:
+			var page := preload("res://scripts/nightline/last_train.gd").new()
+			$UILayer.add_child(page)
+			page.open()
 
 
 # Swap the active district, repositioning the player at the named spawn.
@@ -124,13 +234,87 @@ func go_to(district_id: String, spawn_id: String) -> void:
 	district.build(self)
 
 	player.global_position = district.spawn_point(spawn_id)
+	_terminus = district.get_node_or_null("TheTrunk")
+	if _terminus:
+		_frame_terminus()
+	else:
+		_street_camera.size = _street_width
+		_street_camera.v_offset = 0.
 	player.reset_proximity()
+	player.route.reset(district)
+	trail.enter(district,district_id)
 	GameState.touch_vector = Vector2.ZERO
 	Audio.music(DISTRICT_MUSIC.get(district_id, "city"))
+	_weather()
+	GameState.last_district = "corp_row" if district_id == "corp_datacenter" else district_id
+	GameState.quest_changed.emit()
+	if GameState.has_save():
+		GameState.save_game()
+
+
+func follow(task: Dictionary) -> void:
+	if GameState.is_ui_locked() or task.is_empty():
+		return
+	match task.key:
+		"projects":
+			open_projects()
+			return
+		"bells":
+			trail.book()
+			return
+		"bell":
+			trail.listen()
+			return
+		"loadout":
+			hud.show_loadout()
+			return
+		"ending":
+			_check_ending(true)
+			return
+		"escape":
+			go_to(task.zone, "fast_travel")
+			return
+	if current_district_id != task.zone:
+		go_to(task.zone, "fast_travel")
+		if current_district_id != task.zone:
+			return
+		# Let reach volumes settle on arrival. A cross-town trip never
+		# activates a purchase, confrontation or job on arrival.
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		if GameState.is_ui_locked() or current_district_id != task.zone:
+			return
+		_guide(task.key, false)
+	else:
+		_guide(task.key, true)
+
+
+func _guide(key: String, may_open: bool) -> void:
+	var dest := Journey.find(world_container.get_child(0),key)
+	if not dest:
+		GameState.notify("That destination has changed. Check the map.", GameState.COL_WARN)
+		return
+	if dest == player._current:
+		if may_open and not player.route.walking:
+			# The objective and action share an exact target. Opening a menu
+			# never accepts a job or spends money on the player's behalf.
+			if Journey.opens_menu(key,dest):
+				player.try_interact()
+			else:
+				player.refresh_prompt()
+		return
+	if not player.walk_to(dest):
+		GameState.notify("Path blocked. Move a step and try again.",GameState.COL_WARN)
 
 
 func do_sleep() -> void:
-	GameState.sleep()
+	if GameState.is_ui_locked(): return
+	if GameState.trace_active:
+		GameState.notify("Leave the district before you sleep.",GameState.COL_BAD)
+		return
+	var page := preload("res://scripts/nightline/nightstand.gd").new()
+	$UILayer.add_child(page)
+	page.open(hud)
 
 
 func use_desk() -> void:
@@ -139,7 +323,7 @@ func use_desk() -> void:
 	else:
 		hud.show_dialog([
 			"An empty desk with a laptop-shaped hole in your life.",
-			"The pawn shop sells a used laptop for $%d." % GameData.UPGRADES["used_laptop"]["price"],
+			"Patch in the Plaza and the Market pawn shop both sell a used laptop for $%d." % GameData.UPGRADES["used_laptop"]["price"],
 		])
 
 
@@ -166,25 +350,28 @@ func start_street_combat(enemy_id: String) -> void:
 
 # --- district crew bosses (set-trigger mini-bosses) ---------------------------
 
-# Walk-up challenge of a district's placed crew boss. Below the readiness bar
-# they wave you off with banter and a level-up hint; at or above it you get the
-# CHALLENGE / BACK OFF choice.
+# Challenge from within reach. Even when a rival intercepts a trip, the
+# player can review a new loadout and back out before risking anything.
 func challenge_crew_boss(crew_id: String) -> void:
-	var enemy: Dictionary = GameData.ENEMIES.get(crew_id, {})
-	if enemy.is_empty():
+	if GameState.crew_boss_defeated(crew_id):
 		return
-	if not GameState.crew_boss_ready(crew_id):
-		hud.show_dialog([
-			"%s sizes you up and laughs." % enemy.name,
-			GameData.RIOT_CREW_NOT_READY_LINES.get(crew_id, "Come back when you're stronger."),
-			_crew_boss_ready_hint(crew_id),
-		])
+	show_challenge(crew_id)
+
+
+func show_challenge(id: String, pending: Dictionary = {}) -> void:
+	if GameState.is_ui_locked() or not GameData.ENEMIES.has(id):
 		return
-	hud.show_confirm_dialog([
-		str(enemy.get("intro", "%s squares up." % enemy.name)),
-		"Challenge %s?" % enemy.name,
-	], "CHALLENGE", "BACK OFF",
-			func() -> void: start_combat(crew_id))
+	if GameState.trace_active:
+		GameState.notify("Lose the trace before a duel.",GameState.COL_WARN)
+		return
+	player.route.stop()
+	var screen := preload("res://scripts/nightline/showdown.gd").new()
+	$UILayer.add_child(screen)
+	screen.decided.connect(func(accepted: bool) -> void:
+		if accepted:
+			_pending_transit = pending
+			start_combat(id))
+	screen.open(id)
 
 
 # Whether `from`'s undefeated crew boss should block travel to `to`. Pure so the
@@ -203,39 +390,25 @@ func _confront_crew_boss_for_transit(to: String, spawn_id: String) -> void:
 	var crew: String = GameData.RIOT_CREW_BY_DISTRICT.get(current_district_id, "")
 	if crew == "":
 		return
-	var enemy: Dictionary = GameData.ENEMIES.get(crew, {})
-	var enemy_name: String = str(enemy.get("name", "The boss"))
+	if GameState.is_ui_locked() or GameState.trace_active:
+		return
 	var district: Node = world_container.get_child(0) if world_container.get_child_count() > 0 else null
-	var ready := GameState.crew_boss_ready(crew)
-	var on_arrive := func() -> void:
-		if ready:
-			_pending_transit = {"to": to, "spawn": spawn_id}
-			_on_toast("%s cuts off the way out — settle this first." % enemy_name, GameState.COL_BAD)
-			start_combat(crew)
-		else:
-			if district != null and district.has_method("crew_boss_say"):
-				district.crew_boss_say(GameData.RIOT_CREW_NOT_READY_LINES.get(crew, "Not yet."))
-			hud.show_dialog([
-				"%s blocks your exit." % enemy_name,
-				GameData.RIOT_CREW_NOT_READY_LINES.get(crew, "Come back when you're stronger."),
-				_crew_boss_ready_hint(crew),
-			])
-	if district != null and district.has_method("run_crew_boss_to_player"):
-		district.run_crew_boss_to_player(on_arrive)
+	var pending := {"to":to,"spawn":spawn_id}
+	if district != null and district.has_method("run_crew_boss_to_player") and not GameState.reduced_motion:
+		player.route.stop()
+		GameState.lock_ui()
+		district.run_crew_boss_to_player(func() -> void:
+			GameState.unlock_ui()
+			show_challenge(crew,pending))
 	else:
-		on_arrive.call()
-
-
-func _crew_boss_ready_hint(crew_id: String) -> String:
-	var req: int = int(GameData.RIOT_CREW_CHALLENGE_REQ.get(crew_id, 0))
-	req = clampi(req, 0, GameData.STATUS_RANKS.size() - 1)
-	return "(You're not ready. Come back at %s status — go level up.)" % GameData.STATUS_RANKS[req].title
+		show_challenge(crew,pending)
 
 
 func _on_combat_closed(enemy_id: String, outcome: String) -> void:
 	var district := world_container.get_child(0) if world_container.get_child_count() > 0 else null
 	if district != null and district.has_method("resolve_street_encounter"):
 		district.resolve_street_encounter(enemy_id, outcome)
+	GameState.quest_changed.emit()
 	# A forced exit fight: on a win, resume the trip the boss interrupted; any
 	# other result drops it (you stay put until you beat them).
 	if not _pending_transit.is_empty():
@@ -268,6 +441,8 @@ var _pending_transit := {}
 # starts when the player collides with/touches that NPC.
 func roll_street_encounter(district_id: String) -> String:
 	_travels_since_combat += 1
+	if GameState.line_started and (not GameState.crew_boss_defeated("byte_bully") or district_id in ["darknet", "drowned_quarter"]):
+		return ""
 	if district_id in NO_ENCOUNTER_DISTRICTS or GameState.trace_active or GameState.is_ui_locked():
 		return ""
 	if _travels_since_combat < ENCOUNTER_COOLDOWN:
@@ -355,7 +530,8 @@ func talk_wanderer(npc_name: String) -> void:
 
 func talk_npc(id: String) -> void:
 	if NpcDialogs.needs_confirmation(id):
-		hud.show_confirm_dialog(NpcDialogs.lines_for(id), "YES", "NO",
+		var accept: String = {"vex":"Sell data","tess":"Train","marlowe":"Pay","ozark":"Deliver","sparks":"Sell parts"}.get(id,"Accept")
+		hud.show_confirm_dialog(NpcDialogs.lines_for(id), accept, "Back",
 				func() -> void: hud.show_dialog(NpcDialogs.confirm_lines_for(id)))
 	else:
 		hud.show_dialog(NpcDialogs.lines_for(id))
@@ -363,6 +539,8 @@ func talk_npc(id: String) -> void:
 
 # Hard jolt when you get TRACED — the one moment that deserves violence.
 func _shake_camera() -> void:
+	if GameState.reduced_motion:
+		return
 	var cam: Camera3D = player.get_node("Camera3D")
 	var base := cam.position
 	var shake := create_tween()
@@ -372,21 +550,34 @@ func _shake_camera() -> void:
 	shake.tween_property(cam, "position", base, 0.07)
 
 
+func _weather() -> void:
+	var wet := current_district_id in ["plaza","market","corp_row","drowned_quarter"]
+	rain.strength = .53 if not GameState.daybreak and wet else 0.
+	rain.sunrise(GameState.daybreak and wet)
+	Audio.rainfall(rain.strength > 0)
+
+
 func _update_daylight() -> void:
 	var t := 1.0 - float(GameState.energy) / maxf(1.0, float(GameState.max_energy))
-	if absf(t - _day_t) < 0.01:
+	if absf(t - _day_t)<.01 and _sunrise == GameState.daybreak:
+		if _sunrise: _weather()
 		return
 	_day_t = t
+	_sunrise = GameState.daybreak
+	_weather()
+	var start := DAYBREAK if _sunrise else DUSK
+	if _sunrise: t = 0.
 	var env: Environment = $WorldEnvironment.environment
 	var sun: DirectionalLight3D = $Sun
 	if _day_tween and _day_tween.is_valid():
 		_day_tween.kill()
 	_day_tween = create_tween().set_parallel(true)
-	_day_tween.tween_property(env, "ambient_light_color", DUSK.amb.lerp(NIGHT.amb, t), 1.2)
-	_day_tween.tween_property(env, "ambient_light_energy", lerpf(DUSK.amb_e, NIGHT.amb_e, t), 1.2)
-	_day_tween.tween_property(env, "background_color", DUSK.bg.lerp(NIGHT.bg, t), 1.2)
-	_day_tween.tween_property(sun, "light_color", DUSK.sun.lerp(NIGHT.sun, t), 1.2)
-	_day_tween.tween_property(sun, "light_energy", lerpf(DUSK.sun_e, NIGHT.sun_e, t), 1.2)
+	var duration := 0. if GameState.reduced_motion else 1.2
+	_day_tween.tween_property(env, "ambient_light_color", start.amb.lerp(NIGHT.amb, t), duration)
+	_day_tween.tween_property(env, "ambient_light_energy", lerpf(start.amb_e, NIGHT.amb_e, t), duration)
+	_day_tween.tween_property(env, "background_color", start.bg.lerp(NIGHT.bg, t), duration)
+	_day_tween.tween_property(sun, "light_color", start.sun.lerp(NIGHT.sun, t), duration)
+	_day_tween.tween_property(sun, "light_energy", lerpf(start.sun_e, NIGHT.sun_e, t), duration)
 
 
 func _on_toast(text: String, color: Color) -> void:
@@ -394,7 +585,26 @@ func _on_toast(text: String, color: Color) -> void:
 		hud.add_feed_message(text, color)
 
 
+func review_trace() -> void:
+	if not GameState.trace_active or GameState.is_ui_locked(): return
+	player.route.stop()
+	var out := "plaza" if current_district_id=="home" else "home"
+	var page := preload("res://scripts/nightline/trace_review.gd").new()
+	$UILayer.add_child(page)
+	page.chosen.connect(func(action: String) -> void:
+		if not GameState.trace_active or GameState.is_ui_locked(): return
+		if action == "fight": start_combat("tracker_unit")
+		elif action == "escape": go_to(out,"fast_travel"))
+	page.open(hud,out)
+
+
 func _on_trace_started(_reason: String, _seconds: float) -> void:
+	player.route.stop()
+	var receipt := get_tree().get_first_node_in_group("line_receipt")
+	if receipt:
+		await receipt.closed
+		if not GameState.trace_active or not is_inside_tree():
+			return
 	_shake_camera()
 	if terminal.visible:
 		terminal.close_terminal()
@@ -411,6 +621,7 @@ func _on_trace_started(_reason: String, _seconds: float) -> void:
 # Trace over (escaped, fought off, or busted) — pull the cop pressure from the
 # current district so the streets settle.
 func _on_trace_cleared(_escaped: bool) -> void:
+	_check_ending.call_deferred()
 	var district := world_container.get_child(0) if world_container.get_child_count() > 0 else null
 	if district != null and district.has_method("_clear_police_pressure"):
 		district._clear_police_pressure()
@@ -425,6 +636,8 @@ func _on_jobs_changed() -> void:
 
 
 func _on_busted() -> void:
+	# A tracker loss is already explained and settled in the result panel.
+	if combat.visible: return
 	_shake_camera()
 	if terminal.visible:
 		terminal.close_terminal()
@@ -434,6 +647,6 @@ func _on_busted() -> void:
 		hud.close_blocking_ui()
 	hud.show_dialog([
 		"CARRIER LOST — you got traced.",
-		"A fixer made the report disappear... for half your cash. Half your botnet got burned too.",
+		"The patrol took half your cash and bots. You have $%d and %d bots left." % [GameState.cash,GameState.botnet_size],
 		"Lay low. Sleeping lowers your Heat.",
 	])

@@ -88,27 +88,35 @@ func _build() -> void:
 		_wall(wall_rect.position.x, wall_rect.position.y, wall_rect.size.x, wall_rect.size.y)
 	_render_tier_details(layout)
 
-	_sign(layout.sign, layout.sign_pos, 1.6, 44)
+	preload("res://scripts/nightline/hideout.gd").new().stage(self, layout)
 
 	var bed := _prop(BED_SCENE, layout.bed)
+	bed.set_meta("waypoint", "bed")
+	for child in bed.get_children():
+		if child is MeshInstance3D: child.hide()
 	_interact(bed, "Sleep", Vector3(0.9, 0.6, 1.8),
 			func() -> void: main.do_sleep())
 	_collider(layout.bed, Vector3(0.95, 0.5, 1.85))
 
 	var desk := _prop(DESK_SCENE, layout.desk)
+	desk.set_meta("waypoint", "desk")
+	desk.get_node("ScreensOn").visible = GameState.has_computer
+	desk.get_node("ScreensOff").visible = not GameState.has_computer
 	_interact(desk, "Use desk", Vector3(1.4, 1.0, 0.7),
 			func() -> void: main.use_desk())
 	_collider(layout.desk, Vector3(1.4, 0.6, 0.65))
 
-	_box_interactable("Browse rentals", layout.rentals, Vector3(0.8, 1.1, 0.25),
-			Color(0.48, 0.43, 0.29), "VACANCIES",
-			func() -> void: main.open_apartments())
+	for id in ["rentals","furnish"]:
+		var terminal := Node3D.new()
+		var pos: Vector2 = layout[id]
+		terminal.position = Vector3(pos.x,0,pos.y)
+		add_child(terminal)
+		terminal.set_meta("waypoint",id)
+		if id == "rentals":
+			_interact(terminal,"Browse rentals",Vector3(.8,1.1,.35),func() -> void: main.open_apartments())
+		else:
+			_interact(terminal,"Furnish your place",Vector3(.8,1.1,.35),func() -> void: main.open_furnish())
 
-	_box_interactable("Furnish your place", layout.furnish, Vector3(0.8, 1.1, 0.25),
-			Color(0.40, 0.32, 0.48), "FURNISH",
-			func() -> void: main.open_furnish())
-
-	_render_furniture(layout)
 	_render_trophies(layout)
 
 	_exit("Plaza", layout.exit, "plaza", "from_home")
@@ -132,40 +140,14 @@ func _apartment_walls(rect: Rect2, door: Vector2) -> void:
 	_wall(door.y, rect.end.y, rect.end.x - door.y, 0.2)
 
 
-func _render_tier_details(layout: Dictionary) -> void:
+func _render_tier_details(_layout_info: Dictionary) -> void:
 	match GameState.apartment:
 		"studio_loft":
-			_decor_box(Vector2(6.3, 1.03), Vector3(3.6, 0.06, 0.08), Color(0.5, 0.85, 1.0), true, 1.55)
-			_decor_box(Vector2(5.1, 5.5), Vector3(3.4, 0.05, 2.3), Color(0.32, 0.24, 0.18), false, 0.03)
-			_home_light(Vector3(8.8, 1.8, 4.7), Color(0.7, 0.85, 1.0), 1.2, 5.5)
+			_home_light(Vector3(8.8,1.8,4.7),Color("adceff"),1.1,5.5)
 		"safehouse":
-			_decor_box(Vector2(12.6, 2.8), Vector3(2.4, 0.05, 2.9), Color(0.08, 0.12, 0.14), false, 0.035)
-			_decor_box(Vector2(10.7, 4.9), Vector3(1.5, 0.06, 0.08), Color(0.95, 0.25, 0.18), true, 1.35)
-			_decor_box(Vector2(4.9, 7.5), Vector3(4.2, 0.05, 1.6), Color(0.12, 0.16, 0.16), false, 0.03)
-			_home_light(Vector3(12.5, 1.4, 3.2), Color(0.45, 0.9, 0.75), 1.3, 5.5)
+			_home_light(Vector3(12.5,1.4,3.2),Color("79f6bc"),1.12,5.5)
 		"penthouse":
-			_decor_box(Vector2(8.9, 1.03), Vector3(6.0, 0.06, 0.08), Color(0.7, 0.9, 1.0), true, 1.7)
-			_decor_box(Vector2(16.5, 6.6), Vector3(0.08, 0.06, 6.6), Color(0.7, 0.9, 1.0), true, 1.55)
-			_decor_box(Vector2(8.5, 7.4), Vector3(5.0, 0.05, 2.8), Color(0.28, 0.22, 0.33), false, 0.03)
-			_decor_box(Vector2(13.5, 8.8), Vector3(2.4, 0.45, 1.0), Color(0.18, 0.18, 0.22), false, 0.24)
-			_home_light(Vector3(10.5, 2.1, 6.8), Color(0.95, 0.75, 1.0), 1.5, 7.0)
-		_:
-			_decor_box(Vector2(5.2, 3.9), Vector3(2.1, 0.035, 1.3), Color(0.22, 0.12, 0.1), false, 0.025)
-
-
-# Stamp a colored box for each piece of furniture you own. Decor only — no
-# colliders, so you never get trapped behind the couch.
-func _render_furniture(layout: Dictionary) -> void:
-	for id in GameState.owned_furniture:
-		if not FURNITURE_VISUALS.has(id):
-			continue
-		var v: Dictionary = FURNITURE_VISUALS[id].duplicate()
-		var tier_positions: Dictionary = layout.get("furniture", {})
-		if tier_positions.has(id):
-			v.pos = tier_positions[id]
-		var size: Vector3 = v.size
-		var y: float = v.get("y", size.y / 2.0)
-		_decor_box(v.pos, size, v.color, v.get("emissive", false), y)
+			_home_light(Vector3(10.5,2.1,6.8),Color("eca7ff"),1.3,7.0)
 
 
 # A shelf on the back wall with a glowing token for each milestone you've hit.
@@ -185,7 +167,6 @@ func _render_trophies(layout: Dictionary) -> void:
 	shelf.mesh = sm
 	shelf.position = Vector3(shelf_x, 1.55, shelf_z)
 	add_child(shelf)
-	_sign("TROPHIES", Vector2(shelf_x, shelf_z), 1.95, 20)
 	for i in earned.size():
 		var c: Color = TROPHY_COLORS.get(earned[i], Color.WHITE)
 		var t := MeshInstance3D.new()
@@ -200,24 +181,6 @@ func _render_trophies(layout: Dictionary) -> void:
 		t.mesh = tm
 		t.position = Vector3(shelf_x - 1.15 + i * 0.42, 1.73, shelf_z)
 		add_child(t)
-
-
-func _decor_box(pos: Vector2, size: Vector3, color: Color, emissive := false, y := -1.0) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.85
-	if emissive:
-		mat.emission_enabled = true
-		mat.emission = color
-		mat.emission_energy_multiplier = 1.6
-	bm.material = mat
-	m.mesh = bm
-	m.position = Vector3(pos.x, size.y / 2.0 if y < 0.0 else y, pos.y)
-	add_child(m)
-	return m
 
 
 func _home_light(pos: Vector3, color: Color, energy: float, range_m: float) -> void:

@@ -5,7 +5,7 @@ const Catalog = preload("res://scripts/work_catalog.gd")
 func check(ok: bool, message: String) -> void:
 	if not ok: failures.append(message)
 func _initialize() -> void:
-	if ProjectSettings.get_setting("application/config/custom_user_dir_name", "") != "HackerQuest-Work-QA":
+	if not preload("res://tests/qa_shutdown.gd").work_profile():
 		quit(2)
 		return
 	root.content_scale_size = Vector2i(720,1280)
@@ -13,8 +13,8 @@ func _initialize() -> void:
 	call_deferred("run")
 func capture(label: String) -> void:
 	await create_timer(0.25).timeout
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("/tmp/hackerquest-work-" + label + ".png")
+	RenderingServer.force_draw(false)
+	root.get_texture().get_image().save_png(preload("res://tests/qa_shutdown.gd").output("hackerquest-work-" + label + ".png"))
 func buttons(node: Node) -> Array:
 	var out := []
 	if node is Button and node.is_visible_in_tree(): out.append(node)
@@ -199,4 +199,5 @@ func run() -> void:
 	if failures.is_empty(): print("LOCAL WORK PREVIEW PASSED")
 	else:
 		for failure in failures: print("FAIL: "+failure)
+	await preload("res://tests/qa_shutdown.gd").drain(self)
 	quit(0 if failures.is_empty() else 1)

@@ -25,7 +25,13 @@ const COL_WARN := Color("ffd166")
 const COL_INFO := Color("e6edf3")
 
 const SAVE_PATH := "user://save.json"
+const SAVE_SLOTS := [SAVE_PATH, "user://operator_2.json", "user://operator_3.json"]
+# Slot selection belongs to this process. A save cannot redirect a write.
+var _slot := 0
+var _revision := 0
+var _reservation := {}
 const SAVE_VERSION := 1
+const SaveSchema := preload("res://scripts/save_schema.gd")
 const TRACE_BASE_SECONDS := 30.0
 const TRACE_ESCAPE_HEAT := 75
 const HIGH_RISK_HACK_HEAT := 20
@@ -47,10 +53,30 @@ const PERSISTED := [
 	"defeated_crew_bosses", "owned_pets", "active_pet", "solved_cryptograms",
 	"cafe_rig_rented", "cafe_hacked", "cafe_riot_beaten",
 	"r10t_finale_won", "game_beaten",
-	"music_vol", "sfx_vol", "work_claims", "tracked_job", "purchase_goal", "goal_announced",
+	"line_history", "line_drafts", "legacy_desk_drafts", "night_bells", "line_projects", "workbench_drafts", "daybreak",
+	"line_started", "line_ending_seen", "last_district", "arcade_best", "arcade_draft", "arcade_record",
+	"voice_vol", "reduced_motion", "relaxed_trace", "shift_worked", "music_vol", "sfx_vol", "work_claims", "tracked_job", "purchase_goal", "goal_announced",
 ]
 
 # True until a save is loaded; lets the main scene pick intro vs "welcome back".
+var line_history := {}
+var line_drafts := {}
+var legacy_desk_drafts := {}
+var night_bells := {}  # One collar bell per answered station.
+var line_projects := {}  # Completed repairs, keyed by district.
+var workbench_drafts := {}
+var daybreak := false
+var arcade_best := 0
+var arcade_draft := {}
+var arcade_record := {}
+var line_started := false
+var line_ending_seen := false
+var last_district := "home"
+var voice_vol := 1.0
+var reduced_motion := false
+var relaxed_trace := false
+var shift_worked := false
+
 var work_claims := {}
 var tracked_job := ""
 var purchase_goal := ""
@@ -58,6 +84,7 @@ var goal_announced := false
 var work_battle := "" # transient; only a deliberately launched fight settles work
 
 var is_new_game := true
+var autosave_enabled := true
 
 var owned_gear: Array[String] = []
 # Set once you beat R10T in combat (G6) — gates the rare boss encounter so the
@@ -107,13 +134,11 @@ var exploited := {}        # target_id -> true; reset on sleep (targets get re-s
 var botted := {}           # target_id -> true; permanent
 var trash_searched := {}   # pile_id -> true; reset on sleep
 
-# Darknet Café side-arc: rent the back rig ($5/hr) to open the café LAN, then
-# drain the other patrons' laptops. Clearing the room the first time summons
-# R10T for a duel. The rental and the per-day drains reset on sleep; beating
-# R10T is permanent (he doesn't ambush the café twice).
-var cafe_rig_rented := false   # reset on sleep
-var cafe_hacked := {}          # patron_id -> true; reset on sleep
-var cafe_riot_beaten := false  # permanent — café duel done, R10T fled to the bay
+# Lost & Found shares the eight booth IDs with earlier builds. The rental
+# and booth recordings expire on sleep. Defeating R10T is permanent.
+var cafe_rig_rented := false
+var cafe_hacked := {}
+var cafe_riot_beaten := false
 
 # Drowned Quarter finale: beating the R10T + Deep Marrow gauntlet sets
 # r10t_finale_won (and drops the root key); wiping the Trunk with that key sets
@@ -164,15 +189,20 @@ var equipped := {"outfit": "hoodie_gray", "hat": "hat_none"}
 var touch_vector := Vector2.ZERO
 
 var _ui_locks := 0
+var _staging_reward := false
 
 
 func _ready() -> void:
 	randomize()
 	_setup_input()
-	stats_changed.connect(func() -> void: Work.check_goal(self))
-	stats_changed.connect(_check_quests)
+	_connect_progression()
 	if ambient.is_empty():
 		_seed_ambient()
+
+
+func _connect_progression() -> void:
+	stats_changed.connect(func() -> void: Work.check_goal(self))
+	stats_changed.connect(_check_quests)
 
 
 # Autosave when the window closes (desktop) or the app is backgrounded (mobile),
@@ -180,67 +210,230 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED:
-			if not is_new_game:
+			if not is_new_game and autosave_enabled:
 				save_game()
 
 
 # --- Save / load -------------------------------------------------------------
 
-func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+func active_slot() -> int:
+	return _slot
 
 
-# Reads a few headline fields from the save without applying it, so the title
-# screen can summarise the run on the CONTINUE button. Empty dict if no save.
-func peek_save() -> Dictionary:
-	if not has_save():
-		return {}
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if file == null:
-		return {}
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
+func has_save(slot := -1) -> bool:
+	if slot == -1: slot = _slot
+	return slot >= 0 and slot < SAVE_SLOTS.size() and FileAccess.file_exists(SAVE_SLOTS[slot])
+
+
+# Validate before touching live state. Even a damaged or newer save must
+# survive visiting the title or backing out of character creation.
+func _read_save(slot := -1) -> Dictionary:
+	if slot == -1: slot = _slot
+	if not has_save(slot): return {}
+	var file := FileAccess.open(SAVE_SLOTS[slot],FileAccess.READ)
+	if file == null: return {}
+	var json := JSON.new()
+	var result := json.parse(file.get_as_text())
 	file.close()
-	if typeof(parsed) != TYPE_DICTIONARY:
+	if result != OK or not json.data is Dictionary: return {}
+	var parsed: Dictionary = json.data
+	if not parsed.has("day") or not parsed.has("cash"): return {}
+	if not SaveSchema.integer(parsed.get("revision",0)): return {}
+	var version: Variant = parsed.get("version",1)
+	if not SaveSchema.integer(version,1) or int(version)>SAVE_VERSION: return {}
+	for field: String in PERSISTED:
+		if not parsed.has(field): continue
+		var t := typeof(get(field))
+		var v := typeof(parsed[field])
+		if t == v: continue
+		if t in [TYPE_INT,TYPE_FLOAT] and v in [TYPE_INT,TYPE_FLOAT]: continue
 		return {}
+	var history: Dictionary = parsed.get("line_history",{})
+	for district: String in history:
+		if history[district] not in ["V","$"] or not district in GameData.RIOT_CREW_BY_DISTRICT: return {}
+	for zone in parsed.get("night_bells",{}):
+		if not history.has(zone) or parsed.night_bells[zone] != true:
+			return {}
+	var projects: Dictionary = parsed.get("line_projects",{})
+	for zone in projects:
+		if not history.has(zone) or projects[zone] not in ["crew","wired"]: return {}
+	if parsed.get("daybreak",false) and not projects.has("drowned_quarter"): return {}
+	var panels: Dictionary = parsed.get("workbench_drafts",{})
+	for zone in panels:
+		if not history.has(zone) or not panels[zone] is Array: return {}
+	var drafts: Dictionary = parsed.get("line_drafts",{})
+	for key: String in drafts:
+		if not drafts[key] is Array: return {}
+	if parsed.get("active_contract","") != "" and not GameData.CONTRACTS.has(parsed.active_contract): return {}
+	if not SaveSchema.valid(parsed): return {}
+	return parsed
+
+
+func peek_save(slot := -1) -> Dictionary:
+	var parsed := _read_save(slot)
+	if parsed.is_empty(): return {}
 	return {
+		"revision": int(parsed.get("revision",0)),
+		"handle": parsed.get("handle","Anon"),
+		"background": parsed.get("background","none"),
+		"skin": parsed.get("skin_tone","e8b890"),
+		"outfit": parsed.get("equipped",{}).get("outfit","hoodie_gray"),
+		"hat": parsed.get("equipped",{}).get("hat","hat_none"),
+		"last_district": parsed.get("last_district","home"),
+		"ending": parsed.get("line_ending_seen",false),
 		"day": int(parsed.get("day", 1)),
 		"level": int(parsed.get("level", 1)),
 		"cash": int(parsed.get("cash", 0)),
 		"reputation": int(parsed.get("reputation", 0)),
+		"voices": parsed.get("line_history", {}).values().count("V"),
+		"stops": parsed.get("line_history", {}).size(),
+		"prefs": {"music_vol": parsed.get("music_vol", 0.8), "sfx_vol": parsed.get("sfx_vol", 0.9),
+			"voice_vol": parsed.get("voice_vol", 1.0), "reduced_motion": parsed.get("reduced_motion", false),
+			"relaxed_trace": parsed.get("relaxed_trace", false)},
 	}
 
 
-func save_game() -> void:
-	var data := {"version": SAVE_VERSION}
+# A monotonic number inside each successful checkpoint picks the last
+# operator, even if the device clock rolls back. Legacy files start at zero.
+func operator_roster() -> Array:
+	var entries := []
+	for slot in SAVE_SLOTS.size():
+		var entry := peek_save(slot)
+		entry["valid"] = not entry.is_empty()
+		entry["slot"] = slot
+		entry["empty"] = not has_save(slot)
+		_revision = maxi(_revision,entry.get("revision",0))
+		entries.append(entry)
+	return entries
+
+
+# The prologue and the fitting room never erase a run. Keep the old bytes
+# until the operator enters the Plaza. Refuse a stale overwrite if the slot
+# changed while another window was completing its own character.
+func reserve_operator(slot: int, replace_existing: bool) -> bool:
+	_reservation = {}
+	if slot < 0 or slot >= SAVE_SLOTS.size() or autosave_enabled or has_save(slot) != replace_existing:
+		return false
+	var contents := PackedByteArray()
+	if replace_existing:
+		var file := FileAccess.open(SAVE_SLOTS[slot],FileAccess.READ)
+		if not file: return false
+		contents = file.get_buffer(file.get_length())
+		file.close()
+	_reservation = {"slot":slot, "replace":replace_existing, "bytes":contents}
+	return true
+
+
+func cancel_operator() -> void:
+	_reservation = {}
+
+
+func commit_operator() -> bool:
+	if _reservation.is_empty() or autosave_enabled: return false
+	var slot: int = _reservation.slot
+	if has_save(slot) != _reservation.replace: return false
+	if _reservation.replace and FileAccess.get_file_as_bytes(SAVE_SLOTS[slot]) != _reservation.bytes: return false
+	if not _write_profile(self,slot): return false
+	_slot = slot
+	cancel_operator()
+	return true
+
+
+func save_game() -> bool:
+	# A goal reached by a payout can itself request a save. Only publish the
+	# complete transaction, after all its progression checks have finished.
+	if _staging_reward: return true
+	if not _reservation.is_empty(): return false
+	return _write_profile(self)
+
+
+func _write_profile(source: Node, slot := -1) -> bool:
+	if slot == -1: slot = _slot
+	if slot < 0 or slot >= SAVE_SLOTS.size(): return false
+	var path: String = SAVE_SLOTS[slot]
+	var data := {"version": SAVE_VERSION,"revision": _revision + 1}
 	for field in PERSISTED:
-		data[field] = get(field)
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+		data[field] = source.get(field)
+	var file := FileAccess.open(path + ".new", FileAccess.WRITE)
 	if file == null:
-		push_warning("HackerQuest: could not open save file for writing")
-		return
-	file.store_string(JSON.stringify(data, "\t"))
+		notify("Couldn’t open the save file. Check free space.",COL_WARN)
+		return false
+	var ok := file.store_string(JSON.stringify(data, "\t"))
+	file.flush()
+	ok = ok and file.get_error() == OK
 	file.close()
+	var dest := ProjectSettings.globalize_path(path)
+	if not ok or DirAccess.rename_absolute(dest + ".new", dest) != OK:
+		notify("Couldn’t save. Check free space and try again.", COL_WARN)
+		return false
+	_revision += 1
+	return true
 
 
-func load_game() -> bool:
-	if not has_save():
+# A caller owns and frees this detached profile. Nothing it does can
+# trigger an autosave or reach the live HUD, audio or scene tree.
+func preview_profile() -> Node:
+	var next: Node = get_script().new()
+	next._staging_reward = true
+	for field: String in PERSISTED:
+		var value: Variant = get(field)
+		next.set(field,value.duplicate(true) if value is Array or value is Dictionary else value)
+	return next
+
+
+# Apply only synchronous profile changes here. This keeps callbacks, audio,
+# HUD and traces dormant until secondary awards are also safely on disk.
+func commit_reward(apply: Callable) -> bool:
+	if _staging_reward or trace_active or not _reservation.is_empty(): return false
+	var next := preview_profile()
+	var messages := []
+	next.toast.connect(func(words: String, ink: Color) -> void: messages.append([words,ink]))
+	next._connect_progression()
+	apply.call(next)
+	if not _write_profile(next):
+		next.free()
 		return false
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if file == null:
-		return false
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	file.close()
-	if typeof(parsed) != TYPE_DICTIONARY:
-		push_warning("HackerQuest: save file unreadable, ignoring")
-		return false
+	var previous_level := level
+	for field: String in PERSISTED:
+		if get(field) != next.get(field):
+			set(field,next.get(field))
+	trace_active = next.trace_active
+	trace_reason = next.trace_reason
+	trace_seconds_left = next.trace_seconds_left
+	next.free()
+	stats_changed.emit()
+	quest_changed.emit()
+	if level > previous_level: leveled_up.emit()
+	for tip: Array in messages:
+		notify(tip[0],tip[1])
+	if trace_active: trace_started.emit(trace_reason,trace_seconds_left)
+	return true
+
+
+func load_game(slot := -1) -> bool:
+	if slot == -1: slot = _slot
+	var parsed := _read_save(slot)
+	if parsed.is_empty(): return false
+	_slot = slot
+	_revision = maxi(_revision,parsed.get("revision",0))
+	cancel_operator()
+	# A missing field in an older save starts from the original defaults,
+	# never from somebody else’s session in the same process.
+	_initialize_run()
+	music_vol = .8
+	sfx_vol = .9
+	voice_vol = 1.0
+	reduced_motion = false
+	relaxed_trace = false
 	for field in PERSISTED:
 		if parsed.has(field):
-			set(field, _coerce_loaded(field, parsed[field]))
-	work_battle = ""
-	# Old saves may be loaded after another run in the same process.
-	for field in ["work_claims", "tracked_job", "purchase_goal", "goal_announced"]:
-		if not parsed.has(field):
-			set(field, {} if field == "work_claims" else (false if field == "goal_announced" else ""))
+			set(field,_coerce_loaded(field,parsed[field]))
+	# Preserve the wiring on jobs left open in the first Night Line preview.
+	if not parsed.has("legacy_desk_drafts"):
+		for id in GameData.TARGETS:
+			if not line_drafts.get(id,[]).is_empty(): legacy_desk_drafts[id] = true
+	if not line_history.is_empty(): line_started = true
+	autosave_enabled = true
 	_migrate_legacy_pet_upgrade()
 	_reset_trace()
 	if heat >= 100:
@@ -255,7 +448,25 @@ func load_game() -> bool:
 	return true
 
 
-func new_game() -> void:
+func _reset_line() -> void:
+	line_history = {}
+	line_drafts = {}
+	legacy_desk_drafts = {}
+	night_bells = {}
+	line_projects = {}
+	arcade_best = 0
+	arcade_draft = {}
+	arcade_record = {}
+	workbench_drafts = {}
+	daybreak = false
+	line_started = false
+	line_ending_seen = false
+	last_district = "home"
+	shift_worked = false
+
+
+func _initialize_run() -> void:
+	_reset_line()
 	work_claims = {}
 	tracked_job = ""
 	purchase_goal = ""
@@ -320,8 +531,12 @@ func new_game() -> void:
 	owned_cosmetics = ["hoodie_gray", "hat_none"] as Array[String]
 	equipped = {"outfit": "hoodie_gray", "hat": "hat_none"}
 	is_new_game = true
-	if has_save():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+
+
+func new_game(erase_existing := true) -> void:
+	_initialize_run()
+	if erase_existing and has_save():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_SLOTS[_slot]))
 	stats_changed.emit()
 	quest_changed.emit()
 	cosmetics_changed.emit()
@@ -336,6 +551,19 @@ func _coerce_loaded(field: String, value: Variant) -> Variant:
 			for v in value:
 				typed.append(str(v))
 			return typed
+		"arcade_draft", "arcade_record":
+			for number in ["format","deck"]:
+				if SaveSchema.integer(value.get(number)): value[number] = int(value[number])
+			return value
+		"active_jobs":
+			# JSON decodes numbers as floats. Array.find and equality are
+			# type sensitive, so a paid cable must still be found by index.
+			for job in value:
+				if not job is Dictionary or not job.get("local_work",false): continue
+				var puzzle: Dictionary = job.puzzle
+				if not puzzle.is_empty():
+					for i in puzzle.answer.size(): puzzle.answer[i] = int(puzzle.answer[i])
+			return value
 		"skills":
 			var s := {"hardware": 0, "stealth": 0, "hustle": 0, "wardriving": 0}
 			for k in value:
@@ -346,6 +574,9 @@ func _coerce_loaded(field: String, value: Variant) -> Variant:
 			for k in value:
 				inv[k] = int(value[k])
 			return inv
+		"known_networks":
+			for entry in value: entry.enc = int(entry.enc)
+			return value
 		"wifi_backdoors":
 			var backs := {}
 			for k in value:
@@ -353,7 +584,7 @@ func _coerce_loaded(field: String, value: Variant) -> Variant:
 			return backs
 		"cash", "energy", "max_energy", "cpu", "max_cpu", "heat", "reputation", \
 		"botnet_size", "day", "xp", "level", "skill_points", "status_seen", \
-		"quest_index", "total_hacks":
+		"quest_index", "total_hacks", "arcade_best":
 			return int(value)
 	return value
 
@@ -373,6 +604,12 @@ func unlock_ui() -> void:
 
 func is_ui_locked() -> bool:
 	return _ui_locks > 0
+
+
+func street_speed_multiplier() -> float:
+	if owned("maglev_board"): return 2.2
+	if owned("hoverboard"): return 1.6
+	return 1.
 
 
 func owned(id: String) -> bool:
@@ -581,7 +818,7 @@ func add_heat(amount: int, already_scaled := false) -> void:
 
 
 func trace_duration() -> float:
-	return TRACE_BASE_SECONDS
+	return TRACE_BASE_SECONDS * (3.0 if relaxed_trace else 1.0)
 
 
 func trace_escape_heat() -> int:
@@ -592,7 +829,9 @@ func high_risk_hack_heat_threshold() -> int:
 	return HIGH_RISK_HACK_HEAT
 
 
-func start_trace(reason: String, seconds := TRACE_BASE_SECONDS) -> void:
+func start_trace(reason: String, seconds := -1.0) -> void:
+	if seconds < 0:
+		seconds = trace_duration()
 	if trace_active:
 		return
 	trace_active = true
@@ -698,25 +937,27 @@ func heat_penalty() -> float:
 
 # Heat shed per night's sleep. Climbs with Stealth/VPN, but high-rank scrutiny
 # slows it down — so the cooling-off period stretches as you get notorious.
-func heat_cooldown_per_day() -> int:
+func heat_cooldown_per_day(rank := -1) -> int:
 	var cool := 20
-	cool -= 2 * status_index()        # notoriety = more eyes
+	cool -= 2 * (rank if rank>=0 else status_index())        # notoriety = more eyes
 	cool += 4 * total_stealth()       # tradecraft helps you lie low
 	cool += apartment_perk("cool")    # a safer place cools you off
 	cool += furniture_perk("cool")    # ...and a VPN rack in the corner
 	cool += int(pet_stat("cool"))
 	if owned("vpn"):
 		cool += 8
-	return maxi(5, cool)
+	return maxi(5, cool) + (10 if line_projects.has("underpass") else 0)
 
 
 # --- XP / levels / skills ---------------------------------------------------
 
-func xp_needed() -> int:
-	return 60 * level
+func xp_needed(at_level := -1) -> int:
+	return 60 * (level if at_level < 0 else at_level)
 
 
 func add_xp(amount: int) -> void:
+	if amount > 0:
+		shift_worked = true
 	xp += amount
 	while xp >= xp_needed():
 		xp -= xp_needed()
@@ -754,6 +995,19 @@ func hustle_mult() -> float:
 
 
 # --- Pets --------------------------------------------------------------------
+
+# Find a bell once, after its station has been answered. Never replace a
+# companion or a hat that the player is already wearing.
+func recover_bell(zone: String) -> bool:
+	if not line_history.has(zone) or night_bells.has(zone) or trace_active:
+		return false
+	return commit_reward(func(next: Node) -> void:
+		next.night_bells[zone] = true
+		if next.night_bells.size() >= 3 and not next.owns_pet("cat"):
+			next.owned_pets.append("cat")
+		if next.night_bells.size() == 6 and not next.owns_cosmetic("hat_conductor"):
+			next.owned_cosmetics.append("hat_conductor"))
+
 
 func owns_pet(id: String) -> bool:
 	return id in owned_pets
@@ -993,7 +1247,8 @@ func total_stealth() -> int:
 
 
 func total_integrity() -> int:
-	return base_integrity() + int(gear_stat("implant", "integrity"))
+	var shelter := 2 if line_projects.has("plaza") else 0
+	return base_integrity() + int(gear_stat("implant", "integrity")) + 2 * line_history.values().count("V") + shelter
 
 
 func total_crit() -> float:
@@ -1003,13 +1258,20 @@ func total_crit() -> float:
 # The player's combat loadout, snapshotted for a CombatSession (G6). Reads the
 # same derived stats hacking uses; stealth feeds the JACK OUT (flee) odds.
 func combat_stats() -> Dictionary:
+	var tickets := ""
+	for key in preload("res://scripts/nightline/line.gd").ORDER:
+		tickets += line_history.get(key,".")
 	return {
+		"train": tickets,
+		"charge": 1 if line_projects.has("darknet") else 0,
+		"marrow_cleared": crew_boss_defeated("deep_marrow"),
 		"attack": total_cyber_attack(),
 		"defense": total_defense(),
 		"integrity": total_integrity(),
 		"crit": total_crit(),
 		"stealth": total_stealth(),
 		"endgame_loadout": has_endgame_loadout(),
+		"echoes_recovered": cafe_rig_rented and cafe_hacked.size() == 8 and final_contract_complete(),
 	}
 
 
@@ -1051,6 +1313,7 @@ func bulk_sell_loot() -> Dictionary:
 	cash += total
 	add_mastery("market")
 	stats_changed.emit()
+	save_game()
 	return {"count": count, "total": total}
 
 
@@ -1071,6 +1334,7 @@ func train_skill() -> Dictionary:
 	cash -= cost
 	skill_points += 1
 	stats_changed.emit()
+	save_game()
 	return {"ok": true, "cost": cost}
 
 
@@ -1107,6 +1371,7 @@ func scrap_bounty() -> Dictionary:
 	add_cash(reward)
 	add_rep(2)
 	add_mastery("underpass")
+	save_game()
 	return {"ok": true, "reward": reward}
 
 # --- NPC schedules (Alive City) -----------------------------------------------
@@ -1225,9 +1490,9 @@ func mastery_mult(kind: String) -> float:
 
 # Today's modifier, deterministic from the day number — stable all day,
 # rolls over on sleep, needs no save data.
-func daily_modifier() -> Dictionary:
+func daily_modifier(for_day := -1) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("citywire_%d" % day)
+	rng.seed = hash("citywire_%d" % (for_day if for_day>=0 else day))
 	return GameData.DAILY_MODS[rng.randi() % GameData.DAILY_MODS.size()]
 
 
@@ -1564,6 +1829,7 @@ func fence_stolen_data() -> Dictionary:
 	cash += total
 	add_mastery("market")
 	stats_changed.emit()
+	save_game()
 	return {"count": n, "total": total}
 
 
@@ -1594,6 +1860,7 @@ func bribe_fixer() -> Dictionary:
 	heat = quote.after
 	fixer_used = true
 	stats_changed.emit()
+	save_game()
 	return {"ok": true, "cost": cost, "before": before, "after": heat}
 
 
@@ -1805,7 +2072,7 @@ func target_wifi_backdoor_modifier(t: Dictionary) -> float:
 	return wifi_backdoor_bonus(str(t.get("district", "")))
 
 
-const BOTNET_FLOOD_MIN := 10
+const BOTNET_FLOOD_MIN := GameData.BOTNET_FLOOD_MIN
 
 
 func botnet_flood_available() -> bool:
@@ -1813,9 +2080,7 @@ func botnet_flood_available() -> bool:
 
 
 func botnet_flood_damage() -> int:
-	if not botnet_flood_available():
-		return 0
-	return clampi(18 + botnet_size, 35, 70)
+	return GameData.flood_power(botnet_size)
 
 
 func consume_botnet_flood() -> Dictionary:
@@ -1942,7 +2207,7 @@ func is_wearing(id: String) -> bool:
 
 
 func buy_cosmetic(id: String) -> bool:
-	if owns_cosmetic(id):
+	if not GameData.COSMETICS.has(id) or GameData.COSMETICS[id].get("earned",false) or owns_cosmetic(id):
 		return false
 	var c: Dictionary = GameData.COSMETICS[id]
 	var req: int = c.get("status_req", 0)
@@ -2011,7 +2276,8 @@ func accept_contract(id: String) -> bool:
 		notify("Oracle won't trust that job to a %s." % status_title(), COL_WARN)
 		return false
 	active_contract = id
-	notify("Contract accepted: %s. Pwn %s." % [c.name, c.target], COL_INFO)
+	save_game()
+	notify("%s accepted. Link %s at your desk." % [c.name, c.target.replace("_"," ").capitalize()], COL_INFO)
 	stats_changed.emit()
 	return true
 
@@ -2194,31 +2460,50 @@ func buy_upgrade(id: String) -> bool:
 	return true
 
 
+# Preview the exact morning before committing the day. A style payout may
+# cross a rank and change both the next CPU cap and how fast Heat falls.
+func overnight() -> Dictionary:
+	var productive := shift_worked or energy < max_energy or cpu < max_cpu
+	var income := botnet_size * 2
+	if owned("desk_setup"):
+		income = int(income * 1.5)
+	income += apartment_perk("income") + furniture_perk("income")
+	var style_rep := style_rep_per_day() if productive else 0
+	var gain := style_rep + int(style_rep>0 and background=="face")
+	var rank := status_index_for(reputation+gain)
+	var next_cpu := max_cpu-wired_cpu
+	var next_energy := max_energy
+	var bonus := 0
+	if gain>0:
+		for tier in range(status_seen+1,rank+1):
+			var reward: Dictionary = GameData.STATUS_RANKS[tier].reward
+			next_cpu += int(reward.get("cpu",0))
+			next_energy += int(reward.get("energy",0))
+			bonus += int(reward.get("cash",0))
+	var cooled := roundi(heat_cooldown_per_day(rank)*mastery_mult("sleep_cool"))
+	return {"day":day+1,"active":productive,"income":income if productive else 0,
+		"bonus":bonus,"rep":gain,"style":style_rep,"energy":next_energy,"cpu":next_cpu,
+		"heat":maxi(0,heat-cooled),"news":daily_modifier(day+1)}
+
+
 func sleep() -> void:
 	if trace_active:
 		notify("TRACE ACTIVE — leave the district before you sleep.", COL_BAD)
 		return
-	day += 1
-	var income := botnet_size * 2
-	if owned("desk_setup"):
-		income = int(income * 1.5)
-	income += apartment_perk("income")  # rent out the spare room, etc.
-	income += furniture_perk("income")  # the server closet earns its keep
-	if income > 0:
-		cash += income
-	# A stylish place pays a small daily REP trickle — you're somebody now.
-	var style_rep := style_rep_per_day()
-	if style_rep > 0:
-		add_rep(style_rep)
+	var plan := overnight()
+	day = plan.day
+	var income: int = plan.income
+	cash += income
+	if plan.style>0:
+		add_rep(plan.style)
 	# Sleeping it off ends any energy-drink high and resets daily favors.
 	max_cpu -= wired_cpu
 	wired_cpu = 0
 	fixer_used = false
 	energy = max_energy
 	cpu = max_cpu
-	var cooled := int(round(heat_cooldown_per_day() * mastery_mult("sleep_cool")))
 	var prev_heat := heat
-	heat = maxi(0, heat - cooled)
+	heat = plan.heat
 	exploited.clear()
 	trash_searched.clear()
 	cafe_rig_rented = false
@@ -2226,7 +2511,12 @@ func sleep() -> void:
 	wifi_backdoors.clear()
 	favors_done.clear()
 	scrap_bounty_done = false
-	add_mastery("home")  # routine is its own mastery
+	if plan.active:
+		add_mastery("home")
+	shift_worked = false
+	for key in GameData.TARGETS:
+		line_drafts.erase(key)
+	legacy_desk_drafts.clear()
 	_migrate_ambient()
 	stats_changed.emit()
 	day_changed.emit(day)
@@ -2238,10 +2528,21 @@ func sleep() -> void:
 	save_game()  # day boundary is the main checkpoint
 
 
+func bust_cost() -> Dictionary:
+	var lost_cash := cash-cash/2
+	var lost_bots := botnet_size-botnet_size/2
+	var stake := "$%d" % lost_cash
+	if lost_bots>0:
+		var units := "%d bot%s" % [lost_bots,"" if lost_bots==1 else "s"]
+		stake = stake+" and "+units if lost_cash>0 else units
+	return {"cash":lost_cash,"bots":lost_bots,"stake":stake}
+
+
 func _bust() -> void:
+	var penalty := bust_cost()
 	_reset_trace()
-	cash = cash / 2
-	botnet_size = botnet_size / 2
+	cash -= int(penalty.cash)
+	botnet_size -= int(penalty.bots)
 	heat = 50
 	exploited.clear()
 	stats_changed.emit()
@@ -2258,6 +2559,19 @@ func _setup_input() -> void:
 	_add_key_action("move_up", [KEY_W, KEY_UP])
 	_add_key_action("move_down", [KEY_S, KEY_DOWN])
 	_add_key_action("interact", [KEY_E, KEY_SPACE])
+	for pair in [["move_left", JOY_AXIS_LEFT_X,-1.0], ["move_right", JOY_AXIS_LEFT_X,1.0],
+			["move_up", JOY_AXIS_LEFT_Y,-1.0], ["move_down", JOY_AXIS_LEFT_Y,1.0]]:
+		var stick := InputEventJoypadMotion.new()
+		stick.axis = pair[1]
+		stick.axis_value = pair[2]
+		InputMap.action_add_event(pair[0],stick)
+	# On macOS with no controller present at launch, the built-in actions
+	# can have only key bindings. Add the conventional bottom/right pair.
+	for pair in [["interact",JOY_BUTTON_A],["ui_accept",JOY_BUTTON_A],["ui_cancel",JOY_BUTTON_B]]:
+		var button := InputEventJoypadButton.new()
+		button.button_index = pair[1]
+		if not InputMap.action_has_event(pair[0],button):
+			InputMap.action_add_event(pair[0],button)
 
 
 func _add_key_action(action: String, keys: Array) -> void:

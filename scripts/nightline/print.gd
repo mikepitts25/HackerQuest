@@ -1,0 +1,204 @@
+extends RefCounted
+## Reusable typesetting and strictly bounded artwork from the two print sheets.
+const Art := preload("res://assets/nightline/cast.png")
+const Street := preload("res://assets/nightline/street.png")
+const Locals := preload("res://assets/nightline/locals.png")
+const LOCAL := {"glitch":0,"marlowe":1,"vex":2,"cipher":3,"sparks":4,"tess":5,"mara":6,"lio":7,"cat":8}
+const SIDE := {"script_kid":0,"street_hacker":1,"tracker_unit":2,"contract_sentry":3,"contract_ice":4,"contract_guardian":5,"oracle":6,"ozark":7,"fathom":8}
+const Keepsakes := preload("res://assets/nightline/keepsakes.png")
+const Trades := preload("res://assets/nightline/trades.png")
+const Places := preload("res://assets/nightline/stations.png")
+const FACES := {"pix": 0, "riot": 1, "r10t": 1, "r10t_final": 1, "trunk": 2,
+	"byte_bully": 3, "packet_jackal": 4, "tunnel_warden": 5, "ice_barron": 6,
+	"ghost_admin": 7, "deep_marrow": 8}
+
+static func face(id: String) -> AtlasTexture:
+	var who := Locals if LOCAL.has(id) else (Street if SIDE.has(id) else Art)
+	var i: int = LOCAL.get(id,SIDE.get(id, FACES.get(id,2)))
+	var w := who.get_width() / 3.0
+	return _region(who, Rect2(w * (i % 3), w * (i / 3), w, w).grow(-3))
+
+
+static func keepsake(i: int) -> AtlasTexture:
+	var w := Keepsakes.get_width()/3.0
+	return _region(Keepsakes,Rect2(w*(i%3),w*(i/3),w,w).grow(-3))
+
+
+static func scene(i: int, atlas: Texture2D = Places) -> AtlasTexture:
+	var w := atlas.get_width() / 2.0
+	var h := atlas.get_height() / 3.0
+	return _region(atlas, Rect2(w * (i % 2), h * (i / 2), w, h).grow(-3))
+
+
+static func _region(source: Texture2D, region: Rect2) -> AtlasTexture:
+	var piece := AtlasTexture.new()
+	piece.atlas = source
+	piece.region = region
+	piece.filter_clip = true
+	return piece
+
+
+static func image(parent: Node, tex: Texture2D, dim := Vector2.ZERO, mode := TextureRect.STRETCH_KEEP_ASPECT_COVERED) -> TextureRect:
+	var rect := TextureRect.new()
+	rect.texture = tex
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.custom_minimum_size = dim
+	rect.stretch_mode = mode
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(rect)
+	return rect
+
+
+static func picture(parent: Node, part: AtlasTexture, min_height: float) -> ColorRect:
+	var rect := ColorRect.new()
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.custom_minimum_size.y = min_height
+	rect.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://assets/nightline/picture.gdshader")
+	mat.set_shader_parameter("sheet",part.atlas)
+	mat.set_shader_parameter("edge",UITheme.INK)
+	var position := part.region.position/part.atlas.get_size()
+	var span := part.region.size/part.atlas.get_size()
+	mat.set_shader_parameter("tile",Vector4(position.x,position.y,span.x,span.y))
+	rect.material = mat
+	var ratio := part.region.size.aspect()
+	rect.resized.connect(func() -> void:
+		if rect.size.x>0.: mat.set_shader_parameter("height_ratio",rect.size.y*ratio/rect.size.x))
+	parent.add_child(rect)
+	return rect
+
+
+static func label(parent: Node, text: String, size: int, color := UITheme.TEXT, font: Font = UITheme.BODY, wrap := false) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	if wrap:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+
+static func row(parent: Node, gap := 10) -> HBoxContainer:
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", gap)
+	parent.add_child(bar)
+	return bar
+
+
+static func column(parent: Node, gap := 10) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", gap)
+	parent.add_child(col)
+	return col
+
+
+static func space(parent: Node, vertical := false) -> Control:
+	var s := Control.new()
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if vertical:
+		s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	else:
+		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(s)
+	return s
+
+
+static func box(parent: Node, color := UITheme.GLASS, pad := 14, accent := Color.TRANSPARENT) -> PanelContainer:
+	var p := PanelContainer.new()
+	var bg := UITheme.surface(8, color)
+	bg.set_content_margin_all(pad)
+	bg.shadow_size = 0
+	if accent.a > 0.0:
+		bg.set_border_width_all(0)
+		bg.border_width_left = 5
+		bg.border_color = accent
+	p.add_theme_stylebox_override("panel", bg)
+	parent.add_child(p)
+	return p
+
+
+static func button(parent: Node, title: String, handler: Callable, strong := false, height := 76) -> Button:
+	var btn := Button.new()
+	btn.text = title
+	btn.custom_minimum_size = Vector2(78,maxf(78.,height))
+	btn.focus_mode = Control.FOCUS_ALL
+	btn.add_theme_font_override("font", UITheme.STRONG)
+	btn.add_theme_font_size_override("font_size", 25 if strong else 22)
+	# Fire on activation, so dragging the list across a button stays silent.
+	btn.pressed.connect(_click)
+	btn.pressed.connect(handler)
+	if strong:
+		paint(btn, UITheme.GOLD)
+	parent.add_child(btn)
+	return btn
+
+
+static func _click() -> void:
+	# The print helpers also run in offline art and layout tools, where
+	# project autoloads may not exist when the script is compiled.
+	var tree := Engine.get_main_loop() as SceneTree
+	var mixer := tree.root.get_node_or_null("Audio") if tree else null
+	if mixer: mixer.sfx("click")
+
+
+static func paint(btn: Button, fill := UITheme.GOLD) -> void:
+	for key: String in ["normal", "hover", "pressed"]:
+		var s := UITheme.surface(8, fill.lightened(0.1) if key == "hover" else (fill.darkened(0.13) if key == "pressed" else fill))
+		s.shadow_size = 0
+		s.set_content_margin_all(10)
+		s.set_border_width_all(0)
+		btn.add_theme_stylebox_override(key, s)
+	for key: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+		btn.add_theme_color_override(key, UITheme.INK)
+
+
+static func background(parent: Control, color := UITheme.INK) -> ColorRect:
+	var plane := ColorRect.new()
+	plane.color = color
+	plane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(plane)
+	if color.a >= .95:
+		plane.add_to_group("full_page_background")
+	plane.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return plane
+
+
+static func safe_margins(view: Vector2) -> Vector2:
+	var m := Vector2(26, 26)
+	if OS.has_feature("ios") or OS.has_feature("android"):
+		var safe := DisplayServer.get_display_safe_area()
+		var screen := DisplayServer.screen_get_size()
+		if screen.y > 0 and safe.size.y > 0:
+			var ratio := view.y / screen.y
+			m.x = maxf(m.x, safe.position.y * ratio + 8.0)
+			m.y = maxf(m.y, (screen.y - safe.end.y) * ratio + 8.0)
+	return m
+
+
+static func frame(parent: Control, pad := 28, max_width := 768) -> MarginContainer:
+	var holder := MarginContainer.new()
+	parent.add_child(holder)
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var layout := func() -> void:
+		var cut := safe_margins(holder.size)
+		var inset := maxi(pad, int((holder.size.x - max_width) * 0.5))
+		holder.add_theme_constant_override("margin_left", inset)
+		holder.add_theme_constant_override("margin_right", inset)
+		holder.add_theme_constant_override("margin_top", ceili(cut.x))
+		holder.add_theme_constant_override("margin_bottom", ceili(cut.y))
+	holder.resized.connect(layout)
+	layout.call()
+	return holder
+
+
+static func clear(parent: Node) -> void:
+	for c: Node in parent.get_children():
+		parent.remove_child(c)
+		c.queue_free()

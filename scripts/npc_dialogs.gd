@@ -84,7 +84,7 @@ static func sparks_lines() -> Array:
 		]
 	return [
 		"Sparks: \"I can take the whole parts bag off you.\"",
-		"Sparks: \"%d part(s), $%d for the lot. Say yes and I move it now.\"" % [r.count, r.total],
+		"Sparks: $%d for %s. Say yes and I move it now." % [r.total, "one part" if r.count==1 else "all %d parts" % r.count],
 	]
 
 
@@ -94,7 +94,7 @@ static func sparks_confirm_lines() -> Array:
 		return sparks_lines()
 	return [
 		"Sparks: \"Now THAT's a haul.\"",
-		"Sparks: \"%d part(s), $%d. Pleasure doing business.\"" % [r.count, r.total],
+		"Sparks: $%d, as promised. Pleasure doing business." % r.total,
 	]
 
 
@@ -158,17 +158,21 @@ static func cipher_lines() -> Array:
 
 
 static func oracle_lines() -> Array:
-	return [
-		"Oracle: \"Few make it to the café. Fewer leave the same.\"",
-		"Oracle: \"You've got the whole grid in your pocket and you still want more. Good.\"",
-		"Oracle: \"The AI datacenter is awake. When you take it, the city will remember your name.\"",
-		"Oracle: \"R10T is not a rival. R10T is the Trunk's human form after a wetware implant learned to walk.\"",
-	]
+	if GameState.game_beaten:
+		return ["Oracle: A thousand screens, and the one thing everyone wants to see is the sky."]
+	if GameState.final_contract_complete():
+		return ["Oracle: The shelves are full of things from the train. Match the lost property at a café booth.",
+			"Oracle: The ghosts are powering his body. Keep eight echoes quiet and watch him get weaker."]
+	return ["Oracle: The city discarded the Trunk when it became sentient. Then an implant gave it a human form.",
+		"Oracle: You’ve met him. He calls himself R10T.",
+		"Oracle: Take my last contract and link the AI datacenter at home. You’ll need 80 REP and 16 CPU."]
 
 
 # Fathom — the drowned quarter's keeper. The last human voice before THE TRUNK;
 # her lines track the endgame so she reads as the guide to the final contract.
 static func fathom_lines() -> Array:
+	if GameState.game_beaten:
+		return ["Fathom: I went down this morning. It’s full of tiny jellyfish. Nothing else."]
 	if GameState.trunk_ready():
 		return [
 			"Fathom: \"You hear it too, don't you. The discarded Trunk has its strength back.\"",
@@ -200,23 +204,23 @@ static func riot_crew_lines(id: String) -> Array:
 
 
 static func pix_lines() -> Array:
+	if GameState.game_beaten:
+		if GameState.line_history.get("drowned_quarter","") == "V":
+			return ["Pix: Her last message says she got the window seat.","Pix: Lio hated the window. She used to give it to me."]
+		return ["Pix: Some days I still wait at the platform. Force of habit."]
+	if not GameState.line_history.has("plaza"):
+		return ["Pix: The bell by the red train is still ringing. Answer it with me?"]
 	if not GameState.has_computer:
-		return [
-			"Pix: \"New face. Listen — scrap first, odd jobs second, hardware third.\"",
-			"Pix: \"The pawn shop has a beat-up laptop for $100. Junk, but junk gets you in the game.\"",
-		]
-	elif GameState.botnet_size == 0:
-		return [
-			"Pix: \"Got a rig? Sit at your desk and run scan, inspect, then exploit.\"",
-			"Pix: \"After you pwn a box, install_bot on it. Bots pay you while you sleep.\"",
-			"Pix: \"Watch your HEAT. Hit 100 and you get traced. Sleeping cools you off.\"",
-			"Pix: \"If a street kid says R10T, ask whether they mean the hacker or the thing wearing him.\"",
-		]
-	return [
-		"Pix: \"REP builds your STATUS — and status opens doors.\"",
-		"Pix: \"You're a %s now. Bigger rigs crack bigger targets; talk to the others around here.\"" % GameState.status_title(),
-		"Pix: \"People say the Trunk was discarded because it became sentient. People say a lot. This one scares me.\"",
-	]
+		return ["Pix: The Patch counter will sell you a laptop for $100. They’ve got a signal job if you’re short.",
+			"Pix: You can find it by following the gold ticket at the top."]
+	if not GameState.crew_boss_defeated("byte_bully"):
+		return ["Pix: Take the Script Deck from Loadout. Get to 3 REP by drawing routes at your desk.",
+			"Pix: Byte hates it when you catch a flood. It gives you two charge. One good hit and you can Surge."]
+	if GameState.line_history.has("corp_row"):
+		return ["Pix: Mum still gets the bill for my sister every month. She won’t let me cancel it.",
+			"Pix: Whatever you hear down there, tell me the truth."]
+	return ["Pix: I remember the boat Lio made out of a timetable. Yellow paper. She folded a boat out of anything.",
+		"Pix: If you hear her, ask her what she did with the last one."]
 
 
 static func riot_lines() -> Array:
@@ -310,13 +314,12 @@ static func vex_lines() -> Array:
 	if result.count <= 0:
 		return [
 			"Vex: \"You bring me Stolen Data, I make it rain. Today? You got nothing.\"",
-			"Vex: \"Pwn a box, exfiltrate the goods, come back. I pay $%d a packet.\"" % GameState.FENCE_PRICE,
+			"Vex: A route at your desk can turn up a packet. Bring it here for a price.",
 			"Vex: \"I fenced implant schematics once. Buyer signed R10T. Delivery address was below sea level.\"",
 		]
 	return [
-		"Vex: \"Fresh records. I can move those.\"",
-		"Vex: \"%d packet(s) for $%d. Say yes and they're gone.\"" % [result.count, result.total],
-		"Vex: \"Careful with R10T files. Some of them breathe back.\"",
+		"Vex: I used to sell implant plans to a man with no address. Your files sound like him.",
+		"Vex: I’ll take %s for $%d. Deal?" % ["the packet" if result.count==1 else "all %d packets" % result.count,result.total],
 	]
 
 
@@ -326,7 +329,7 @@ static func vex_confirm_lines() -> Array:
 		return vex_lines()
 	return [
 		"Vex: \"Mmm. Fresh records. Always a pleasure.\"",
-		"Vex: \"%d packet(s) — that's $%d. Don't spend it all on hoodies.\"" % [result.count, result.total],
+		"Vex: That’s $%d. Don’t spend it all on hoodies." % result.total,
 	]
 
 
@@ -334,9 +337,8 @@ static func marlowe_lines() -> Array:
 	var result := GameState.bribe_fixer_quote()
 	if result.ok:
 		return [
-			"Marlowe: \"I can cross a name off a list.\"",
-			"Marlowe: \"Heat %d to %d for $%d. Say yes and we never spoke.\"" % [result.before, result.after, result.cost],
-			"Marlowe: \"R10T's records never stay crossed off. Like the grid keeps writing the body back in.\"",
+			"Marlowe: If only I could cross R10T off the list. Every night his name comes back.",
+			"Marlowe: I can bring your Heat down from %d to %d for $%d. Once today." % [result.before,result.after,result.cost],
 		]
 	match result.reason:
 		"trace":

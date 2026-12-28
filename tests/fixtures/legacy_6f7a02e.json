@@ -1,0 +1,166 @@
+{
+	"active_contract": "",
+	"active_jobs": [
+		{
+			"archetype": "recon",
+			"base_pay": 67,
+			"bonus": 7,
+			"cash": 74,
+			"cpu": 0,
+			"cpu_total": 0,
+			"district": "plaza",
+			"enemy": "",
+			"energy": 2,
+			"energy_total": 2,
+			"heat": 0,
+			"heat_saved": 0,
+			"kind": "signal",
+			"local_work": true,
+			"name": "Reconnect a neighbor's router",
+			"objective": "Reconnect the local relay",
+			"pos": [
+				48,
+				24
+			],
+			"prompt": "Start reconnect the local relay",
+			"puzzle": {},
+			"rep": 0,
+			"seed": 3953064022,
+			"source": "plaza_repair",
+			"stages": [
+				{
+					"cpu": 0,
+					"district": "plaza",
+					"energy": 2,
+					"kind": "signal",
+					"objective": "Reconnect the local relay",
+					"pos": [
+						48,
+						24
+					]
+				}
+			],
+			"started": false,
+			"step": 1,
+			"steps_total": 1,
+			"template": "plaza_repair_0",
+			"uid": "work:plaza_repair_0:1",
+			"xp": 8
+		}
+	],
+	"active_pet": "",
+	"ambient": [
+		{
+			"color": "8a93a6",
+			"district": "plaza",
+			"id": "w_dog",
+			"name": "Guy with Laptop"
+		},
+		{
+			"color": "d8a657",
+			"district": "plaza",
+			"id": "w_courier",
+			"name": "Courier"
+		},
+		{
+			"color": "89b4d6",
+			"district": "underpass",
+			"id": "w_busker",
+			"name": "Busker"
+		},
+		{
+			"color": "c98aa6",
+			"district": "market",
+			"id": "w_tourist",
+			"name": "Lost Tourist"
+		},
+		{
+			"color": "9ad08a",
+			"district": "home",
+			"id": "w_skater",
+			"name": "Skater Kid"
+		}
+	],
+	"apartment": "studio_loft",
+	"background": "none",
+	"botnet_size": 0,
+	"botted": {},
+	"cafe_hacked": {
+		"cafe_patron_0": true
+	},
+	"cafe_rig_rented": true,
+	"cafe_riot_beaten": false,
+	"cash": 5060,
+	"completed_contracts": [],
+	"cpu": 10,
+	"day": 1,
+	"defeated_crew_bosses": [],
+	"energy": 12,
+	"equipped": {
+		"hat": "hat_none",
+		"outfit": "hoodie_gray"
+	},
+	"exploited": {},
+	"favors_done": [],
+	"fixer_used": false,
+	"game_beaten": false,
+	"gear": {
+		"rig": "rig_script"
+	},
+	"goal_announced": false,
+	"goods": {},
+	"hacked_ever": {},
+	"handle": "Old Harbor",
+	"has_computer": true,
+	"heat": 0,
+	"inventory": {
+		"logic_bomb": 2,
+		"old_gpu": 5
+	},
+	"known_networks": [],
+	"level": 1,
+	"mastery": {},
+	"max_cpu": 10,
+	"max_energy": 12,
+	"music_vol": 0.36,
+	"owned_cosmetics": [
+		"hoodie_gray",
+		"hat_none"
+	],
+	"owned_furniture": [],
+	"owned_gear": [
+		"rig_script"
+	],
+	"owned_pets": [],
+	"purchase_goal": "",
+	"quest_index": 2,
+	"r10t_beaten": false,
+	"r10t_finale_won": false,
+	"reputation": 16,
+	"scrap_bounty_done": false,
+	"sfx_vol": 0.27,
+	"skill_points": 2,
+	"skills": {
+		"hardware": 0,
+		"hustle": 0,
+		"stealth": 0,
+		"wardriving": 0
+	},
+	"skin_tone": "e8b890",
+	"solved_cryptograms": [],
+	"status_seen": 3,
+	"total_hacks": 0,
+	"tracked_job": "work:plaza_repair_0:1",
+	"trash_searched": {},
+	"upgrades": [
+		"used_laptop",
+		"ram_upgrade"
+	],
+	"version": 1,
+	"wifi_backdoors": {},
+	"wired_cpu": 0,
+	"work_claims": {
+		"work:plaza_repair_0:1": true
+	},
+	"xp": 50
+}

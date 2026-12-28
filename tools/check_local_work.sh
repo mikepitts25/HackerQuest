@@ -4,7 +4,7 @@ project_root="$(cd "$(dirname "$0")/.." && pwd)"
 godot_bin="${GODOT_BIN:-/Applications/Godot_mono.app/Contents/MacOS/Godot}"
 qa_project="$(mktemp -d /tmp/hackerquest-work-qa.XXXXXX)"
 trap 'rm -rf "$qa_project"' EXIT
-rsync -a --exclude=.git --exclude=.godot --exclude=.claude --exclude=docs/qa "$project_root/" "$qa_project/"
+rsync -a --exclude=.git --exclude=.godot --exclude=.claude --exclude=docs --exclude=build --exclude=server "$project_root/" "$qa_project/"
 python3 - "$qa_project/project.godot" <<'PY'
 import pathlib, sys
 p = pathlib.Path(sys.argv[1])
