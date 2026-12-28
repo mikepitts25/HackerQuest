@@ -1,0 +1,374 @@
+{
+  "sourceRevision": "5aa3e0a75b7e01c28d10d2f6f4ec15d9c7c33867",
+  "engine": "4.7.2.stable.official.ed1daf0bf",
+  "legacyScripts": {
+    "fun_pass": [
+      "SMOKE TEST PASSED",
+      "STREET CACHE TEST PASSED",
+      "MODERN UI TEST PASSED",
+      "FUN PASS PREVIEW PASSED",
+      "MODERN UI PREVIEW PASSED"
+    ],
+    "local_work": [
+      "LOCAL WORK TEST PASSED",
+      "LOCAL WORK PREVIEW PASSED"
+    ]
+  },
+  "preview": {
+    "stageCount": 61,
+    "assertionCount": 41284,
+    "countedStages": 53,
+    "captureCount": 373,
+    "stages": {
+      "import": {
+        "passMarker": true
+      },
+      "smoke": {
+        "passMarker": true
+      },
+      "cache": {
+        "passMarker": true
+      },
+      "ui": {
+        "passMarker": true
+      },
+      "keyboard": {
+        "passMarker": true,
+        "checks": 93
+      },
+      "aspect": {
+        "passMarker": true,
+        "checks": 3117
+      },
+      "type": {
+        "passMarker": true,
+        "checks": 1465
+      },
+      "work": {
+        "passMarker": true
+      },
+      "bench": {
+        "passMarker": true,
+        "checks": 2555
+      },
+      "storefront": {
+        "passMarker": true,
+        "checks": 1582
+      },
+      "arcade": {
+        "passMarker": true,
+        "checks": 2621
+      },
+      "rewards": {
+        "passMarker": true,
+        "checks": 58
+      },
+      "rules": {
+        "passMarker": true,
+        "checks": 9302
+      },
+      "balance": {
+        "passMarker": true,
+        "checks": 482
+      },
+      "bay": {
+        "passMarker": true,
+        "checks": 14
+      },
+      "practice": {
+        "passMarker": true,
+        "checks": 73
+      },
+      "routes": {
+        "passMarker": true,
+        "checks": 180
+      },
+      "neighborhoods": {
+        "passMarker": true,
+        "checks": 767
+      },
+      "bells": {
+        "passMarker": true,
+        "checks": 156
+      },
+      "rest": {
+        "passMarker": true,
+        "checks": 77
+      },
+      "repairs": {
+        "passMarker": true,
+        "checks": 617
+      },
+      "risk": {
+        "passMarker": true,
+        "checks": 77
+      },
+      "atmosphere": {
+        "passMarker": true,
+        "checks": 7
+      },
+      "audio": {
+        "passMarker": true,
+        "checks": 278
+      },
+      "windowrules": {
+        "passMarker": true,
+        "checks": 207
+      },
+      "services": {
+        "passMarker": true,
+        "checks": 187
+      },
+      "saves": {
+        "passMarker": true,
+        "checks": 128
+      },
+      "operators": {
+        "passMarker": true,
+        "checks": 247
+      },
+      "style": {
+        "passMarker": true,
+        "checks": 255
+      },
+      "voices": {
+        "passMarker": true,
+        "checks": 523,
+        "route": "VVVVVV",
+        "background": "coder",
+        "day": 2,
+        "fights": 8,
+        "losses": 0
+      },
+      "fares": {
+        "passMarker": true,
+        "checks": 557,
+        "route": "$$$$$$",
+        "background": "coder",
+        "day": 2,
+        "fights": 9,
+        "losses": 1
+      },
+      "runner": {
+        "passMarker": true,
+        "checks": 554,
+        "route": "V$$V$V",
+        "background": "runner",
+        "day": 2,
+        "fights": 8,
+        "losses": 0
+      },
+      "face": {
+        "passMarker": true,
+        "checks": 551,
+        "route": "$VV$V$",
+        "background": "face",
+        "day": 1,
+        "fights": 10,
+        "losses": 2
+      },
+      "scrapper": {
+        "passMarker": true,
+        "checks": 543,
+        "route": "$$$$$$",
+        "background": "scrapper",
+        "day": 2,
+        "fights": 8,
+        "losses": 0
+      },
+      "screens": {
+        "passMarker": true,
+        "checks": 3195
+      },
+      "print": {
+        "passMarker": true,
+        "checks": 1487
+      },
+      "portraits": {
+        "passMarker": true,
+        "checks": 39
+      },
+      "walking": {
+        "passMarker": true,
+        "checks": 864
+      },
+      "scenes": {
+        "passMarker": true
+      },
+      "controls": {
+        "passMarker": true
+      },
+      "focus": {
+        "passMarker": true,
+        "checks": 99
+      },
+      "gigs": {
+        "passMarker": true
+      },
+      "instruments": {
+        "passMarker": true,
+        "checks": 2568
+      },
+      "merchandise": {
+        "passMarker": true,
+        "checks": 1597
+      },
+      "cabinet": {
+        "passMarker": true,
+        "checks": 1016
+      },
+      "encounters": {
+        "passMarker": true,
+        "checks": 193
+      },
+      "legacy": {
+        "passMarker": true,
+        "checks": 132
+      },
+      "profiles": {
+        "passMarker": true,
+        "checks": 251
+      },
+      "looks": {
+        "passMarker": true,
+        "checks": 78
+      },
+      "style_images": {
+        "passMarker": true,
+        "checks": 277
+      },
+      "letters": {
+        "passMarker": true,
+        "checks": 168
+      },
+      "overnight": {
+        "passMarker": true,
+        "checks": 78
+      },
+      "stations": {
+        "passMarker": true,
+        "checks": 642
+      },
+      "pursuit": {
+        "passMarker": true,
+        "checks": 84
+      },
+      "weather": {
+        "passMarker": true,
+        "checks": 10
+      },
+      "storage": {
+        "passMarker": true,
+        "checks": 59
+      },
+      "radio": {
+        "passMarker": true,
+        "checks": 285
+      },
+      "windows": {
+        "passMarker": true,
+        "checks": 219
+      },
+      "sightlines": {
+        "passMarker": true,
+        "checks": 17
+      },
+      "rematch": {
+        "passMarker": true,
+        "checks": 68
+      },
+      "campaign": {
+        "passMarker": true,
+        "checks": 585,
+        "route": "VVVVVV",
+        "background": "coder",
+        "day": 2,
+        "fights": 8,
+        "losses": 0
+      }
+    },
+    "execution": "Distinct passing stages across two sequential segments. Resumed the rendered checks at walking with native desktop input isolated. Original game code, test drivers and assertions. No failed attempt counted."
+  },
+  "productionPack": {
+    "sha256": "dcb92167fd0841f173498d0b095b965a81332c6a1b4e9dfc3ee7b9ceafa0e7e4",
+    "passed": true,
+    "checks": 3928,
+    "stages": {
+      "boot": {
+        "passMarker": true
+      },
+      "style": {
+        "passMarker": true,
+        "checks": 255
+      },
+      "voices": {
+        "passMarker": true,
+        "checks": 527,
+        "route": "VVVVVV",
+        "background": "coder",
+        "day": 2,
+        "fights": 8,
+        "losses": 0
+      },
+      "fares": {
+        "passMarker": true,
+        "checks": 525,
+        "route": "$$$$$$",
+        "background": "coder",
+        "day": 2,
+        "fights": 8,
+        "losses": 0
+      },
+      "arcade": {
+        "passMarker": true,
+        "checks": 2621
+      }
+    },
+    "renderedOperatorTest": {
+      "passMarker": true,
+      "checks": 277,
+      "captures": 22,
+      "referenceSize": "589x1280",
+      "creatorScreensMatchingSource": [
+        "phone_profile.png",
+        "phone_hair.png",
+        "phone_features.png",
+        "phone_makeup.png",
+        "phone_style.png"
+      ],
+      "screenDigests": {
+        "first_call.png": "16ff3e3d5c6c851b12da9008d0f6c1193f608c0f1330953a20d4645dfdf23e18",
+        "first_choice.png": "fa704dc66d0644978427044f2a2cf7cbce66cf22812ef2f1efbfd1345ed5eac6",
+        "first_connected.png": "f3f66c869996ade8d5fe334dd21e43b9c6b70cc4541270bb53df38109db713d5",
+        "first_relay.png": "f8b86e8f12826183daed4b878e393f4efe2db9a09c179e1318e852418bfd0fb8",
+        "first_reply.png": "e002322216a2d35280b418f1580299ee187de1dd9b0b6424debcacb421053c94",
+        "operator_edit.png": "5228ac5b6a3d129fd1b5962b0e098e293bcd0386747b78797a5df4cf4bcea8a4",
+        "operator_features.png": "6e33636a7b9ccc60035a57aa0ee7a2456a0a1c98cb6f59eefbc6051d48986a2c",
+        "operator_focus.png": "173598aab76f974dfe5f31e33c264d0e60b71a9d5e87dcc33a7986d6311d943f",
+        "operator_hair.png": "0602ebb20deb22306b43d68786562bd7013df6c195b4b46bb909462bc2da101a",
+        "operator_makeup.png": "d75381912093bf6bbec4eb6001ad7e8975e66ac185dd73cadbf1769e45f0a2a7",
+        "operator_more.png": "0c51329994c2566dc74f9d5bae549f197da4600ea30307a76f5432dc195907a2",
+        "operator_plaza.png": "caf7ae8d9d3a98522a1880936fe85b1c3f934673aee64b18347fa5c8b9c81e6e",
+        "operator_profile.png": "104c9d37d4484e0e741f4357b78410b782742608088afa7ff0d35e45ed6bdddb",
+        "operator_roster.png": "99e150910a75418400af664365b5406336ada756a9aeff9bb1af139fe5400163",
+        "operator_save_error.png": "f9ede951e1d124eb150d9433641857e37ca0d341b31a5d034f4db1a5e707ae53",
+        "operator_style.png": "3e55f868ab3d817b6fc7290128398c01447501d74d4821be6416bf44436ba0b1",
+        "operator_wide.png": "655eaee31d1a490203b97c0206f81c52259ca97044e29e426585e184f20ce9d3",
+        "phone_features.png": "58ec1f286e90840a18fd53d0e743007f552007b729ba5cfa5d5b77d63d54e04c",
+        "phone_hair.png": "0106565393c05f79f8b845d13ef35e14091164e6ad5c5f00aaf27e67dafd31b2",
+        "phone_makeup.png": "1ad5d20a8ef97c049eac6e9219dbc4958697105a8a5657a8c3113637cc73205a",
+        "phone_profile.png": "383d78778f98c8aac1df7f7f8b10313f8e99dc87a970cda4fce923d94f7b273b",
+        "phone_style.png": "05d6cca2b56699e3da2d742414e4d1e090c8e436cb96e74e7b0b77c276dd1696"
+      },
+      "matchingSourceCaptures": 22
+    }
+  },
+  "releaseHarness": {
+    "nativeInputIsolation": "Only in the disposable macOS preview project. Viewport-driven inputs stay active.",
+    "focusedRetest": [
+      "LOCAL WORK TEST PASSED",
+      "LOCAL WORK PREVIEW PASSED"
+    ],
+    "runtimeChanges": false
+  }
+}

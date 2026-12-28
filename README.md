@@ -8,7 +8,7 @@ A single-player, offline, portrait RPG in Godot. Trace signals, take jobs, read 
 
 ## Play
 
-* **TestFlight** — Apple processed [version 1.0.0 (2)](docs/qa/testflight-1.0.0-2/README.md) for the existing Internal iPhone Testing group.
+* **TestFlight** — [Version 1.0.0 (3)](docs/qa/testflight-1.0.0-3/README.md) is available to Internal iPhone Testing. Update in place to keep your saves.
 * **From source** — Open `project.godot` with Godot 4.7.2 and run the main scene. The project still declares 4.6 compatibility. The tested editor and export templates were 4.7.2. Running from the project uses the ordinary HackerQuest profile. Editor integration add-ons are excluded from the automated checks and Mac playtest.
 * **Keep an existing game** — Continue the last operator or choose **New game / Switch operator** and pick an empty slot. The original `user://save.json` is slot one. Slots two and three use `operator_2.json` and `operator_3.json`. Starting over in an occupied slot needs confirmation. Replacement happens on **Enter the Plaza** after a successful write.
 
@@ -46,6 +46,8 @@ Reopen the fifth station to unlock **One Credit**. Tap the cabinets or choose th
 
 ## Verify or build
 
+For an iPhone build, follow the [internal TestFlight procedure](docs/IOS_TESTFLIGHT.md). No Mac playtest app is required.
+
 Set `GODOT_BIN` to an executable, for example `/Applications/Godot.app/Contents/MacOS/Godot` on macOS. Run these commands from the repository root.
 
 ```sh
@@ -53,13 +55,12 @@ export GODOT_BIN="/path/to/godot"
 tools/check_night_line.sh
 tools/check_night_line.sh --preview
 tools/check_night_line.sh --profile
-tools/build_night_line_preview.sh
 ```
 
 * The default suite imports a temporary copy and uses a unique throwaway save directory. It drives five complete campaign paths and tests combat, route finding, economy, character saves, legacy data, failed writes and UI behavior.
 * `--preview` includes the default suite and opens rendered game windows on a graphical host. It checks layouts, input, in-game feedback, a full pointer-driven campaign and captures PNGs.
 * `--profile` is a separate seven-location run with actual frame intervals. Compare `streets.json` and the images on the same renderer. Missing GPU timings are recorded as null.
-* The Mac build script requires a matching Godot macOS export template. It exports the working tree into a new directory, includes the font license, checks the signature and both CPU architectures, launches the executable, runs both ending extremes against the exported pack and verifies the zip.
+* For an optional Mac playtest, `tools/build_night_line_preview.sh` requires a matching Godot macOS export template. It exports into a new directory, checks the signature and both CPU architectures, runs both endings against the exported pack and verifies the ZIP.
 
 Evidence stays in `build/night-line/`. Do not launch an individual save-writing test against a player profile. The release tooling is separate from preview builds.
 

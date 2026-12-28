@@ -60,7 +60,7 @@ fi
 echo "Engine $("$godot" --version)"
 rsync -a --exclude=.git --exclude=.godot --exclude=.claude --exclude=.agents --exclude=AGENTS.md --exclude=docs --exclude=build \
   --exclude=server --exclude=addons "$root/" "$scratch/"
-python3 - "$scratch/project.godot" "$profile" <<'PY'
+python3 - "$scratch/project.godot" "$profile" "${1:-}" <<'PY'
 from pathlib import Path
 import re,sys
 p=Path(sys.argv[1])
@@ -69,6 +69,18 @@ assert s.count('[application]') == 1 and 'config/custom_user_dir_name=' not in s
 s=s.replace('[application]', '[application]\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="'+sys.argv[2]+'"')
 s=re.sub(r'^MCP.*\n','',s,flags=re.M)
 s=re.sub(r'\[editor_plugins\][^\[]+','',s)
+if sys.argv[3]=='--preview' and sys.platform=='darwin':
+    # Even a hidden macOS window can receive mouse motion between the
+    # driver's press and release. Keep only the test's viewport events.
+    assert s.count('[autoload]') == 1
+    s=s.replace('[autoload]', '[autoload]\nQAHostIsolation="*res://qa_host.gd"')
+    p.with_name('qa_host.gd').write_text('''extends Node
+func _ready() -> void:
+    if DisplayServer.get_name() != "headless":
+        DisplayServer.window_set_input_event_callback(_ignore_host_input)
+func _ignore_host_input(_event: InputEvent) -> void:
+    pass
+''')
 s+='\n[editor]\nimport/use_multiple_threads=false\n'
 p.write_text(s)
 PY
