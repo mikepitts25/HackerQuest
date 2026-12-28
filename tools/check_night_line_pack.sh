@@ -51,8 +51,12 @@ PY
 replay() {
   local log="$out/pack-$1.log" code="$2" marker="$3" rc=0
   shift 3
+  # The shutdown test waits for the real audio mixer to release its buffers.
+  # Only accelerate drivers that explicitly drain the mixer before quitting.
+  local pace=(--fixed-fps 60 --quit-after 60000)
+  if [[ "$code" == verify_night_line_pack ]]; then pace=(--quit-after 600); fi
   HOME="$area" CFFIXED_USER_HOME="$area" "$godot" --headless --audio-driver Dummy \
-    --main-pack "$pack" --script "$area/$code.gd" --fixed-fps 60 --quit-after 60000 "$@" >"$log" 2>&1 || rc=$?
+    --main-pack "$pack" --script "$area/$code.gd" "${pace[@]}" "$@" >"$log" 2>&1 || rc=$?
   if [[ "$rc" -ne 0 ]] || grep -Eq 'ERROR:|WARNING:|FAIL:|ObjectDB instances leaked' "$log" ||
     ! grep -Fq "$marker" "$log" ||
     { [[ "$code" != verify_night_line_pack ]] && ! grep -Eq '^CHECKS [1-9][0-9]* FAILURES 0$' "$log"; }; then

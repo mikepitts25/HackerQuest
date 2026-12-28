@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "build": "2",
+  "ipaSHA256": "78092b74cfd59676b55ee06d9cb914f4be9abb5991fcfb473affa2850636b6ea",
+  "completed": "2026-12-28T07:35:04.680Z",
+  "operation": "upload",
+  "success": true,
+  "exitCode": 0,
+  "resumeFileWarning": true,
+  "deliveryId": "57fbacc1-350c-4f0c-919d-637572572f82",
+  "ipaBytes": 64420320,
+  "toolVersion": "27.30.2 (2.1)"
+}

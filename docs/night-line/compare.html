@@ -118,8 +118,11 @@ const scenes = [
 ["choice","Two outcomes","A voice or a fare.","These are two outcomes in Night Line. Save Mara and hear the conductor count heads. Take the money and there is a ticket on an empty seat. That seat stays empty on this operator’s run.","The extra fare pays for a laptop immediately. The voice gives permanent health. Both tickets have a use in the last duel."],
 ["map","Wayfinding","See the walk first.","District travel still exists. Within a district, you can now pick a person, shop or job on an overhead view and see the actual route before setting off.","The gold path uses street collisions. You can interrupt the walk, and arrival never agrees to a purchase for you."],
 ["job","Work","One shift to a laptop.","Saving Mara leaves $57. A nearby repair job can cover the gap to a $100 laptop. The offer spells out the stages, total effort and pay before you accept.","The images show two real job boards. Daily offers and current equipment differ between the runs."],
+["shift","First shift","A neighbor needs a line.","Read the customer’s note before spending energy. Follow the named endpoints to connect each cable to the next one. Your choices stay put when you leave.","Later calls ask you to balance a dial or restore a recording.","Job ticket","At the bench"],
+["fitting","Pawn shop","Try it on.","This firewall shows the difference it would make to your defense and Heat. In the fitting room you can spin your operator and see the coat you earn for reopening the line.","These two captures use a test operator with extra cash to inspect the whole catalog.","Inspect gear","Fitting room"],
 ["duel","Showdown","Read the next hit.","The old battle hid the next threat in a black log. Now you can see exactly what Byte Bully is about to do. Take a small hit, catch the flood, then spend your charge to interrupt.","The first moves teach timing. Later rivals can steal charge, heal, or fade when you repeat an attack."],
 ["retry","Failure","Give me a rematch.","A loss to the first boss now points out a turn where a different move could have saved you. Try again on the spot with your cash and data intact.","Spent supplies stay spent. Other bosses show the price of defeat before you agree to fight."],
+["arcade","One Credit","A game inside the game.","Reopen station five to challenge six rivals with a single health bar. More damage can shorten the next fight. A repair can save the whole run.","Beat all six for a Star Bomber, then race your personal best on the same deck.","Free play","After round one"],
 ["home","Home","Leave a light on.","Warm window light, a rug and the skyline turn the starter room into a place to return to. The bedside preview explains tomorrow’s resources before a night passes.","Recorded at the home spawn. The city clock advances when you sleep."],
 ["plaza","Plaza","Make the station visible.","A glowing train and reflected window lights turn the station into a landmark. The relay sits beside it, a few steps from the old street kiosk.","The player stands at the same point in both builds. A live crowd can move between shots."],
 ["market","Market","Give a shop a face.","The tree, service counter and lit pawn shop break up the old open square. A different roof and a readable sign separate shopping from picking up work.","Both images use the pawn shop approach. Pedestrians can still be selected while a shop is within reach."],
@@ -134,16 +137,16 @@ let current=0;
 scenes.forEach((s,i)=>by("scene").add(new Option(label(i+1)+"   /   "+s[1],String(i))));
 function choose(index){
  current=(index+scenes.length)%scenes.length;
- const [key,name,title,text,note]=scenes[current],choice=key==="choice";
+ const [key,name,title,text,note,left,right]=scenes[current],choice=key==="choice";
  by("scene").selectedIndex=current;
  by("counter").textContent="Scene "+label(current+1)+" of "+scenes.length;
- by("tag").textContent=(current<9?"Design":"Location")+"   /   "+name;
+ by("tag").textContent=(current<scenes.findIndex(s=>s[0]==="home")?"Design":"Location")+"   /   "+name;
  by("subject").textContent=title;
  by("detailText").textContent=text;
  by("detailNote").textContent=note;
- by("then").textContent=choice?"Fare taken":"Original · 6f7a02e";
- by("now").textContent=choice?"Voice saved":"Night Line";
- by("divide").setAttribute("aria-label",choice?"Reveal the fare outcome on the left":"Reveal original on left");
+ by("then").textContent=left||(choice?"Fare taken":"Original · 6f7a02e");
+ by("now").textContent=right||(choice?"Voice saved":"Night Line");
+ by("divide").setAttribute("aria-label","Reveal "+by("then").textContent+" on the left");
  for(const [id,suffix,heading] of [["old","-old","then"],["new","","now"]]){
   const img=by(id);
   img.alt=by(heading).textContent+" — "+name;

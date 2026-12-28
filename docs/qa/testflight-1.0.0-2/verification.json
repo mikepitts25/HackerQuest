@@ -1,0 +1,649 @@
+{
+  "sourceRevision": "6c7c9454ee53ddac639dfdc3f374430a63c0c6c4",
+  "engine": "4.7.2.stable.official.ed1daf0bf",
+  "legacyScripts": {
+    "fun_pass": [
+      "SMOKE TEST PASSED",
+      "STREET CACHE TEST PASSED",
+      "MODERN UI TEST PASSED",
+      "FUN PASS PREVIEW PASSED",
+      "MODERN UI PREVIEW PASSED"
+    ],
+    "local_work": [
+      "LOCAL WORK TEST PASSED",
+      "LOCAL WORK PREVIEW PASSED"
+    ]
+  },
+  "preview": {
+    "stageCount": 58,
+    "assertionCount": 37444,
+    "captureCount": 326,
+    "stages": {
+      "import": {
+        "passMarker": true
+      },
+      "smoke": {
+        "passMarker": true
+      },
+      "cache": {
+        "passMarker": true
+      },
+      "ui": {
+        "passMarker": true
+      },
+      "keyboard": {
+        "passMarker": true,
+        "checks": 93
+      },
+      "aspect": {
+        "passMarker": true,
+        "checks": 1875
+      },
+      "type": {
+        "passMarker": true,
+        "checks": 1187
+      },
+      "work": {
+        "passMarker": true
+      },
+      "bench": {
+        "passMarker": true,
+        "checks": 2555
+      },
+      "storefront": {
+        "passMarker": true,
+        "checks": 1574
+      },
+      "arcade": {
+        "passMarker": true,
+        "checks": 2621
+      },
+      "rewards": {
+        "passMarker": true,
+        "checks": 58
+      },
+      "rules": {
+        "passMarker": true,
+        "checks": 9302
+      },
+      "balance": {
+        "passMarker": true,
+        "checks": 482
+      },
+      "bay": {
+        "passMarker": true,
+        "checks": 14
+      },
+      "practice": {
+        "passMarker": true,
+        "checks": 71
+      },
+      "routes": {
+        "passMarker": true,
+        "checks": 180
+      },
+      "neighborhoods": {
+        "passMarker": true,
+        "checks": 767
+      },
+      "bells": {
+        "passMarker": true,
+        "checks": 156
+      },
+      "rest": {
+        "passMarker": true,
+        "checks": 77
+      },
+      "repairs": {
+        "passMarker": true,
+        "checks": 617
+      },
+      "risk": {
+        "passMarker": true,
+        "checks": 70
+      },
+      "atmosphere": {
+        "passMarker": true,
+        "checks": 7
+      },
+      "audio": {
+        "passMarker": true,
+        "checks": 278
+      },
+      "windowrules": {
+        "passMarker": true,
+        "checks": 207
+      },
+      "services": {
+        "passMarker": true,
+        "checks": 187
+      },
+      "saves": {
+        "passMarker": true,
+        "checks": 126
+      },
+      "operators": {
+        "passMarker": true,
+        "checks": 211
+      },
+      "voices": {
+        "passMarker": true,
+        "checks": 527,
+        "run": {
+          "tickets": "VVVVVV",
+          "operator": "coder",
+          "day": 2,
+          "encounters": 8,
+          "losses": 0,
+          "deskSites": 4,
+          "level": 9,
+          "credits": 25459
+        },
+        "duels": [
+          "DUEL byte_bully win 7 turns / 26 HP / 3 ATK / 0 DEF",
+          "DUEL packet_jackal win 7 turns / 30 HP / 6 ATK / 3 DEF",
+          "DUEL tunnel_warden win 7 turns / 32 HP / 9 ATK / 7 DEF",
+          "DUEL ice_barron win 8 turns / 36 HP / 12 ATK / 13 DEF",
+          "DUEL ghost_admin win 7 turns / 77 HP / 16 ATK / 13 DEF",
+          "DUEL riot win 6 turns / 81 HP / 19 ATK / 13 DEF",
+          "DUEL r10t_final win 13 turns / 83 HP / 19 ATK / 13 DEF",
+          "DUEL trunk win 10 turns / 85 HP / 21 ATK / 13 DEF"
+        ]
+      },
+      "fares": {
+        "passMarker": true,
+        "checks": 533,
+        "run": {
+          "tickets": "$$$$$$",
+          "operator": "coder",
+          "day": 2,
+          "encounters": 8,
+          "losses": 0,
+          "deskSites": 4,
+          "level": 9,
+          "credits": 32866
+        },
+        "duels": [
+          "DUEL byte_bully win 7 turns / 24 HP / 3 ATK / 0 DEF",
+          "DUEL packet_jackal win 6 turns / 26 HP / 6 ATK / 7 DEF",
+          "DUEL tunnel_warden win 7 turns / 46 HP / 9 ATK / 7 DEF",
+          "DUEL ice_barron win 7 turns / 48 HP / 12 ATK / 13 DEF",
+          "DUEL ghost_admin win 6 turns / 67 HP / 16 ATK / 13 DEF",
+          "DUEL riot win 7 turns / 71 HP / 19 ATK / 13 DEF",
+          "DUEL r10t_final win 14 turns / 71 HP / 19 ATK / 13 DEF",
+          "DUEL trunk win 10 turns / 73 HP / 21 ATK / 13 DEF"
+        ]
+      },
+      "runner": {
+        "passMarker": true,
+        "checks": 550,
+        "run": {
+          "tickets": "V$$V$V",
+          "operator": "runner",
+          "day": 2,
+          "encounters": 8,
+          "losses": 0,
+          "deskSites": 4,
+          "level": 9,
+          "credits": 28553
+        },
+        "duels": [
+          "DUEL byte_bully win 6 turns / 26 HP / 3 ATK / 0 DEF",
+          "DUEL packet_jackal win 7 turns / 28 HP / 6 ATK / 7 DEF",
+          "DUEL tunnel_warden win 6 turns / 48 HP / 9 ATK / 7 DEF",
+          "DUEL ice_barron win 8 turns / 52 HP / 12 ATK / 13 DEF",
+          "DUEL ghost_admin win 7 turns / 69 HP / 16 ATK / 13 DEF",
+          "DUEL riot win 8 turns / 75 HP / 19 ATK / 13 DEF",
+          "DUEL r10t_final win 13 turns / 77 HP / 19 ATK / 13 DEF",
+          "DUEL trunk win 8 turns / 79 HP / 21 ATK / 13 DEF"
+        ]
+      },
+      "face": {
+        "passMarker": true,
+        "checks": 503,
+        "run": {
+          "tickets": "$VV$V$",
+          "operator": "face",
+          "day": 1,
+          "encounters": 8,
+          "losses": 0,
+          "deskSites": 2,
+          "level": 9,
+          "credits": 28578
+        },
+        "duels": [
+          "DUEL byte_bully win 6 turns / 24 HP / 3 ATK / 3 DEF",
+          "DUEL packet_jackal win 7 turns / 38 HP / 6 ATK / 3 DEF",
+          "DUEL tunnel_warden win 6 turns / 42 HP / 9 ATK / 7 DEF",
+          "DUEL ice_barron win 7 turns / 42 HP / 12 ATK / 13 DEF",
+          "DUEL ghost_admin win 7 turns / 71 HP / 16 ATK / 13 DEF",
+          "DUEL riot win 7 turns / 77 HP / 19 ATK / 13 DEF",
+          "DUEL r10t_final win 14 turns / 77 HP / 19 ATK / 13 DEF",
+          "DUEL trunk win 11 turns / 77 HP / 21 ATK / 13 DEF"
+        ]
+      },
+      "scrapper": {
+        "passMarker": true,
+        "checks": 545,
+        "run": {
+          "tickets": "$$$$$$",
+          "operator": "scrapper",
+          "day": 2,
+          "encounters": 8,
+          "losses": 0,
+          "deskSites": 4,
+          "level": 9,
+          "credits": 32408
+        },
+        "duels": [
+          "DUEL byte_bully win 6 turns / 24 HP / 3 ATK / 0 DEF",
+          "DUEL packet_jackal win 7 turns / 26 HP / 6 ATK / 7 DEF",
+          "DUEL tunnel_warden win 6 turns / 46 HP / 9 ATK / 7 DEF",
+          "DUEL ice_barron win 7 turns / 48 HP / 12 ATK / 13 DEF",
+          "DUEL ghost_admin win 6 turns / 65 HP / 16 ATK / 13 DEF",
+          "DUEL riot win 8 turns / 71 HP / 19 ATK / 13 DEF",
+          "DUEL r10t_final win 13 turns / 71 HP / 19 ATK / 13 DEF",
+          "DUEL trunk win 10 turns / 73 HP / 21 ATK / 13 DEF"
+        ]
+      },
+      "screens": {
+        "passMarker": true,
+        "checks": 1938
+      },
+      "print": {
+        "passMarker": true,
+        "checks": 1205
+      },
+      "portraits": {
+        "passMarker": true,
+        "checks": 39
+      },
+      "walking": {
+        "passMarker": true,
+        "checks": 864
+      },
+      "scenes": {
+        "passMarker": true
+      },
+      "controls": {
+        "passMarker": true
+      },
+      "focus": {
+        "passMarker": true,
+        "checks": 99
+      },
+      "gigs": {
+        "passMarker": true
+      },
+      "instruments": {
+        "passMarker": true,
+        "checks": 2568
+      },
+      "merchandise": {
+        "passMarker": true,
+        "checks": 1589
+      },
+      "cabinet": {
+        "passMarker": true,
+        "checks": 1016
+      },
+      "encounters": {
+        "passMarker": true,
+        "checks": 193
+      },
+      "legacy": {
+        "passMarker": true,
+        "checks": 130
+      },
+      "profiles": {
+        "passMarker": true,
+        "checks": 215
+      },
+      "letters": {
+        "passMarker": true,
+        "checks": 168
+      },
+      "overnight": {
+        "passMarker": true,
+        "checks": 78
+      },
+      "stations": {
+        "passMarker": true,
+        "checks": 642
+      },
+      "pursuit": {
+        "passMarker": true,
+        "checks": 74
+      },
+      "weather": {
+        "passMarker": true,
+        "checks": 10
+      },
+      "storage": {
+        "passMarker": true,
+        "checks": 59
+      },
+      "radio": {
+        "passMarker": true,
+        "checks": 285
+      },
+      "windows": {
+        "passMarker": true,
+        "checks": 219
+      },
+      "sightlines": {
+        "passMarker": true,
+        "checks": 17
+      },
+      "rematch": {
+        "passMarker": true,
+        "checks": 70
+      },
+      "campaign": {
+        "passMarker": true,
+        "checks": 593,
+        "run": {
+          "tickets": "VVVVVV",
+          "operator": "coder",
+          "day": 2,
+          "encounters": 8,
+          "losses": 0,
+          "deskSites": 4,
+          "level": 9,
+          "credits": 26177
+        },
+        "duels": [
+          "DUEL byte_bully win 7 turns / 26 HP / 3 ATK / 0 DEF",
+          "DUEL packet_jackal win 7 turns / 30 HP / 6 ATK / 3 DEF",
+          "DUEL tunnel_warden win 6 turns / 32 HP / 9 ATK / 7 DEF",
+          "DUEL ice_barron win 7 turns / 36 HP / 12 ATK / 13 DEF",
+          "DUEL ghost_admin win 7 turns / 77 HP / 16 ATK / 13 DEF",
+          "DUEL riot win 7 turns / 81 HP / 19 ATK / 13 DEF",
+          "DUEL r10t_final win 14 turns / 83 HP / 19 ATK / 13 DEF",
+          "DUEL trunk win 10 turns / 85 HP / 21 ATK / 13 DEF"
+        ]
+      }
+    }
+  },
+  "exported": {
+    "iOS": {
+      "boot": {
+        "passMarker": true
+      },
+      "voices": {
+        "passMarker": true,
+        "checks": 531,
+        "run": {
+          "tickets": "VVVVVV",
+          "operator": "coder",
+          "day": 2,
+          "encounters": 8,
+          "losses": 0,
+          "deskSites": 4,
+          "level": 9,
+          "credits": 26077
+        },
+        "duels": [
+          "DUEL byte_bully win 7 turns / 26 HP / 3 ATK / 0 DEF",
+          "DUEL packet_jackal win 7 turns / 30 HP / 6 ATK / 3 DEF",
+          "DUEL tunnel_warden win 6 turns / 32 HP / 9 ATK / 7 DEF",
+          "DUEL ice_barron win 8 turns / 36 HP / 12 ATK / 13 DEF",
+          "DUEL ghost_admin win 7 turns / 77 HP / 16 ATK / 13 DEF",
+          "DUEL riot win 8 turns / 81 HP / 19 ATK / 13 DEF",
+          "DUEL r10t_final win 15 turns / 83 HP / 19 ATK / 13 DEF",
+          "DUEL trunk win 9 turns / 85 HP / 21 ATK / 13 DEF"
+        ]
+      },
+      "fares": {
+        "passMarker": true,
+        "checks": 559,
+        "run": {
+          "tickets": "$$$$$$",
+          "operator": "coder",
+          "day": 2,
+          "encounters": 9,
+          "losses": 1,
+          "deskSites": 4,
+          "level": 9,
+          "credits": 32515
+        },
+        "duels": [
+          "DUEL byte_bully win 6 turns / 24 HP / 3 ATK / 0 DEF",
+          "DUEL packet_jackal win 6 turns / 26 HP / 6 ATK / 7 DEF",
+          "DUEL tunnel_warden win 6 turns / 46 HP / 9 ATK / 7 DEF",
+          "DUEL ice_barron win 8 turns / 48 HP / 12 ATK / 13 DEF",
+          "DUEL ghost_admin win 7 turns / 67 HP / 16 ATK / 13 DEF",
+          "DUEL riot win 8 turns / 71 HP / 19 ATK / 13 DEF",
+          "DUEL r10t_final win 14 turns / 71 HP / 19 ATK / 13 DEF",
+          "DUEL trunk lose 9 turns / 73 HP / 21 ATK / 13 DEF",
+          "DUEL trunk win 10 turns / 73 HP / 21 ATK / 13 DEF"
+        ]
+      },
+      "arcade": {
+        "passMarker": true,
+        "checks": 2621
+      }
+    },
+    "Mac": {
+      "boot": {
+        "passMarker": true
+      },
+      "voices": {
+        "passMarker": true,
+        "checks": 529,
+        "run": {
+          "tickets": "VVVVVV",
+          "operator": "coder",
+          "day": 2,
+          "encounters": 8,
+          "losses": 0,
+          "deskSites": 4,
+          "level": 9,
+          "credits": 26201
+        },
+        "duels": [
+          "DUEL byte_bully win 6 turns / 26 HP / 3 ATK / 0 DEF",
+          "DUEL packet_jackal win 6 turns / 30 HP / 6 ATK / 3 DEF",
+          "DUEL tunnel_warden win 7 turns / 32 HP / 9 ATK / 7 DEF",
+          "DUEL ice_barron win 8 turns / 36 HP / 12 ATK / 13 DEF",
+          "DUEL ghost_admin win 7 turns / 77 HP / 16 ATK / 13 DEF",
+          "DUEL riot win 8 turns / 81 HP / 19 ATK / 13 DEF",
+          "DUEL r10t_final win 14 turns / 83 HP / 19 ATK / 13 DEF",
+          "DUEL trunk win 10 turns / 85 HP / 21 ATK / 13 DEF"
+        ]
+      },
+      "fares": {
+        "passMarker": true,
+        "checks": 529,
+        "run": {
+          "tickets": "$$$$$$",
+          "operator": "coder",
+          "day": 2,
+          "encounters": 8,
+          "losses": 0,
+          "deskSites": 4,
+          "level": 9,
+          "credits": 32280
+        },
+        "duels": [
+          "DUEL byte_bully win 6 turns / 24 HP / 3 ATK / 0 DEF",
+          "DUEL packet_jackal win 6 turns / 26 HP / 6 ATK / 7 DEF",
+          "DUEL tunnel_warden win 5 turns / 46 HP / 9 ATK / 7 DEF",
+          "DUEL ice_barron win 7 turns / 48 HP / 12 ATK / 13 DEF",
+          "DUEL ghost_admin win 7 turns / 67 HP / 16 ATK / 13 DEF",
+          "DUEL riot win 6 turns / 71 HP / 19 ATK / 13 DEF",
+          "DUEL r10t_final win 15 turns / 71 HP / 19 ATK / 13 DEF",
+          "DUEL trunk win 10 turns / 73 HP / 21 ATK / 13 DEF"
+        ]
+      },
+      "arcade": {
+        "passMarker": true,
+        "checks": 2621
+      }
+    }
+  },
+  "macPackSHA256": "33f6a605161b9d02359941d8605244eafc1486605d5b3a8894a087597937c03f",
+  "comparisonPage": {
+    "checks": 304,
+    "count": 19,
+    "captures": [
+      320,
+      393,
+      852,
+      1366
+    ],
+    "issues": 0,
+    "first": []
+  },
+  "simulator": {
+    "device": "iPhone 13 mini",
+    "runtime": "iOS 18.4",
+    "screenPixels": [
+      1080,
+      2340
+    ],
+    "simulatorArchitecture": "x86_64",
+    "deviceArchitecture": "arm64",
+    "simulatorExecutableSHA256": "fda72acd7ef03e03f7151f57d9cdb4b5e391b1dccb544542ae85dec222acdcf5",
+    "installedGamePackSHA256": "0d53ea9bba26bd0245a60b2d0f2f294097d5406dd523ee406606b1e2ceba8e6d",
+    "matchedArchiveAndIPA": true,
+    "initialCalls": [
+      "Title",
+      "Answer the call",
+      "5 links",
+      "Return signal",
+      "Coder",
+      "Plaza"
+    ],
+    "capture": "first-fare.jpg",
+    "captureSHA256": "5de68da857bf980f29f4e442b96b1ae171a48fd7efa7e4a569aa581aa59c85c3",
+    "actions": [
+      "Connect the Plaza fare",
+      "Review the permanent consequence",
+      "Send",
+      "Check the empty seat",
+      "Walk to Patch",
+      "Restart the simulator",
+      "Verify Day 1, one stop and zero voices",
+      "Continue",
+      "Follow the laptop objective to Patch",
+      "Open the kiosk",
+      "Buy the used laptop for $100",
+      "Open Loadout from the new objective",
+      "Equip the Script Deck",
+      "Check 3 attack and +10% technical pay",
+      "Close and relaunch the simulator app",
+      "Confirm the level 2 operator and saved equipment"
+    ],
+    "saveCheckpoints": {
+      "beforeSend": {
+        "revision": 2,
+        "cash": 15,
+        "background": "coder",
+        "day": 1,
+        "line_history": {},
+        "last_district": "plaza",
+        "gear": {},
+        "energy": 10,
+        "heat": 0,
+        "line_started": true,
+        "inventory": {},
+        "owned_gear": []
+      },
+      "afterSend": {
+        "revision": 3,
+        "cash": 122,
+        "background": "coder",
+        "day": 1,
+        "line_history": {
+          "plaza": "$"
+        },
+        "last_district": "plaza",
+        "gear": {},
+        "energy": 10,
+        "heat": 15,
+        "line_started": true,
+        "inventory": {},
+        "owned_gear": [
+          "rig_script"
+        ]
+      },
+      "beforePurchase": {
+        "revision": 3,
+        "cash": 122,
+        "background": "coder",
+        "day": 1,
+        "line_history": {
+          "plaza": "$"
+        },
+        "last_district": "plaza",
+        "gear": {},
+        "energy": 10,
+        "heat": 15,
+        "line_started": true,
+        "inventory": {},
+        "owned_gear": [
+          "rig_script"
+        ],
+        "has_computer": false,
+        "upgrades": [],
+        "cpu": 2,
+        "max_cpu": 2,
+        "reputation": 1,
+        "xp": 45,
+        "level": 1
+      },
+      "continued": {
+        "afterSimulatorRestartMatchesPurchasePreview": true,
+        "revision": 4,
+        "otherCheckedFieldsUnchanged": true
+      },
+      "laptopPurchase": {
+        "revision": 5,
+        "cash": 22,
+        "background": "coder",
+        "day": 1,
+        "line_history": {
+          "plaza": "$"
+        },
+        "last_district": "plaza",
+        "gear": {},
+        "energy": 10,
+        "heat": 15,
+        "line_started": true,
+        "inventory": {},
+        "owned_gear": [
+          "rig_script"
+        ],
+        "has_computer": true,
+        "upgrades": [
+          "used_laptop"
+        ],
+        "cpu": 8,
+        "max_cpu": 8,
+        "reputation": 1,
+        "xp": 15,
+        "level": 2
+      },
+      "equipped": {
+        "revision": 6,
+        "gear": {
+          "rig": "rig_script"
+        },
+        "otherCheckedFieldsUnchanged": true
+      },
+      "relaunch": {
+        "allInspectedFieldsMatchEquipped": true,
+        "revision": 6
+      }
+    },
+    "limits": "Separate simulator executable. Multiple test-driver sessions were needed after Xcode timed out. The slow first street used software rendering under heavy host load. This run cannot predict frame rate, latency or thermal behavior on a phone.",
+    "finalXCUITest": {
+      "result": "passed",
+      "tests": 1,
+      "failures": 0,
+      "observations": 10,
+      "scope": "Continue the same operator after the simulator restart, follow the route, buy the laptop and equip the deck. Visually inspected screenshots and separately checked the saved gameplay values."
+    }
+  }
+}

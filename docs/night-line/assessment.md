@@ -4,7 +4,7 @@
 
 The decisive question for this redesign was whether the player would still care about a choice seven fights later. My test case was the conductor. In the Plaza I can hear Mara’s last announcement or sell her recording to afford a laptop. When I finally step inside the train I can point to the seat that decision changed.
 
-[Compare 16 scenes](compare.html) · [Read the original design brief](design.md) · [Inspect the measurements](measurements.json) · [See the artwork and voice sources](art.md)
+[Compare 19 scenes](compare.html) · [Read the original design brief](design.md) · [Inspect the measurements](measurements.json) · [See the artwork and voice sources](art.md)
 
 <table>
 <tr><th>At the original home spawn</th><th>The same place in Night Line</th><th>First playable call</th></tr>
@@ -93,12 +93,12 @@ In [250 seeded decks per policy](../../tests/arcade_test.gd), Strike alone and S
 
 | Check | Observation | Boundary |
 | --- | --- | --- |
-| Campaign | Pointer input from the title through creation, six decisions, progression, the café, ten duels on the full voice route, the last carriage and a save reload. Coder took both extremes. Runner and Face took opposite mixed routes. Scrapper collected fares. | Automated play uses informed routing, gear and tactics. These runs don’t predict time to finish, human win rate or enjoyment. |
+| Campaign | Pointer input from the title through creation, six decisions, progression, the café, eight duels on the final voice run, the last carriage and a save reload. Coder took both extremes. Runner and Face took opposite mixed routes. Scrapper collected fares. | Automated play uses informed routing, gear and tactics. These runs don’t predict time to finish, human win rate or enjoyment. |
 | Puzzle coverage | One introduction, six story stations and 12 desk boards in eight orientations give 103 tested layouts. Both choices on all applicable layouts give 205 playable routes. Eight desk jobs have a cooler detour with extra links. | Rotations are variations of a job. They are not 96 independent puzzle designs. |
 | Movement | 54 public interaction targets and 57 job stages were approached using the real movement system. A separate walking-map pass checked previews and actual arrival in all seven areas. A passing worker was forced to overlap the counter. | Crowds and pathfinding can interact in other configurations. |
 | Jobs and shop | 2,304 seeded instrument puzzles, six blocked writes, item comparisons against a staged profile and wardrobe previews. The arcade test used the receipt, Quests and the physical cabinet. It interrupted one win at the prize counter, retried once and checked the next loss after reload. | Seed coverage establishes legal solutions. It cannot say which instructions a first-time player understands. |
 | Interface | Compact, tall and tablet portrait windows, long names, expanded sample copy, keyboard and synthetic gamepad navigation, nested modal focus, pressed and disabled states, hints, error feedback, muted audio and reduced motion. | The supported game orientation is portrait. Landscape testing concerns the offline comparison page. No full translation, hardware gamepad or certified screen-reader audit. |
-| Consequences | Twelve separate passenger or ticket shots, mixed and empty final cars, original voice playback, alternate sign-offs, bells, station payments, rested benefits and a chase won, lost or left. | A short recording and screenshots show presentation. They cannot establish personal impact or fatigue over a whole play session. |
+| Consequences | Twelve separate passenger or ticket shots, mixed and empty final cars, original voice playback, alternate sign-offs, bells, station payments, rested benefits and a chase won, lost or left. | The captured scenes show presentation. They cannot establish personal impact or fatigue over a whole play session. |
 | Persistence | An original save fixture, a partially complete paid job, three distinct slots, changed files, bad data, stale confirmations, repeated rewards and forced save failures. Reward staging was checked before and after retry. | Only covered paths have those guarantees. Avoid claiming total protection against hardware failure, OS eviction or arbitrary corruption. |
 
 ### Rendering cost

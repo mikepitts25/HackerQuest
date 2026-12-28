@@ -79,7 +79,12 @@ check_task() {
 app="$dest/HackerQuest Night Line.app"
 pack="$app/Contents/Resources/HackerQuest Night Line.pck"
 zip="$dest/HackerQuest-Night-Line-macOS.zip"
+# Godot 4.7.2 can crash in the concurrent font and texture import pass.
+# Serialize this import in the disposable project and leave the export clean.
+cp "$src/project.godot" "$dest/preview-project.tmp"
+printf '\n[editor]\nimport/use_multiple_threads=false\n' >> "$src/project.godot"
 check_task import --path "$src" --import
+mv "$dest/preview-project.tmp" "$src/project.godot"
 check_task export --path "$src" --export-release "Night Line macOS" "$app"
 codesign --verify --deep --strict --verbose=2 "$app" >"$dest/signature.log" 2>&1
 executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"

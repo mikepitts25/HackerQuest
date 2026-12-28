@@ -2,8 +2,15 @@
 # Godot 4.7 / Bash 3+. Every write, including the legacy-save test, lives in a
 # disposable profile. Run --preview on a graphical host for real GPU captures.
 set -euo pipefail
+# Earlier regression entry points share this isolation and error handling.
+scope=all
 case "${1:-}" in
-  ""|--preview|--profile) ;;
+  --fun-pass) scope=fun; shift ;;
+  --local-work) scope=work; shift ;;
+esac
+case "${1:-}" in
+  ""|--preview) ;;
+  --profile) [[ "$scope" == all ]] || exit 2 ;;
   *) echo "Usage: GODOT_BIN=/path/to/godot $0 [--preview|--profile]" >&2; exit 2 ;;
 esac
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -36,11 +43,20 @@ cleanup_qa_project() {
   fi
 }
 trap cleanup_qa_project EXIT
-mkdir -p "$root/build/night-line"
-touch "$root/build/.gdignore"
-logs="$(mktemp -d "$root/build/night-line/qa.XXXXXXXX")"
-export HACKERQUEST_QA_OUTPUT="$logs"
-echo "Logs and captures in $logs"
+if [[ "$scope" == all ]]; then
+  mkdir -p "$root/build/night-line"
+  touch "$root/build/.gdignore"
+  logs="$(mktemp -d "$root/build/night-line/qa.XXXXXXXX")"
+  export HACKERQUEST_QA_OUTPUT="$logs"
+  echo "Logs and captures in $logs"
+else
+  logs="$scratch/.logs"
+  mkdir -p "$logs"
+  # Preserve the older scripts' /tmp output convention for requested images
+  # and the economy report. The temporary project and its logs are disposable.
+  export HACKERQUEST_QA_OUTPUT="${HACKERQUEST_QA_OUTPUT:-/tmp}"
+  mkdir -p "$HACKERQUEST_QA_OUTPUT"
+fi
 echo "Engine $("$godot" --version)"
 rsync -a --exclude=.git --exclude=.godot --exclude=.claude --exclude=.agents --exclude=AGENTS.md --exclude=docs --exclude=build \
   --exclude=server --exclude=addons "$root/" "$scratch/"
@@ -53,6 +69,7 @@ assert s.count('[application]') == 1 and 'config/custom_user_dir_name=' not in s
 s=s.replace('[application]', '[application]\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="'+sys.argv[2]+'"')
 s=re.sub(r'^MCP.*\n','',s,flags=re.M)
 s=re.sub(r'\[editor_plugins\][^\[]+','',s)
+s+='\n[editor]\nimport/use_multiple_threads=false\n'
 p.write_text(s)
 PY
 check_stage() {
@@ -67,6 +84,7 @@ check_stage() {
     return 1
   fi
   echo "PASS $name"
+  if [[ "$scope" != all && -n "$marker" ]]; then grep -F "$marker" "$log"; fi
   grep -E '^(CHECKS |CITY ROUTES PASSED|NIGHT LINE PASSED|DUELS PASSED|RUN )' "$log" || true
 }
 check_script() {
@@ -82,13 +100,31 @@ if [[ "${1:-}" == "--profile" ]]; then
   exit 0
 fi
 mode=(--headless)
-check_stage smoke "SMOKE TEST PASSED" --headless --fixed-fps 60 --quit-after 5000 res://tests/smoke_test.tscn
-check_script cache "STREET CACHE TEST PASSED" street_cache_test
-check_script ui "MODERN UI TEST PASSED" modern_ui_test
-check_script keyboard "NAVIGATION PASSED" navigation_test
-check_script aspect "PORTRAIT LAYOUTS PASSED" portrait_test
-check_script type "READABILITY PASSED" readability_test
-check_script work "LOCAL WORK TEST PASSED" local_work_test
+if [[ "$scope" != work ]]; then
+  check_stage smoke "SMOKE TEST PASSED" --headless --fixed-fps 60 --quit-after 5000 res://tests/smoke_test.tscn
+  check_script cache "STREET CACHE TEST PASSED" street_cache_test
+  check_script ui "MODERN UI TEST PASSED" modern_ui_test
+fi
+if [[ "$scope" == all ]]; then
+  check_script keyboard "NAVIGATION PASSED" navigation_test
+  check_script aspect "PORTRAIT LAYOUTS PASSED" portrait_test
+  check_script type "READABILITY PASSED" readability_test
+fi
+if [[ "$scope" != fun ]]; then
+  check_script work "LOCAL WORK TEST PASSED" local_work_test
+fi
+if [[ "$scope" != all ]]; then
+  if [[ "${1:-}" == "--preview" ]]; then
+    mode=(--audio-driver Dummy --rendering-method mobile)
+    if [[ "$scope" == fun ]]; then
+      check_script scenes "FUN PASS PREVIEW PASSED" fun_pass_preview
+      check_script controls "MODERN UI PREVIEW PASSED" modern_ui_preview
+    else
+      check_script gigs "LOCAL WORK PREVIEW PASSED" local_work_preview
+    fi
+  fi
+  exit 0
+fi
 check_script bench "WORKBENCH PASSED" workbench_test
 check_script storefront "MARKET PASSED" market_test
 check_script arcade "ARCADE PASSED" arcade_test

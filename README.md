@@ -8,8 +8,8 @@ A single-player, offline, portrait RPG in Godot. Trace signals, take jobs, read 
 
 ## Play
 
-* **TestFlight** — Version 1.0.0 (2) is the Night Line candidate for the existing Internal iPhone Testing group. The [delivery procedure](docs/IOS_TESTFLIGHT.md) explains how to verify its status.
-* **Mac playtest** — Open the newest `HackerQuest Night Line.app` in the local `build/night-line/mac.*` output. This ad hoc signed build uses its own profile in `~/Library/Application Support/HackerQuest-Night-Line-Preview`. Preview builds share that folder. There is no App Store or TestFlight install step.
+* **TestFlight** — Apple processed [version 1.0.0 (2)](docs/qa/testflight-1.0.0-2/README.md) for the existing Internal iPhone Testing group.
+* **Mac playtest** — Open the retained `build/night-line/HackerQuest Night Line.app`. A fresh build writes a new copy under `build/night-line/mac.*`. This ad hoc signed build uses its own profile in `~/Library/Application Support/HackerQuest-Night-Line-Preview`. Preview builds share that folder. There is no App Store or TestFlight install step.
 * **From source** — Open `project.godot` with Godot 4.7.2 and run the main scene. The project still declares 4.6 compatibility. The tested editor and export templates were 4.7.2. Running from the project uses the ordinary HackerQuest profile. Editor integration add-ons are excluded from the automated checks and Mac playtest.
 * **Keep an existing game** — Continue the last operator or choose **New game / Switch operator** and pick an empty slot. The original `user://save.json` is slot one. Slots two and three use `operator_2.json` and `operator_3.json`. Starting over in an occupied slot needs confirmation. Replacement happens on **Enter the Plaza** after a successful write.
 

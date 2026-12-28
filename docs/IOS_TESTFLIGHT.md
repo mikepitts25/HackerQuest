@@ -6,7 +6,8 @@ Apple team: Colibri Code LLC (`33YM89B48D`)
 Distribution profile: `HackerQuest App Store Colibri`
 Internal audience: `Internal iPhone Testing` (the two established internal accounts)
 
-The Night Line candidate is **1.0.0, build 2**. The first delivery’s receipts
+[Night Line 1.0.0, build 2](qa/testflight-1.0.0-2/README.md) reached internal
+TestFlight. The first delivery’s receipts
 remain in [build 1](qa/testflight-1.0.0-1/README.md). Local release files live
 under the ignored `build/ios/` directory. Keep the latest signed archive and
 IPA, with compressed symbols for earlier releases.

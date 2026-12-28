@@ -1,0 +1,36 @@
+{
+  "recordedAt": "2026-12-28T07:37:31.393Z",
+  "appId": "6830754925",
+  "bundleId": "com.colibricodellc.hackerquest",
+  "version": "1.0.0",
+  "build": "2",
+  "buildId": "57fbacc1-350c-4f0c-919d-637572572f82",
+  "deliveryId": "57fbacc1-350c-4f0c-919d-637572572f82",
+  "uploadedDate": "2026-12-27T23:35:47-08:00",
+  "expirationDate": "2027-03-28T00:35:47-07:00",
+  "processingState": "VALID",
+  "expired": false,
+  "buildAudienceType": "INTERNAL_ONLY",
+  "usesNonExemptEncryption": false,
+  "testerNotesVerified": true,
+  "testerNotesSha256": "932f109c99c8e315fb2739d3157dfbe1cac2fc58071ae249290d61af0c450932",
+  "internalGroup": {
+    "id": "69c08bb1-f1ae-405c-afee-9cfc646a1bde",
+    "name": "Internal iPhone Testing",
+    "publicLinkEnabled": null,
+    "hasAccessToAllBuilds": true,
+    "isInternalGroup": true,
+    "testerCount": 2,
+    "buildAssigned": true
+  },
+  "beta": {
+    "autoNotifyEnabled": true,
+    "internalBuildState": "IN_BETA_TESTING",
+    "externalBuildState": "NOT_APPLICABLE"
+  },
+  "ready": true,
+  "testerStates": {
+    "INVITED": 2
+  },
+  "lastReadback": "2026-12-28T08:42:03.499Z"
+}

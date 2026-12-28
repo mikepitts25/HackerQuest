@@ -20,10 +20,11 @@ through App Store Connect after one upload.
 
 ## Retained artifacts and evidence
 
-- Signed IPA: `build/ios/testflight-1.0.0-1/HackerQuest.ipa`.
-- Signed archive: `build/ios/archives/HackerQuest-1.0.0-1.xcarchive`.
-- Committed-source snapshot and generated Xcode project:
-  `build/ios/build1-mobile/` (ignored locally, preserved).
+After [build 2](../testflight-1.0.0-2/README.md) reached internal testing,
+the build 1 IPA, archive, generated projects and temporary source copies were
+removed. The original symbols match the build 1 executable. They were checked
+byte for byte and retained in `build/ios/archives/HackerQuest-1.0.0-1-dSYMs.zip`.
+
 - `artifact-checks.json`: distribution signature, profile/certificate match,
   source manifest, packaged PCK hash, version/bundle/device checks.
 - `source-manifest.json`: staged committed source hashes; development MCP

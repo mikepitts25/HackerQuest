@@ -1,0 +1,104 @@
+{
+  "recordedUTC": "2026-12-28T07:50:21+00:00",
+  "method": "Sum of file allocations before removal, based on st_blocks times 512 with device and inode deduplication per group. Includes temporary builds produced during testing. The total is gross file allocation, not net drive free space. APFS clones and other concurrent activity affect physical recovery.",
+  "removed": [
+    {
+      "category": "obsolete unreferenced captures and imports",
+      "files": 86,
+      "allocatedBytes": 16203776
+    },
+    {
+      "category": "Duplicate source illustrations outside the project",
+      "files": 12,
+      "allocatedBytes": 41041920
+    },
+    {
+      "category": "Obsolete test captures and failed Mac export",
+      "files": 673,
+      "allocatedBytes": 349638656
+    },
+    {
+      "category": "Superseded videos and temporary renders",
+      "files": 29,
+      "allocatedBytes": 172376064
+    },
+    {
+      "category": "Outdated benchmarking and pack replay sandboxes",
+      "files": 323,
+      "allocatedBytes": 325091328
+    },
+    {
+      "category": "Disposable Night Line iPhone simulator",
+      "files": 76105,
+      "allocatedBytes": 2091868160
+    },
+    {
+      "category": "Build 1 IPA, Xcode outputs, snapshots and superseded archive",
+      "files": 1462,
+      "allocatedBytes": 830361600
+    },
+    {
+      "category": "Build 2 export workspace, extracted app, intermediate libraries and caches",
+      "files": 1080,
+      "allocatedBytes": 924504064
+    },
+    {
+      "category": "Earlier Mac previews, duplicate zips and test outputs",
+      "files": 46,
+      "allocatedBytes": 575180800
+    },
+    {
+      "category": "Earlier gameplay reel",
+      "files": 1,
+      "allocatedBytes": 40693760
+    },
+    {
+      "category": "Raw release QA captures and logs after verification",
+      "files": 386,
+      "allocatedBytes": 140333056
+    },
+    {
+      "category": "Isolated automated test profiles and simulator logs",
+      "files": 328,
+      "allocatedBytes": 19103744
+    },
+    {
+      "category": "Generated test captures and Xcode temporary files",
+      "files": 24,
+      "allocatedBytes": 2002944
+    },
+    {
+      "category": "Unused project-local MCP compilation and dependencies",
+      "files": 4656,
+      "allocatedBytes": 88379392
+    },
+    {
+      "category": "Obsolete Godot texture imports and shader cache",
+      "files": 209,
+      "allocatedBytes": 20430848
+    },
+    {
+      "category": "Post-release QA directory and temporary build logs",
+      "files": 68,
+      "allocatedBytes": 327680
+    },
+    {
+      "category": "Raw local packaging log",
+      "files": 1,
+      "allocatedBytes": 20480
+    },
+    {
+      "category": "Design workspace, simulator build, earlier exports, unused takes and raw captures",
+      "files": 4483,
+      "allocatedBytes": 1891155968
+    }
+  ],
+  "grossAllocatedBytesRemoved": 7528714240,
+  "retainedBuildDirectoryBytes": 403222528,
+  "retained": [
+    "build/night-line/HackerQuest Night Line.app",
+    "build/ios/testflight-1.0.0-2/HackerQuest.ipa",
+    "build/ios/archives/HackerQuest-1.0.0-2.xcarchive",
+    "build/ios/archives/HackerQuest-1.0.0-1-dSYMs.zip"
+  ]
+}
