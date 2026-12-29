@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>HackerQuest · Night Line — Before and after</title>
+<link rel="icon" href="../../../assets/nightline/bell.svg">
+<style>
+@font-face{font-family:Poster;src:url(../../../assets/fonts/BarlowCondensed-BlackItalic.ttf)}
+@font-face{font-family:Line;src:url(../../../assets/fonts/BarlowSemiCondensed-Medium.ttf)}
+@font-face{font-family:Line;font-weight:700;src:url(../../../assets/fonts/BarlowSemiCondensed-Bold.ttf)}
+:root{--ink:#070b1c;--cyan:#46f6f1;--pink:#ff68bf;--gold:#ffdb43;--text:#e9f2ff;--muted:#b0bfdd;--key:#141f3d;--stroke:#374c70;--split:50%}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);font:18px/1.36 Line,system-ui,sans-serif;background:
+ radial-gradient(ellipse at 2% 5%,#0b2945,transparent 46%),
+ radial-gradient(ellipse at 94% 95%,#2b153f,transparent 43%),var(--ink);min-height:100svh}
+header,main{width:min(94%,1420px);margin:auto}
+header{height:68px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--stroke);gap:10px}
+header strong{display:flex;align-items:center;gap:12px;font:26px/1 Poster,Impact,sans-serif}
+header strong img{width:34px}
+em{color:var(--cyan);font-style:normal}
+header span,#count,.legend{font-size:14px;font-weight:700;letter-spacing:1.55px;color:var(--muted);text-transform:uppercase}
+main{min-height:calc(100svh - 68px);display:grid;grid-template-columns:minmax(274px, .75fr) minmax(0,2fr);align-items:center;gap:clamp(22px,4vw,82px);padding:22px 0}
+article{max-width:380px;justify-self:end}
+#count{color:var(--cyan);display:flex;align-items:center;gap:14px}
+#count:after{content:"";height:2px;background:linear-gradient(to right,#46f6f17a 66%,transparent 66%) 0 0/14px 100%;flex:1}
+h1{font:clamp(48px,5.25vw,80px)/.98 Poster,Impact,sans-serif;text-transform:uppercase;margin:16px 0}
+p{font-size:clamp(18px,1.6vw,23px);line-height:1.38;color:var(--text);margin:0 0 28px;text-wrap:pretty}
+button,select{cursor:pointer;background:var(--key);border:1px solid #53688d;font:700 17px/1.15 Line,system-ui,sans-serif;min-height:46px;color:var(--text);padding:9px 16px}
+select{width:100%;margin-bottom:10px}
+button:hover,select:hover{border-color:var(--cyan)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+nav div,.mode{display:flex;gap:10px}
+nav button,.mode button{flex:1}
+#next{color:var(--ink);background:var(--gold);border-color:var(--gold)}
+.mode{margin-top:22px}
+.mode button[aria-pressed=true]{color:var(--cyan);background:#102e42;border:1px solid var(--cyan);box-shadow:inset 0 -3px var(--cyan)}
+figure{margin:0;justify-self:center;width:min(100%,max(500px,calc((100svh - 164px)*1.125 + 16px)))}
+.legend{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px}
+.legend a{color:inherit;text-decoration:none;padding:6px 1px}
+.legend a:last-child{color:var(--cyan)}
+.legend a:hover{text-decoration:underline}
+#pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;position:relative}
+#pair img{width:100%;aspect-ratio:9/16;display:block;box-shadow:0 0 0 1px #98b7de40,0 20px 70px #0005}
+#divide{display:none}
+figure.wipe{width:min(100%,max(275px,calc((100svh - 164px)*.5625)))}
+.wipe #pair{grid-template-columns:1fr}
+.wipe #pair img{grid-area:1/1}
+.wipe #new{clip-path:inset(0 0 0 var(--split))}
+.wipe #divide{display:block;position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;background:transparent;cursor:ew-resize}
+.wipe #pair:after{content:"";position:absolute;top:0;bottom:0;left:var(--split);background:var(--gold);width:2px;box-shadow:0 0 0 1px #070b1c44;pointer-events:none}
+.wipe #pair:before{content:"↔";position:absolute;z-index:1;pointer-events:none;left:var(--split);top:50%;transform:translate(-50%,-50%);background:var(--gold);color:var(--ink);box-shadow:0 0 0 2px var(--ink);width:36px;height:30px;text-align:center;font:700 22px/30px system-ui}
+#divide::-webkit-slider-thumb{appearance:none;width:1px;height:100%;background:transparent}
+#divide::-moz-range-thumb{width:1px;height:100%;border:0;background:transparent}
+@media(max-width:850px){
+ header{height:52px}header strong{font-size:20px;gap:7px}header strong img{width:24px}header span{font-size:11px;text-align:right}
+ main{display:flex;min-height:0;flex-direction:column;align-items:stretch;gap:14px;padding-top:16px}
+ article{display:contents}#intro{order:1}figure{order:2;width:100%}nav{order:3}#copy{order:4}
+ #count,.legend{font-size:12px}.legend{margin-bottom:4px}h1{font-size:clamp(32px,8.2vw,52px);margin:5px 0 0}
+ figure.wipe{width:min(100%,max(252px,calc((100svh - 336px)*.5625)));align-self:center}
+ .mode{margin-top:10px}p{margin:0 0 12px}#pair{gap:9px}
+}
+@media(max-width:430px){em{display:none}header strong{font-size:19px}button{padding:9px}#count{font-size:11px}}
+</style>
+</head>
+<body>
+<header>
+ <strong><img alt="" src="../../../assets/nightline/bell.svg"> HACKERQUEST <em>NIGHT LINE</em></strong>
+ <span>Godot game captures</span>
+</header>
+<main>
+ <article>
+  <div id="intro" aria-live="polite">
+   <div id="count"></div>
+   <h1 id="subject"></h1>
+  </div>
+  <p id="copy"></p>
+  <nav aria-label="Screen comparison">
+   <select id="scene" aria-label="Choose a screen"></select>
+   <div><button id="prev">← Previous</button><button id="next">Next →</button></div>
+   <div class="mode">
+    <button id="both" aria-pressed="true">Side by side</button>
+    <button id="wipe" aria-pressed="false">Drag to compare</button>
+   </div>
+  </nav>
+ </article>
+ <figure id="screens" aria-labelledby="subject">
+  <figcaption class="legend">
+   <a id="before" target="_blank" rel="noopener">Before ↗</a>
+   <a id="after" target="_blank" rel="noopener">After ↗</a>
+  </figcaption>
+  <div id="pair">
+   <img id="old" alt="">
+   <img id="new" alt="">
+   <input id="divide" type="range" min="0" max="100" value="50" aria-label="Reveal the previous screen from the left">
+  </div>
+ </figure>
+</main>
+<script>
+const scenes = [
+ ["cover","Title screen","The new poster brings the operator, the cat and Train Nine onto the same platform. A single reflection crosses the lettering when the game opens."],
+ ["creator","Your operator","Turn the model and the two lights follow it around the dial. Pink marks the open tab. Cyan shows the choices you’ve made."],
+ ["hair","Hair and color","A checkmark sits on the chosen swatch. Its name appears above the palette, so you can find the shade again."],
+ ["power","Platform 4B","The top trace shows what the station received. The line under the four switches shows the draft you’re about to send."],
+ ["street","The Plaza","Gold points to your objective. The cyan button acts on what’s nearby. Energy, CPU and Heat each have a symbol and a segmented meter."],
+ ["map","Station list","The glowing stop marks your district. Each station shows whether you can travel, need more reputation or have to face the crew."],
+ ["walking","Local map","Choose a pin to preview the walk. The map shows where you are, who’s waiting and whether you’re already close enough."],
+ ["quests","Journal","Your next move sits above a six-stop ticket. Each completed stop records whether you kept a voice or collected a fare."],
+ ["more","Operator card","Your portrait follows the look you saved. You can change it from this panel and keep the same character and story."],
+ ["patch","The last fare","The selected outcome, target letters and command keys share one console. Hold a key to preview its effect before adding it."],
+ ["duel","Byte Bully","Read the next hit on the gold panel. Strike and Catch build charge. When the third segment lights up, Surge turns pink."],
+ ["settings","Settings","Sound, radio captions and motion controls are available before you start. Reduce Motion skips the title reflection and menu sweeps."]
+];
+const get = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,"0");
+let current = 0;
+scenes.forEach((s,i)=>get("scene").add(new Option(pad(i+1)+"   /   "+s[1],String(i))));
+function show(i){
+ current=(i+scenes.length)%scenes.length;
+ const [key,title,copy]=scenes[current];
+ get("scene").selectedIndex=current;
+ get("count").textContent="Screen "+pad(current+1)+" of "+scenes.length;
+ get("subject").textContent=title;
+ get("copy").textContent=copy;
+ for(const [id,link,name] of [["old","before",key+"-before.jpg"],["new","after",key+".jpg"]]){
+  get(id).alt=title+" "+link+" the redesign";
+  get(link).href=get(id).src=name;
+ }
+}
+function compare(wipe){
+ get("screens").classList.toggle("wipe",wipe);
+ get("both").setAttribute("aria-pressed",String(!wipe));
+ get("wipe").setAttribute("aria-pressed",String(wipe));
+}
+get("prev").onclick=()=>show(current-1);
+get("next").onclick=()=>show(current+1);
+get("scene").onchange=event=>show(event.target.selectedIndex);
+get("both").onclick=()=>compare(false);
+get("wipe").onclick=()=>compare(true);
+get("divide").oninput=event=>get("pair").style.setProperty("--split",event.target.value+"%");
+show(0);
+</script>
+</body>
+</html>

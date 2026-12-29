@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Print := preload("res://scripts/nightline/print.gd")
+const Art := preload("res://scripts/ui/signal_art.gd")
 var failures: Array[String] = []
 
 func _initialize() -> void:
@@ -13,6 +15,43 @@ func _initialize() -> void:
 func check(ok: bool, message: String) -> void:
 	if not ok:
 		failures.append(message)
+
+
+func check_colors(button: Button) -> void:
+	# Check both ends of the bevel in linear light. A light CTA and a dark
+	# tab use opposite lettering and the held state reverses the bevel.
+	for state: String in ["normal","hover","pressed","disabled"]:
+		var plate := button.get_theme_stylebox(state) as UITheme.Plate
+		check(plate != null, "Night Line plate on "+state)
+		if not plate: continue
+		var ink := button.get_theme_color("font_color" if state=="normal" else "font_"+state+"_color")
+		var type := ink.srgb_to_linear().get_luminance()
+		for edge: Color in [plate.bright_edge(),plate.dark_edge()]:
+			var background := edge.srgb_to_linear().get_luminance()
+			var ratio := (maxf(type,background)+.05) / (minf(type,background)+.05)
+			check(ratio >= 4.5, "%s contrast is %.2f for %s on %s" % [state,ratio,ink,edge])
+
+
+func check_controls() -> void:
+	var button := Button.new()
+	button.theme = UITheme.theme()
+	root.add_child(button)
+	check_colors(button)
+	for tint: Color in [UITheme.MINT,UITheme.GOLD,UITheme.CORAL,UITheme.MAGENTA]:
+		Print.paint(button,tint)
+		check_colors(button)
+		Print.select(button,true,tint)
+		check_colors(button)
+		Print.select(button,false,tint)
+		check_colors(button)
+	button.free()
+	var used := {}
+	for key: String in Art.NAMES:
+		var rect := Art.glyph(key).region
+		check(Art.Sheet.get_size().x > 0 and Rect2(Vector2.ZERO,Art.Sheet.get_size()).encloses(rect),key+" is in the atlas")
+		check(rect.size.x == rect.size.y and not used.has(rect),key+" has a unique square cell")
+		used[rect] = true
+
 
 func tap(button: Button) -> void:
 	var press := InputEventMouseButton.new()
@@ -28,6 +67,7 @@ func tap(button: Button) -> void:
 	await process_frame
 
 func run() -> void:
+	check_controls()
 	var state := root.get_node("GameState")
 	state.new_game()
 	var main: Node = load("res://scenes/iso/iso_main.tscn").instantiate()
@@ -44,6 +84,7 @@ func run() -> void:
 			check(button != null, name + " is discoverable in the dock")
 			if button == null:
 				continue
+			check(button.icon != null and not button.text.is_empty(), name + " has an icon and a visible name")
 			check(button.size.y >= 48, name + " has a usable touch target")
 			await tap(button)
 			check(state.is_ui_locked(), name + " actually opens its panel from a pointer tap")
@@ -75,7 +116,27 @@ func run() -> void:
 			hud.call("_apply_hud_insets", 52.0, 34.0)
 			hud.call("_apply_hud_insets", 18.0, 18.0)
 		check(absf(hud.get_node("StatusCard").size.y - original_height) < 0.5, "Safe-area changes do not accumulate header height")
+	var stick := hud.get_node("MovementStick") as Control
+	var origin := stick.get_global_rect().get_center()
+	var touch := InputEventScreenTouch.new()
+	touch.index = 2
+	touch.position = origin
+	touch.pressed = true
+	root.push_input(touch, true)
+	check(state.touch_vector == Vector2.ZERO, "Stick starts inside the dead zone")
+	var drag := InputEventScreenDrag.new()
+	drag.index = touch.index
+	drag.relative = Vector2(70,-38)
+	drag.position = origin + drag.relative
+	root.push_input(drag, true)
+	check(state.touch_vector.x > .8 and state.touch_vector.y < -.4, "Knob follows a diagonal finger drag")
 	hud.show_dialog(["Finish this conversation before opening another panel."])
+	await process_frame
+	await process_frame
+	check(state.touch_vector == Vector2.ZERO, "A dialog releases the moving stick")
+	touch.pressed = false
+	touch.position = drag.position
+	root.push_input(touch, true)
 	if dock != null:
 		var map_button := dock.find_child("MapButton", true, false) as Button
 		if map_button:

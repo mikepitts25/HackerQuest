@@ -111,7 +111,7 @@ func _plan(i: int, error := "") -> void:
 	var record: String = GameState.line_history.get(id,"")
 	if not record.is_empty():
 		var entry: Dictionary = Line.CHAPTERS[i]
-		var row := Print.row(Print.box(list,Color("102532"),14),12)
+		var row := Print.row(Print.box(list,UITheme.WELL,14),12)
 		var story := Print.column(row,4)
 		Print.label(story,entry.who,23,UITheme.GOLD,UITheme.HEAD,true)
 		Print.label(story,entry.tape if record == "V" else entry.cut,23,UITheme.TEXT,UITheme.BODY,true)

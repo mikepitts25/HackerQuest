@@ -33,6 +33,7 @@ func open(scene: Node, book: Dictionary, task: Dictionary, stations: Control) ->
 	Print.background(self)
 	var stack := Print.column(Print.frame(self,22,810),14)
 	var bar := Print.row(stack)
+	preload("res://scripts/ui/signal_art.gd").badge(bar,"map",41,UITheme.MINT)
 	Print.label(bar,GameData.DISTRICTS[_zone].name.to_upper(),46,UITheme.PAPER,UITheme.DISPLAY,true)
 	var back := Print.button(bar,"Station list",_close)
 	back.name = "StationList"
@@ -78,12 +79,7 @@ func _select(group: String, first := 0) -> void:
 	_group = group
 	for k: String in _tabs:
 		var button: Button = _tabs[k]
-		if k==group:
-			Print.paint(button, UITheme.MINT)
-		else:
-			for style in ["normal","hover","pressed"]: button.remove_theme_stylebox_override(style)
-			for color in ["font_color","font_hover_color","font_focus_color","font_pressed_color"]:
-				button.remove_theme_color_override(color)
+		Print.select(button, k == group)
 	_plan.populate(_book[group])
 	_preview(first)
 

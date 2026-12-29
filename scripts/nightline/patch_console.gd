@@ -3,7 +3,7 @@ extends PanelContainer
 ## addresses. The little scope is a rendering of the current buffer.
 const Print := preload("res://scripts/nightline/print.gd")
 const Patch := preload("res://scripts/nightline/patch_program.gd")
-const BASE := Color("081d28")
+const BASE := UITheme.WELL
 var _targets: Array[Label] = []
 var _values: Array[Label] = []
 var _scope: Control
@@ -23,7 +23,7 @@ func build(patch: Patch) -> void:
 	add_theme_stylebox_override("panel",skin)
 	var rows := Print.column(self,1)
 	var bar := _bar(rows,UITheme.GLASS,51)
-	Print.label(bar,">_",26,UITheme.MINT,UITheme.mono_font())
+	Print.label(bar,">_",26,UITheme.MAGENTA,UITheme.mono_font())
 	Print.label(bar,patch.file.file,25,UITheme.TEXT,UITheme.mono_font())
 	_scope = Control.new()
 	_scope.mouse_filter = MOUSE_FILTER_IGNORE
@@ -91,7 +91,7 @@ func refresh(patch: Patch, failed: bool, reduced: bool, preview := false) -> voi
 		bit.accessibility_name = "Slot %d, %s, %s" % [i+1,_word[i],"match" if aligned else "mismatch"]
 		var ink := UITheme.MINT if aligned else (UITheme.CORAL if failed else (UITheme.GOLD if preview else UITheme.PAPER))
 		bit.add_theme_color_override("font_color",ink)
-		var style := UITheme.surface(5,Color("104443") if aligned else (Color("49282b") if failed else Color("153441")))
+		var style := UITheme.surface(5,UITheme.LIVE if aligned else (UITheme.ALERT if failed else UITheme.KEY))
 		style.shadow_size = 0
 		style.set_content_margin_all(0)
 		style.set_border_width_all(0)

@@ -44,7 +44,7 @@ func open(key: String) -> void:
 	GameState.lock_ui()
 	_ready_to_fight = GameState.crew_boss_ready(key)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Print.background(self, Color("06141df9"))
+	Print.background(self)
 	var body := Print.column(Print.frame(self,30,688),15)
 	var enemy: Dictionary = GameData.ENEMIES[key]
 	var district: String = enemy.get("district","")

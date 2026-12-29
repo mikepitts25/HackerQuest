@@ -133,14 +133,13 @@ static func space(parent: Node, vertical := false) -> Control:
 
 static func box(parent: Node, color := UITheme.GLASS, pad := 14, accent := Color.TRANSPARENT) -> PanelContainer:
 	var p := PanelContainer.new()
-	var bg := UITheme.surface(8, color)
-	bg.set_content_margin_all(pad)
-	bg.shadow_size = 0
-	if accent.a > 0.0:
-		bg.set_border_width_all(0)
-		bg.border_width_left = 5
-		bg.border_color = accent
-	p.add_theme_stylebox_override("panel", bg)
+	# Zero-padding rows form continuous console tables. Keep their edges flush.
+	if pad == 0:
+		var table := UITheme.surface(0, color)
+		table.set_content_margin_all(0)
+		p.add_theme_stylebox_override("panel", table)
+	else:
+		p.add_theme_stylebox_override("panel", UITheme.panel(color, pad, accent))
 	parent.add_child(p)
 	return p
 
@@ -170,19 +169,37 @@ static func _click() -> void:
 
 
 static func paint(btn: Button, fill := UITheme.GOLD) -> void:
+	var bright := fill.srgb_to_linear().get_luminance() > .2
 	for key: String in ["normal", "hover", "pressed"]:
-		var s := UITheme.surface(8, fill.lightened(0.1) if key == "hover" else (fill.darkened(0.13) if key == "pressed" else fill))
-		s.shadow_size = 0
-		s.set_content_margin_all(10)
-		s.set_border_width_all(0)
-		btn.add_theme_stylebox_override(key, s)
-	for key: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-		btn.add_theme_color_override(key, UITheme.INK)
+		var type := UITheme.Plate.Kind.ACTION if bright else UITheme.Plate.Kind.BUTTON
+		btn.add_theme_stylebox_override(key, UITheme.cap(fill, key, type))
+	ink(btn, UITheme.INK if bright else UITheme.TEXT)
+
+
+static func ink(btn: Button, color: Color) -> void:
+	for key: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		btn.add_theme_color_override(key, color)
+
+
+static func select(btn: Button, active: bool, accent := UITheme.MINT) -> void:
+	var type := UITheme.Plate.Kind.SELECTED if active else UITheme.Plate.Kind.BUTTON
+	var fill := UITheme.WELL.lerp(accent,.13) if active else UITheme.KEY
+	for state: String in ["normal","hover","pressed"]:
+		btn.add_theme_stylebox_override(state, UITheme.cap(fill, state, type, accent))
+	ink(btn, accent.lightened(.13) if active else UITheme.TEXT)
+
+
+static var _paper: ShaderMaterial
 
 
 static func background(parent: Control, color := UITheme.INK) -> ColorRect:
 	var plane := ColorRect.new()
 	plane.color = color
+	if color == UITheme.INK:
+		if not _paper:
+			_paper = ShaderMaterial.new()
+			_paper.shader = preload("res://assets/nightline/backplane.gdshader")
+		plane.material = _paper
 	plane.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(plane)
 	if color.a >= .95:

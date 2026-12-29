@@ -5,6 +5,7 @@ signal closed(enemy_id: String, outcome: String)
 const CombatSessionScript := preload("res://scripts/combat/combat_session.gd")
 const Product := preload("res://scripts/nightline/product.gd")
 const Print := preload("res://scripts/nightline/print.gd")
+const Art := preload("res://scripts/ui/signal_art.gd")
 const C_RED := UITheme.CORAL
 const C_CYAN := UITheme.MINT
 const C_YEL := UITheme.GOLD
@@ -140,16 +141,17 @@ func _input(event: InputEvent) -> void:
 # --- UI construction ----------------------------------------------------------
 
 func _build_ui() -> void:
-	add_theme_stylebox_override("panel",UITheme.surface(0, UITheme.INK))
+	Print.background(self)
 	var stack := Print.column(Print.frame(self,23),12)
 	var info := Print.row(stack)
+	Art.badge(info,"target",32,UITheme.CORAL)
 	_turn = Print.label(info,"",24,UITheme.CORAL,UITheme.HEAD)
-	Print.space(info)
+	Art.rail(info,false,UITheme.CORAL)
 	Print.label(info,"NIGHT LINE    /    DUEL",22,UITheme.MUTED,UITheme.HEAD)
 	var rival := Print.row(stack)
 	_enemy_name = Print.label(rival,"",48,UITheme.PAPER,UITheme.DISPLAY,true)
 	_enemy_bar_label = Print.label(rival,"",28,UITheme.CORAL,UITheme.HEAD)
-	_enemy_bar = _bar(stack,UITheme.CORAL)
+	_enemy_bar = Art.gauge(stack,UITheme.CORAL,19)
 	_art = Plate.new()
 	_art.custom_minimum_size.y = 213
 	stack.add_child(_art)
@@ -158,16 +160,17 @@ func _build_ui() -> void:
 	_result = Print.label(stack,"",25,UITheme.PAPER,UITheme.STRONG,true)
 	_result.custom_minimum_size.y = 63
 	_result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var panel := Print.column(Print.box(stack, Color("162d38"),14,UITheme.GOLD),3)
+	var panel := Print.column(Print.box(stack, UITheme.GLASS,14,UITheme.GOLD),3)
 	var tell := Print.row(panel,8)
 	_intent = Print.label(tell,"",31,UITheme.GOLD,UITheme.HEAD,true)
 	_upcoming = Print.label(tell,"",22,UITheme.MUTED,UITheme.HEAD)
 	_guide = Print.label(panel,"",23,UITheme.TEXT,UITheme.BODY,true)
 	_guide.custom_minimum_size.y = 60
 	var player := Print.row(stack)
+	Art.badge(player,"operator",32,UITheme.MINT)
 	_player_name = Print.label(player,"",29,UITheme.MINT,UITheme.HEAD,true)
 	_player_bar_label = Print.label(player,"",28,UITheme.MINT,UITheme.HEAD)
-	_player_bar = _bar(stack,UITheme.MINT)
+	_player_bar = Art.gauge(stack,UITheme.MINT,19)
 	var power := Print.row(stack)
 	_pip_label = Print.label(power,"",22,UITheme.MUTED,UITheme.HEAD)
 	for k in 3:
@@ -179,20 +182,6 @@ func _build_ui() -> void:
 		_pips.append(pip)
 	_actions = Print.column(stack,10)
 	_build_boss_burst()
-
-
-func _bar(host: Node, color: Color) -> ProgressBar:
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.custom_minimum_size.y = 19
-	var background := StyleBoxFlat.new()
-	background.bg_color = Color("203542")
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = color
-	bar.add_theme_stylebox_override("fill",fill)
-	bar.add_theme_stylebox_override("background",background)
-	host.add_child(bar)
-	return bar
 
 
 func _label(words: String, pt: int, color: Color) -> Label:
@@ -274,7 +263,7 @@ func _clear_boss_effect_nodes() -> void:
 
 
 func _spawn_boss_rings() -> void:
-	var colors := [Color("ff6b6b"), Color("ffd166"), Color("7adfff")]
+	var colors := [UITheme.CORAL, UITheme.GOLD, UITheme.MINT]
 	for i in colors.size():
 		var ring := Panel.new()
 		ring.set_meta("boss_fx", true)
@@ -331,6 +320,8 @@ func _render() -> void:
 	_enemy_bar_label.text = "%d / %d HP" % [s.enemy_hp,s.enemy_max]
 	_player_name.text = GameState.handle.to_upper()
 	_player_bar_label.text = "%d / %d HP" % [s.player_hp,s.player_max]
+	_enemy_bar.accessibility_name = _enemy_name.text + " " + _enemy_bar_label.text
+	_player_bar.accessibility_name = _player_name.text + " " + _player_bar_label.text
 	_bar_to(_enemy_bar,s.enemy_max,s.enemy_hp,_prev_enemy_hp)
 	_bar_to(_player_bar,s.player_max,s.player_hp,_prev_player_hp)
 	_prev_enemy_hp = s.enemy_hp
@@ -338,7 +329,7 @@ func _render() -> void:
 	_art.pose(s.form(),s._enemy_guard)
 	_pip_label.text = "CHARGE    %d / 3    " % s.charge
 	for i in 3:
-		_pips[i].color = UITheme.GOLD if i < s.charge else UITheme.LINE
+		_pips[i].color = UITheme.MAGENTA if i < s.charge else UITheme.LINE
 	if s.turn == 0:
 		_result.text = LINES.get(s.form(),"Defeat the guard to recover the case.")
 	else:
@@ -427,7 +418,8 @@ func _render_actions(state: String) -> void:
 		_command(_actions,"Back","Back",_render_actions.bind("choose"),false,66)
 		return
 	var row := Print.row(_actions,10)
-	_command(row,"Strike   /   %d damage%s" % [s.strike," !" if s.spike else ""],"Strike",_on_exploit,true,95)
+	var strike := _command(row,"Strike   /   %d damage%s" % [s.strike," !" if s.spike else ""],"Strike",_on_exploit,true,95)
+	Art.button(strike,"energy",32,UITheme.INK)
 	var guard := "Catch   /   Take %d" % s.catch_damage() if s.can_catch() else ("Catch   /   Resting" if s.guarded else "Can’t catch this")
 	if s.can_catch() and s.siphon():
 		guard = "Siphon   /   +%d HP" % s.catch_heal() if s.catch_heal() > 0 else "Siphon   /   Stop shield"
@@ -435,6 +427,7 @@ func _render_actions(state: String) -> void:
 		guard = "Hijack   /   +%d charge" % mini(s.FULL-s.charge,2)
 	var parry := _command(row,guard,"Catch",_on_firewall,false,95)
 	parry.disabled = not s.can_catch()
+	Art.button(parry,"gear",32,UITheme.INK)
 	if not parry.disabled: Print.paint(parry,UITheme.MINT)
 	var ready := s.charge == s.FULL
 	var words := "Surge   /   %d damage + interrupt" % s.surge_damage() if ready else "Surge   /   Needs 3 charge"
@@ -442,6 +435,8 @@ func _render_actions(state: String) -> void:
 		words = "Surge   /   %d damage   +%d HP   + interrupt" % [s.surge_damage(),s.surge_heal()]
 	var special := _command(_actions,words,"Surge",_on_surge,ready,81)
 	special.disabled = not ready
+	Art.button(special,"radio",34,UITheme.INK)
+	if ready: Print.paint(special,UITheme.MAGENTA)
 	var menu := Print.row(_actions)
 	var inventory := _command(menu,"Programs   /   %d" % programs.size(),"Programs",_on_program,false,72)
 	inventory.disabled = programs.is_empty()

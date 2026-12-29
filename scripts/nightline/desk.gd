@@ -3,6 +3,7 @@ extends Control
 ## the classic shell share one resolution path. Verified patches use Line.send.
 const Line := preload("res://scripts/nightline/line.gd")
 const Print := preload("res://scripts/nightline/print.gd")
+const Art := preload("res://scripts/ui/signal_art.gd")
 const Journey := preload("res://scripts/nightline/journey.gd")
 const Ticket := preload("res://scripts/nightline/transmission.gd")
 
@@ -28,18 +29,20 @@ func setup(shell: Panel) -> void:
 	Print.background(self)
 	var stack := Print.column(Print.frame(self,22),10)
 	var nav := Print.row(stack)
+	Art.badge(nav,"terminal",40,UITheme.MINT)
 	Print.label(nav,"SIGNAL DESK",40,UITheme.PAPER,UITheme.DISPLAY)
-	Print.space(nav)
+	Art.rail(nav,false,UITheme.MINT)
 	_menu = Print.button(nav,"Commands",console.show_commands,false,66)
 	Print.button(nav,"Exit",console.close_terminal,false,66).custom_minimum_size.x = 95
 	_stats = Print.label(stack,"",23,UITheme.MINT,UITheme.HEAD,true)
 	_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner = Print.image(stack, Print.scene(0), Vector2(0,161))
+	Art.brackets(_banner)
 	_notice = Print.label(stack,"",23,UITheme.MINT,UITheme.STRONG,true)
 	_detail = Print.column(Print.box(stack, UITheme.GLASS,14,UITheme.MINT),7)
 	var section := Print.row(stack)
 	Print.label(section,"SITES",24,UITheme.PAPER,UITheme.HEAD)
-	Print.space(section)
+	Art.rail(section,false,UITheme.MINT)
 	Print.label(section,"One connection per site each day",20,UITheme.MUTED)
 	_scroll = ScrollContainer.new()
 	_scroll.follow_focus = true
@@ -98,7 +101,7 @@ func refresh() -> void:
 		var linked := GameState.exploited.has(id)
 		var ready := Line.site_block(GameState,id).is_empty()
 		var tint := UITheme.GOLD if id == selected else Color.TRANSPARENT
-		var row := Print.row(Print.box(_entries,Color("193644") if id == selected else Color("0d242f"),9,tint),10)
+		var row := Print.row(Print.box(_entries,UITheme.KEY if id == selected else UITheme.WELL,9,tint),10)
 		var copy := Print.column(row,2)
 		var flag := "Contract  /  " if active == id else ""
 		Print.label(copy,flag+Journey.display(id),23,UITheme.TEXT if ready or linked else UITheme.MUTED,UITheme.STRONG,true)

@@ -91,7 +91,7 @@ func _reward(parent: Node, n: int, title: String, perk: String, id: String) -> v
 	var cat := id == "cat"
 	var unlocked := GameState.owns_pet(id) if cat else GameState.owns_cosmetic(id)
 	var wearing := GameState.active_pet == id if cat else GameState.is_wearing(id)
-	var tile := Print.box(parent,Color("17323f") if unlocked else Color("102330"),14)
+	var tile := Print.box(parent,UITheme.KEY if unlocked else UITheme.WELL,14)
 	tile.size_flags_horizontal = SIZE_EXPAND_FILL
 	var info := Print.column(tile,5)
 	Print.label(info,("%d BELLS    /    " % n)+perk.to_upper(),19,UITheme.MINT if unlocked else UITheme.MUTED,UITheme.HEAD,true)

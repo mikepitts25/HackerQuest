@@ -194,6 +194,8 @@ func _edit() -> void:
 	var original: Dictionary = gs.appearance.duplicate()
 	var position: Vector3 = main.player.global_position
 	if not await press("MoreButton"):return
+	var old_portrait: int = hud._operator_photo.get_child(0).get_instance_id()
+	ok(hud._operator_photo.get_child_count()==1 and hud._operator_handle.text==gs.handle,"More shows this operator")
 	if not await press("EditLook"):return
 	var editor := hud.get_node_or_null("EditOperator")
 	if not ok(editor and in_page(editor,"Editor") and gs.is_ui_locked(),"Street input stays locked"):return
@@ -226,6 +228,7 @@ func _edit() -> void:
 	if not await press("No hat"):return
 	await joy(JOY_BUTTON_B)
 	ok(owner() == button(hud,"EditLook") and nav.page() == hud._more_modal.root,"Cancel restores More focus")
+	ok(hud._operator_photo.get_child(0).get_instance_id()==old_portrait,"Cancelling a draft keeps the saved portrait")
 	ok(FileAccess.get_file_as_bytes(gs.SAVE_PATH)==bytes and gs.appearance==original and gs.equipped.hat=="hat_cap","Cancel leaves memory and disk intact")
 	if not await press("EditLook"):return
 	editor=hud.get_node("EditOperator")
@@ -240,6 +243,7 @@ func _edit() -> void:
 	if not ok(is_instance_valid(editor) and editor._error.visible and gs.appearance==original and FileAccess.get_file_as_bytes(gs.SAVE_PATH)==bytes,"Disk failure preserves both profiles and the editor"):return
 	await snap("operator_save_error")
 	if not await press("Save changes"):return
+	ok(hud._operator_photo.get_child(0).get_instance_id()!=old_portrait and hud._operator_photo.get_child_count()==1,"A successful save replaces the portrait")
 	ok(nav.page()==hud._more_modal.root and "Nonbinary" in hud._operator_summary.text,"Identity updated and More restored")
 	ok(not _has_copy(hud,"Couldn’t open the save file"),"No stale error after a successful retry")
 	ok(gs.appearance.hair=="braids" and gs.equipped.hat=="hat_none" and gs.skin_tone=="603626", "Retry saves current draft")

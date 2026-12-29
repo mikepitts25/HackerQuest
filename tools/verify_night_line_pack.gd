@@ -17,6 +17,9 @@ func _check() -> void:
 			return
 	var before := _save_bytes()
 	for entry in ["assets/nightline/harbor.png","assets/nightline/stations.png","assets/nightline/bay.png",
+			"assets/nightline/night_signal.png","assets/nightline/poster.gdshader","assets/nightline/wordmark.gdshader",
+			"assets/nightline/backplane.gdshader","assets/ui/line_icons.svg","assets/ui/movement_stick.svg",
+			"scripts/ui/rail_plate.gd","scripts/ui/signal_art.gd",
 			"assets/nightline/arcade.png","assets/nightline/stock.png","assets/nightline/gear.png","assets/nightline/trades.png",
 			"scripts/nightline/cabinet.gd","scripts/nightline/dispatch.gd","scripts/nightline/inspection.gd",
 			"assets/nightline/keepsakes.png","assets/nightline/endings.png","assets/nightline/locals.png",

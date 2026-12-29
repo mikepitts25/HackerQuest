@@ -1,12 +1,14 @@
 extends Control
 ## Mobile-first HUD. Top: operator card, resources and current objective.
 ## Bottom: four primary destinations and contextual controls.
-## Compact stats panel (day/cash/level + resource bars
-## + current objective). Bottom: virtual joystick and interact button.
-## Modals: dialog box, job board, skills, backpack — all built from one
-## shared modal helper so they look identical. Action feedback floats above
-## the player's head (see player.gd), not here.
 
+const Art := preload("res://scripts/ui/signal_art.gd")
+const DOCK_HEIGHT := 108
+const CHANNELS := {
+	"map":UITheme.MINT, "quests":UITheme.GOLD, "bag":UITheme.MAGENTA, "more":UITheme.VIOLET,
+	"skills":UITheme.GOLD, "operator":UITheme.MAGENTA, "settings":UITheme.VIOLET,
+	"phone":UITheme.MAGENTA, "work":UITheme.GOLD, "gear":UITheme.MINT,
+}
 const PlatformShop := preload("res://scripts/nightline/platform_shop.gd")
 const Salvage := preload("res://scripts/nightline/rail_salvage.gd")
 const Journey := preload("res://scripts/nightline/journey.gd")
@@ -30,6 +32,8 @@ const FEED_DURATION := 4.5
 var _feed_age := 0.0
 var _more_modal := {}
 var _operator_summary: Label
+var _operator_photo: Control
+var _operator_handle: Label
 var _edit_look: Button
 
 var _cash_label: Label
@@ -90,22 +94,22 @@ func _ready() -> void:
 	_build_reward_banner()
 	_build_dialog()
 	_jobs_modal = _make_modal("JOB BOARD")
-	_skills_modal = _make_modal("SKILLS")
-	_bag_modal = _make_modal("BACKPACK")
-	_wifi_modal = _make_modal("WIFI SNIFFER")
-	_apt_modal = _make_modal("Platform repairs")
-	_furnish_modal = _make_modal("Furnish Platform 4B")
-	_settings_modal = _make_modal("SETTINGS")
+	_skills_modal = _make_modal("SKILLS", "skills")
+	_bag_modal = _make_modal("BACKPACK", "bag")
+	_wifi_modal = _make_modal("WIFI SNIFFER", "wifi")
+	_apt_modal = _make_modal("Platform repairs", "train")
+	_furnish_modal = _make_modal("Furnish Platform 4B", "train")
+	_settings_modal = _make_modal("SETTINGS", "settings")
 	_contracts_modal = _make_modal("CONTRACTS")
 	_favors_modal = _make_modal("COMMUNITY BOARD")
 	_goods_modal = _make_modal("GOODS EXCHANGE")
-	_quests_modal = _make_modal("JOURNAL")
-	_loadout_modal = _make_modal("LOADOUT")
-	_pets_modal = _make_modal("PET SHOP")
-	_phone_modal = _make_modal("BURNER PHONE")
-	_map_modal = _make_modal("NIGHT LINE")
+	_quests_modal = _make_modal("JOURNAL", "quests")
+	_loadout_modal = _make_modal("LOADOUT", "gear")
+	_pets_modal = _make_modal("PET SHOP", "star")
+	_phone_modal = _make_modal("BURNER PHONE", "phone")
+	_map_modal = _make_modal("NIGHT LINE", "map")
 	_map_modal.root.add_to_group("route_preview")
-	_more_modal = _make_modal("Your operator")
+	_more_modal = _make_modal("Your operator", "operator")
 	_build_more_menu()
 	_city_map = preload("res://scripts/ui/city_map.gd").new()
 	_city_map.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -117,6 +121,7 @@ func _ready() -> void:
 	work_ui.setup(self)
 	GameState.stats_changed.connect(_refresh_stats)
 	GameState.cosmetics_changed.connect(_refresh_identity)
+	GameState.cosmetics_changed.connect(_invalidate_photo)
 	GameState.stats_changed.connect(_refresh_quest)  # active gigs surface here too
 	GameState.toast.connect(add_feed_message)
 	GameState.toast.connect(_on_reward_message)
@@ -151,102 +156,112 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- Stats bar ---------------------------------------------------------------
 
 func _build_stats_bar() -> void:
-	var panel := Print.box(self, Color("071923", .96), 12)
+	var panel := PanelContainer.new()
 	panel.name = "StatusCard"
+	panel.add_theme_stylebox_override("panel",UITheme.panel(Color(UITheme.INK,.95),12,UITheme.MINT,true))
+	add_child(panel)
 	panel.anchor_right = 1.0
 	panel.offset_left = 18
 	panel.offset_right = -18
 	panel.offset_top = 18
 	var vbox := Print.column(panel, 7)
-	var header := Print.row(vbox)
-	_status_label = Print.label(header, "", 31, UITheme.PAPER, UITheme.HEAD)
+	var header := Print.row(vbox,12)
+	Art.badge(header,"pin",34,UITheme.MINT)
+	_status_label = Print.label(header, "", 36, UITheme.PAPER, UITheme.DISPLAY)
 	_status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_status_label.size_flags_horizontal = SIZE_EXPAND_FILL
 	_meta_label = Print.label(header,"",22,UITheme.MUTED,UITheme.HEAD)
-	_cash_label = Print.label(header,"",32,UITheme.MINT,UITheme.HEAD)
+	_cash_label = Print.label(header,"",34,UITheme.MINT,UITheme.HEAD)
 	_xp_bar = ProgressBar.new()
 	_xp_bar.show_percentage = false
-	_xp_bar.custom_minimum_size = Vector2(0, 3)
+	_xp_bar.custom_minimum_size.y = 3
+	_xp_bar.accessibility_name = "Experience"
 	var xbg := StyleBoxFlat.new()
 	xbg.bg_color = UITheme.LINE
 	var xfg := xbg.duplicate()
-	xfg.bg_color = UITheme.MINT
+	xfg.bg_color = UITheme.VIOLET
 	_xp_bar.add_theme_stylebox_override("background", xbg)
 	_xp_bar.add_theme_stylebox_override("fill", xfg)
 	vbox.add_child(_xp_bar)
-	var vitals := Print.row(vbox, 8)
-	vitals.add_child(_make_bar("energy", Color("cc8b36"), 0))
-	vitals.add_child(_make_bar("cpu", Color("23869a"), 0))
-	vitals.add_child(_make_bar("heat", Color("b5434b"), 0))
-	var strip := Print.box(vbox,Color("112f3a"),8,UITheme.GOLD)
-	var line := Print.row(strip)
+	var vitals := Print.row(vbox, 16)
+	vitals.add_child(_make_bar("energy", UITheme.GOLD))
+	vitals.add_child(_make_bar("cpu", UITheme.MINT))
+	vitals.add_child(_make_bar("heat", UITheme.MAGENTA))
+	var strip := Print.box(vbox,UITheme.GLASS,8,UITheme.GOLD)
+	var line := Print.row(strip,12)
+	Art.badge(line,"target",40,UITheme.GOLD)
 	var objective := Print.column(line,0)
-	_quest_label = Print.label(objective,"",26,UITheme.PAPER,UITheme.STRONG,true)
+	objective.alignment = BoxContainer.ALIGNMENT_CENTER
+	_quest_label = Print.label(objective,"",27,UITheme.PAPER,UITheme.STRONG,true)
 	_quest_label.max_lines_visible = 2
 	_quest_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_subline = Print.label(objective,"",21,UITheme.MUTED,UITheme.BODY,true)
+	_subline = Print.label(objective,"",22,UITheme.MUTED,UITheme.BODY,true)
 	_subline.max_lines_visible = 2
-	_guide = Print.button(line,"Go",_on_guide,true,68)
+	_subline.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_guide = Print.button(line,"Go",_on_guide,true,78)
 	_guide.name = "FollowRoute"
 	_guide.custom_minimum_size.x = 128
-	_guide.add_theme_font_size_override("font_size",22)
+	_guide.add_theme_font_size_override("font_size",25)
 	_build_navigation_dock()
 
 
 func _build_navigation_dock() -> void:
 	var dock := PanelContainer.new()
 	dock.name = "NavigationDock"
-	var shelf := UITheme.surface(10,Color("071923",.98))
-	shelf.set_content_margin_all(9.)
-	dock.add_theme_stylebox_override("panel",shelf)
+	dock.add_theme_stylebox_override("panel",UITheme.panel(Color(UITheme.INK,.96),8,UITheme.MAGENTA,true))
 	add_child(dock)
-	dock.anchor_top = 1.0
-	dock.anchor_bottom = 1.0
-	dock.anchor_right = 1.0
+	dock.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	dock.offset_left = 18
 	dock.offset_right = -18
-	dock.offset_top = -114
+	dock.offset_top = -DOCK_HEIGHT - 18
 	dock.offset_bottom = -18
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	dock.add_child(row)
-	_nav_button(row, "MapButton", "Map", "map", _open_map)
-	_nav_button(row, "QuestsButton", "Quests", "quests", show_quests)
-	_nav_button(row, "BagButton", "Bag", "bag", _open_bag)
-	_nav_button(row, "MoreButton", "More", "more", func() -> void: _open_modal(_more_modal))
+	var row := Print.row(dock, 6)
+	_nav_button(row, "MapButton", "Map", "map", _open_map, true)
+	_nav_button(row, "QuestsButton", "Quests", "quests", show_quests, true)
+	_nav_button(row, "BagButton", "Bag", "bag", _open_bag, true)
+	_nav_button(row, "MoreButton", "More", "more", func() -> void: _open_modal(_more_modal), true)
 	Navigation.horizontal(row)
 
 
-func _nav_button(parent: Control, node_name: String, label: String, icon: String, action: Callable) -> Button:
-	var button := _chip_button(parent, label, action)
+func _nav_button(parent: Control, node_name: String, label: String, icon: String, action: Callable, dock := false) -> Button:
+	var button := Print.button(parent, label, action)
 	button.name = node_name
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.custom_minimum_size = Vector2(0, 78)
-	button.icon = load("res://assets/ui/icons/%s.svg" % icon)
-	button.expand_icon = true
-	button.add_theme_constant_override("icon_max_width", 26)
-	button.add_theme_font_override("font", UITheme.STRONG)
-	button.add_theme_font_size_override("font_size", 22)
+	var tint: Color = CHANNELS.get(icon, UITheme.MINT)
+	if dock:
+		Art.button(button,icon,41,tint,3)
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		button.add_theme_font_size_override("font_size",23)
+		var rest := StyleBoxEmpty.new()
+		rest.set_content_margin_all(3)
+		button.add_theme_stylebox_override("normal",rest)
+		for state in ["hover","pressed"]:
+			button.add_theme_stylebox_override(state, UITheme.cap(UITheme.GLASS,state,UITheme.Plate.Kind.SELECTED,tint,3))
+	else:
+		Art.button(button,icon,35,tint)
+		button.add_theme_font_size_override("font_size",24)
 	return button
 
 
 func _build_more_menu() -> void:
-	_operator_summary = _text_label(_more_modal.rows, 23, UITheme.MUTED)
-	_operator_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var card := Print.row(Print.box(_more_modal.rows, UITheme.GLASS, 13, UITheme.MAGENTA), 18)
+	_operator_photo = CenterContainer.new()
+	card.add_child(_operator_photo)
+	var id := Print.column(card, 3)
+	id.alignment = BoxContainer.ALIGNMENT_CENTER
+	_operator_handle = Print.label(id, "", 31, UITheme.PAPER, UITheme.STRONG, true)
+	_operator_summary = Print.label(id, "", 23, UITheme.MUTED, UITheme.BODY, true)
 	_more_modal.rows.minimum_size_changed.connect(_refit_visible_modal.bind(_more_modal))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
-	_more_modal.rows.add_child(grid)
-	_skills_btn = _nav_button(grid, "SkillsButton", "Skills", "skills", _open_skills)
-	_nav_button(grid, "GearButton", "Loadout", "gear", show_loadout)
-	_nav_button(grid, "PhoneButton", "Messages", "phone", _open_phone)
-	_wifi_btn = _nav_button(grid, "WifiButton", "Wi-Fi", "wifi", _open_wifi)
-	_edit_look = _nav_button(grid, "EditLook", "Edit look", "operator", _edit_appearance)
-	_nav_button(grid, "SettingsButton", "Settings", "settings", show_settings)
-	for child in grid.get_children():
-		child.custom_minimum_size.y = 78
+	var equipment := Print.row(_more_modal.rows,12)
+	_skills_btn = _nav_button(equipment, "SkillsButton", "Skills", "skills", _open_skills)
+	_nav_button(equipment, "GearButton", "Loadout", "gear", show_loadout)
+	var personal := Print.row(_more_modal.rows,12)
+	_nav_button(personal, "PhoneButton", "Messages", "phone", _open_phone)
+	_edit_look = _nav_button(personal, "EditLook", "Edit look", "operator", _edit_appearance)
+	var system := Print.row(_more_modal.rows,12)
+	_wifi_btn = _nav_button(system, "WifiButton", "Wi-Fi", "wifi", _open_wifi)
+	_nav_button(system, "SettingsButton", "Settings", "settings", show_settings)
 
 
 func _edit_appearance() -> void:
@@ -267,13 +282,7 @@ func _build_chat_feed() -> void:
 	_chat_feed.name = "ChatFeed"
 	_chat_feed.modulate.a = 0.0
 	_chat_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(UITheme.INK, 0.62)
-	style.border_color = Color(UITheme.CYAN, 0.24)
-	style.border_width_left = 2
-	style.set_corner_radius_all(20)
-	style.set_content_margin_all(9)
-	_chat_feed.add_theme_stylebox_override("panel", style)
+	_chat_feed.add_theme_stylebox_override("panel", UITheme.panel(Color(UITheme.INK,.91), 11, UITheme.MINT))
 	add_child(_chat_feed)
 	_chat_feed.anchor_left = 0.0
 	_chat_feed.anchor_right = 1.0
@@ -334,13 +343,7 @@ func _build_trace_banner() -> void:
 	_trace_banner = PanelContainer.new()
 	_trace_banner.visible = false
 	_trace_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.18, 0.02, 0.04, 0.94)
-	style.border_color = Color(GameState.COL_BAD, 0.9)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(20)
-	style.set_content_margin_all(10)
-	_trace_banner.add_theme_stylebox_override("panel", style)
+	_trace_banner.add_theme_stylebox_override("panel", UITheme.panel(UITheme.ALERT, 10, UITheme.CORAL))
 	add_child(_trace_banner)
 	_trace_banner.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_trace_banner.offset_left = 18
@@ -367,8 +370,21 @@ func _refresh_identity() -> void:
 	var nxt := gs.next_status()
 	var rep_text := ("REP %d max" % gs.reputation) if nxt.is_empty() \
 			else ("REP %d→%d %s" % [gs.reputation, nxt.need, nxt.title])
-	var identity := Appearance.identity(gs.handle, gs.appearance)
-	_operator_summary.text = "%s  /  %s\n%s  ·  Botnet %d" % [identity, gs.status_title(), rep_text, gs.botnet_size]
+	_operator_handle.text = gs.handle
+	_operator_summary.text = "%s\n%s   /   Botnet %d" % [Appearance.identity(gs.status_title(), gs.appearance), rep_text, gs.botnet_size]
+
+
+func _invalidate_photo() -> void:
+	Print.clear(_operator_photo)
+	if _more_modal.root.visible: _refresh_photo()
+
+
+func _refresh_photo() -> void:
+	if _operator_photo.get_child_count(): return
+	var look := {"skin":GameState.skin_tone, "appearance":GameState.appearance,
+		"outfit":GameState.equipped.get("outfit",""), "hat":GameState.equipped.get("hat","")}
+	var photo := preload("res://scripts/nightline/operators.gd").portrait(_operator_photo, look)
+	Art.brackets(photo, UITheme.MAGENTA, 2.)
 
 
 func _refresh_stats() -> void:
@@ -376,7 +392,7 @@ func _refresh_stats() -> void:
 	var here := _here()
 	_status_label.text = str(GameData.DISTRICTS.get(here,{"name":"Datacenter"}).name).to_upper()
 	_cash_label.text = "$%d" % gs.cash
-	_meta_label.text = "DAY %d    LV %d    REP %d    " % [gs.day, gs.level, gs.reputation]
+	_meta_label.text = "DAY %d   /   LV %d   /   REP %d  " % [gs.day, gs.level, gs.reputation]
 	_refresh_identity()
 	_skills_btn.text = "Skills +%d" % gs.skill_points if gs.skill_points > 0 else "Skills"
 	_wifi_btn.visible = gs.has_wifi_adapter()
@@ -388,7 +404,7 @@ func _refresh_stats() -> void:
 		energy_text += "  TIRED"
 	_set_bar("energy", gs.energy, gs.max_energy, energy_text)
 	_bars["energy"].label.add_theme_color_override("font_color",
-		Color("ff6b6b") if gs.is_fatigued() else Color(1, 1, 1, 0.95))
+		UITheme.CORAL if gs.is_fatigued() else UITheme.TEXT)
 	if gs.has_computer:
 		var cpu_text := "CPU %d/%d" % [gs.cpu, gs.max_cpu]
 		if gs.wired_cpu > 0:
@@ -398,7 +414,7 @@ func _refresh_stats() -> void:
 		_set_bar("cpu", 0, 1, "CPU —")
 	_set_bar("heat", gs.heat, 100, "Heat %d · %s" % [gs.heat, gs.heat_tier_name()])
 	_bars["heat"].label.add_theme_color_override("font_color",
-		Color(gs.heat_tier_color()) if gs.heat_penalty() > 0.0 else Color(1, 1, 1, 0.95))
+		Color(gs.heat_tier_color()) if gs.heat_penalty() > 0.0 else UITheme.TEXT)
 	_set_heat_pulse(gs.heat_penalty() > 0.0 and not gs.reduced_motion)
 
 
@@ -478,37 +494,17 @@ func _on_guide() -> void:
 		_world.follow(_task)
 
 
-func _make_bar(key: String, fill_color: Color, width: float) -> ProgressBar:
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(width, 37)
-	if width == 0:  # flexible: share the row equally with siblings
-		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0, 0, 0, 0.4)
-	bg.set_corner_radius_all(6)
-	bg.set_border_width_all(1)
-	bg.border_color = Color(fill_color, 0.45)
-	var fg := StyleBoxFlat.new()
-	fg.bg_color = Color(fill_color, 0.55)
-	fg.set_corner_radius_all(6)
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fg)
-
-	var overlay := Label.new()
-	overlay.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	overlay.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	overlay.add_theme_font_override("font",UITheme.STRONG)
-	overlay.add_theme_font_size_override("font_size", 19)
-	overlay.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
-	overlay.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	overlay.add_theme_constant_override("outline_size", 4)
-	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_child(overlay)
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-
-	_bars[key] = {"bar": bar, "label": overlay}
-	return bar
+func _make_bar(key: String, color: Color) -> VBoxContainer:
+	var group := VBoxContainer.new()
+	group.size_flags_horizontal = SIZE_EXPAND_FILL
+	group.add_theme_constant_override("separation",4)
+	var line := Print.row(group,6)
+	Art.badge(line,key,27,color)
+	var label := Print.label(line,"",22,UITheme.TEXT,UITheme.HEAD)
+	label.size_flags_horizontal = SIZE_EXPAND_FILL
+	var bar := Art.gauge(group,color,7)
+	_bars[key] = {"bar": bar, "label": label}
+	return group
 
 
 func _set_bar(key: String, value: float, max_value: float, text: String) -> void:
@@ -516,6 +512,7 @@ func _set_bar(key: String, value: float, max_value: float, text: String) -> void
 	b.bar.max_value = max_value
 	b.bar.value = value
 	b.label.text = text
+	b.bar.accessibility_name = text
 
 
 func _text_label(parent: Control, size: int, color: Color) -> Label:
@@ -524,26 +521,6 @@ func _text_label(parent: Control, size: int, color: Color) -> Label:
 	label.add_theme_color_override("font_color", color)
 	parent.add_child(label)
 	return label
-
-
-func _chip_button(parent: Control, text: String, on_press: Callable) -> Button:
-	var btn := Button.new()
-	btn.text = text
-	btn.focus_mode = Control.FOCUS_ALL
-	btn.custom_minimum_size = Vector2(0, 40)
-	btn.add_theme_font_size_override("font_size", 14)
-	btn.pressed.connect(func() -> void:
-		Audio.sfx("click")
-		on_press.call())
-	parent.add_child(btn)
-	return btn
-
-
-func _spacer() -> Control:
-	var c := Control.new()
-	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return c
 
 
 # --- Touch controls ----------------------------------------------------------
@@ -566,27 +543,7 @@ func _build_controls() -> void:
 	_interact_btn.clip_text = false
 	_interact_btn.focus_mode = Control.FOCUS_ALL
 	_interact_btn.add_theme_font_size_override("font_size", 23)
-	# The world-verb button speaks cyan, not green — it's "what's in front of
-	# you", not a menu action.
-	var ib := StyleBoxFlat.new()
-	ib.bg_color = Color("8af0d8")
-	ib.set_corner_radius_all(10)
-	ib.set_border_width_all(1)
-	ib.border_color = Color("8af0d8")
-	ib.set_content_margin_all(10)
-	var ib_pressed := ib.duplicate()
-	ib_pressed.bg_color = Color("5ec8b2")
-	ib_pressed.border_color = UITheme.CYAN
-	var ib_off := ib.duplicate()
-	ib_off.bg_color = Color("152238", 0.94)
-	ib_off.border_color = Color(1, 1, 1, 0.08)
-	_interact_btn.add_theme_stylebox_override("normal", ib)
-	_interact_btn.add_theme_stylebox_override("hover", ib)
-	_interact_btn.add_theme_stylebox_override("pressed", ib_pressed)
-	_interact_btn.add_theme_stylebox_override("disabled", ib_off)
-	_interact_btn.add_theme_color_override("font_color", UITheme.CYAN)
-	_interact_btn.add_theme_color_override("font_hover_color", Color.WHITE)
-	_interact_btn.add_theme_color_override("font_disabled_color", Color(0.4, 0.45, 0.55, 0.6))
+	Print.paint(_interact_btn, UITheme.MINT)
 	add_child(_interact_btn)
 	_interact_btn.anchor_left = 1.0
 	_interact_btn.anchor_right = 1.0
@@ -607,8 +564,8 @@ func _build_controls() -> void:
 	_interact_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_interact_label.clip_text = true
 	_interact_label.add_theme_font_override("font",UITheme.STRONG)
-	_interact_label.add_theme_font_size_override("font_size", 25)
-	_interact_label.add_theme_color_override("font_color", Color(0.4, 0.45, 0.55, 0.6))
+	_interact_label.add_theme_font_size_override("font_size", 26)
+	_interact_label.add_theme_color_override("font_color", UITheme.MUTED)
 	_interact_btn.add_child(_interact_label)
 	_interact_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_interact_label.offset_left = 18
@@ -653,8 +610,9 @@ func _on_prompt_changed(text: String) -> void:
 	if _here()=="home" and not GameState.platform_clean: hint = "Tap the repair bench"
 	_interact_label.text = "Stop walking" if _following else (text if text != "" else hint)
 	_interact_btn.disabled = text == "" and not _following
+	_interact_btn.accessibility_name = _interact_label.text
 	_interact_label.add_theme_color_override("font_color",
-			UITheme.MUTED if text == "" and not _following else Color("102b2a"))
+			UITheme.MUTED if _interact_btn.disabled else UITheme.INK)
 
 
 func _process(_delta: float) -> void:
@@ -682,15 +640,7 @@ func _refresh_trace_banner() -> void:
 func _build_dialog() -> void:
 	_dialog_panel = PanelContainer.new()
 	_dialog_panel.visible = false
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(UITheme.INK, 0.97)
-	style.set_content_margin_all(16)
-	style.content_margin_left = 20
-	style.set_corner_radius_all(11)
-	style.set_border_width_all(1)
-	style.border_color = UITheme.LINE
-	style.border_width_left = 4
-	_dialog_panel.add_theme_stylebox_override("panel", style)
+	_dialog_panel.add_theme_stylebox_override("panel", UITheme.panel(UITheme.INK, 19, UITheme.MAGENTA, true))
 	add_child(_dialog_panel)
 	_dialog_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_dialog_panel.offset_left = 20
@@ -704,8 +654,9 @@ func _build_dialog() -> void:
 	band.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_speaker_image = Print.image(band,Print.face("pix"),Vector2(176,176))
 	_speaker_image.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Art.brackets(_speaker_image,UITheme.MAGENTA)
 	var words := Print.column(band,6)
-	_speaker = Print.label(words,"",26,UITheme.MINT,UITheme.HEAD,true)
+	_speaker = Print.label(words,"",30,UITheme.MAGENTA,UITheme.HEAD,true)
 	_dialog_label = Print.label(words,"",26,UITheme.PAPER,UITheme.BODY,true)
 	_dialog_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var buttons := Print.row(body,13)
@@ -813,11 +764,12 @@ func _set_dialog_buttons(confirming: bool, confirm_text := "YES", cancel_text :=
 
 # --- Shared modal helper -------------------------------------------------------
 
-func _make_modal(title: String) -> Dictionary:
+func _make_modal(title: String, icon := "work") -> Dictionary:
+	var channel: Color = CHANNELS.get(icon, UITheme.MINT)
 	var root := Panel.new()
 	root.visible = false
 	var dim := StyleBoxFlat.new()
-	dim.bg_color = Color(0, 0, 0, 0.65)
+	dim.bg_color = Color("030617",.73)
 	root.add_theme_stylebox_override("panel", dim)
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -839,14 +791,7 @@ func _make_modal(title: String) -> Dictionary:
 
 	var inner := PanelContainer.new()
 	inner.name = "ModalPanel"
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(UITheme.INK, 0.97)
-	style.set_content_margin_all(18)
-	style.set_corner_radius_all(11)
-	style.set_border_width_all(1)
-	style.border_color = UITheme.LINE
-	style.border_width_top = 1
-	inner.add_theme_stylebox_override("panel", style)
+	inner.add_theme_stylebox_override("panel", UITheme.panel(UITheme.INK, 18, channel, true))
 	holder.add_child(inner)
 	inner.custom_minimum_size = Vector2(620, 0)
 
@@ -858,20 +803,27 @@ func _make_modal(title: String) -> Dictionary:
 	title_label.text = title
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title_label.add_theme_font_override("font", UITheme.DISPLAY)
-	title_label.add_theme_font_size_override("font_size", 35)
-	title_label.add_theme_color_override("font_color", Color("edf5fa"))
+	title_label.add_theme_font_size_override("font_size", 40)
+	title_label.uppercase = true
+	title_label.add_theme_color_override("font_color", UITheme.PAPER)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var modal_header := HBoxContainer.new()
 	modal_header.add_theme_constant_override("separation", 12)
+	Art.badge(modal_header,icon,44,channel)
 	modal_header.add_child(title_label)
 	vbox.add_child(modal_header)
 
 	var rule := ColorRect.new()
-	rule.color = Color(1, 1, 1, 0.08)
-	rule.custom_minimum_size = Vector2(0, 1)
+	rule.color = Color(channel, .35)
+	rule.custom_minimum_size = Vector2(0, 2)
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(rule)
+	var sweep := ColorRect.new()
+	sweep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sweep.color = channel
+	rule.add_child(sweep)
+	sweep.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var scroll := ScrollContainer.new()
 	scroll.follow_focus = true
@@ -886,7 +838,7 @@ func _make_modal(title: String) -> Dictionary:
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(rows)
 
-	var modal := {"root": root, "inner": inner, "scroll": scroll, "title": title_label, "rows": rows, "fade": null}
+	var modal := {"root": root, "inner": inner, "scroll": scroll, "title": title_label, "rows": rows, "fade": null, "sweep": sweep}
 
 	var dismiss := Button.new()
 	dismiss.text = "×"
@@ -894,7 +846,7 @@ func _make_modal(title: String) -> Dictionary:
 	dismiss.accessibility_name = "Close "+title
 	dismiss.custom_minimum_size = Vector2(78, 78)
 	dismiss.focus_mode = Control.FOCUS_ALL
-	dismiss.add_theme_font_size_override("font_size", 32)
+	dismiss.add_theme_font_size_override("font_size", 38)
 	dismiss.pressed.connect(func() -> void: _close_modal(modal))
 	modal_header.add_child(dismiss)
 
@@ -906,6 +858,8 @@ func _make_modal(title: String) -> Dictionary:
 
 	var close := Button.new()
 	close.text = "Back to city"
+	Art.button(close,"back",32,channel)
+	close.add_theme_font_size_override("font_size",25)
 	close.focus_mode = Control.FOCUS_ALL
 	close.custom_minimum_size = Vector2(0, 78)
 	close.pressed.connect(func() -> void: _close_modal(modal))
@@ -932,6 +886,7 @@ func _open_phone() -> void:
 		if not bulletin:
 			var face := Print.image(line,Print.face(msg.id),Vector2(91,91))
 			face.size_flags_vertical = SIZE_SHRINK_BEGIN
+			Art.brackets(face,tint,3.)
 		var note := Print.column(line,6)
 		var title: String = msg.from
 		if msg.visit: title += "    /    "+GameData.DISTRICTS[msg.zone].name
@@ -943,7 +898,8 @@ func _open_phone() -> void:
 			var check := Print.button(note,action % msg.from,_contact.bind(msg.zone,msg.id))
 			check.name = "Visit_"+msg.id
 			check.disabled = not GameState.district_unlocked(msg.zone)
-	_open_modal(_phone_modal)
+	# The first interactive offer may be far below Pix's opening message.
+	_open_modal(_phone_modal,true)
 
 
 func _contact(zone: String, id: String) -> void:
@@ -990,7 +946,7 @@ func _any_modal_open() -> bool:
 	return false
 
 
-func _open_modal(modal: Dictionary) -> void:
+func _open_modal(modal: Dictionary, read_from_top := false) -> void:
 	if modal.root == _more_modal.root:
 		_edit_look.disabled = GameState.trace_active
 	if modal.root.visible:
@@ -1011,18 +967,28 @@ func _open_modal(modal: Dictionary) -> void:
 		if m != modal and not m.is_empty():
 			m.root.visible = false
 	_fit_modal_to_viewport(modal)
+	# Don't let focus drag us past the heading while the rows are still
+	# wrapping at their provisional widths. Navigation reveals the chosen
+	# control after the layout settles.
+	modal.scroll.follow_focus = false
 	modal.scroll.scroll_vertical = 0
 	modal.root.visible = true
-	Navigation.push(modal.root, modal.rows)
+	if modal.root == _more_modal.root: _refresh_photo()
+	Navigation.push(modal.root, null if read_from_top else modal.rows)
 	get_tree().process_frame.connect(_refit_visible_modal.bind(modal), CONNECT_ONE_SHOT)
 	Audio.sfx("ui_open")
-	# A short, steady fade keeps navigation calm and predictable.
 	if modal.fade is Tween and modal.fade.is_valid():
 		modal.fade.kill()
-	modal.root.modulate.a = 0.0
-	var fl: Tween = modal.root.create_tween()
-	modal.fade = fl
-	fl.tween_property(modal.root, "modulate:a", 1.0, 0.0 if GameState.reduced_motion else 0.16)
+	modal.root.modulate.a = 1.0 if GameState.reduced_motion else 0.
+	modal.sweep.visible = not GameState.reduced_motion
+	if not GameState.reduced_motion:
+		# A single pass along the header identifies the selected channel.
+		# Controls are live from the first frame and never move under a tap.
+		var fl: Tween = modal.root.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		modal.fade = fl
+		fl.tween_property(modal.root,"modulate:a",1.,.14).set_delay(.018)
+		fl.tween_property(modal.sweep,"scale:x",1.,.24).from(0.)
+		fl.tween_property(modal.sweep,"modulate:a",0.,.20).from(1.).set_delay(.12)
 	if not was_open:
 		GameState.lock_ui()
 
@@ -1030,6 +996,7 @@ func _open_modal(modal: Dictionary) -> void:
 func _refit_visible_modal(modal: Dictionary) -> void:
 	if is_instance_valid(modal.root) and modal.root.visible:
 		_fit_modal_to_viewport(modal)
+		modal.scroll.follow_focus = true
 
 
 func _close_modal(modal: Dictionary) -> void:
@@ -1088,13 +1055,7 @@ func _clear_rows(modal: Dictionary) -> void:
 
 # Standard modal row: name + dim description on the left, action button right.
 func _add_row(modal: Dictionary, name_text: String, desc_text: String, btn_text: String, btn_disabled: bool, on_press: Callable, artwork := "") -> void:
-	var row_panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(1, 1, 1, 0.04)
-	style.set_content_margin_all(12)
-	style.set_corner_radius_all(14)
-	row_panel.add_theme_stylebox_override("panel", style)
-	modal.rows.add_child(row_panel)
+	var row_panel := Print.box(modal.rows,UITheme.WELL,12)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -1126,8 +1087,10 @@ func _add_row(modal: Dictionary, name_text: String, desc_text: String, btn_text:
 		btn.custom_minimum_size = Vector2(145, 78)
 		btn.accessibility_name = btn_text+" "+name_text
 		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		btn.add_theme_font_size_override("font_size",21)
+		btn.add_theme_font_size_override("font_size",22)
 		btn.disabled = btn_disabled
+		if modal == _settings_modal and btn_text in ["On","Off"]:
+			Print.select(btn,btn_text == "On")
 		if not btn_disabled and on_press.is_valid():
 			btn.pressed.connect(func() -> void:
 				Audio.sfx("click")
@@ -1187,7 +1150,7 @@ func _refresh_pet_shop() -> void:
 	var active_name := "none"
 	if GameState.has_pet():
 		active_name = GameData.PETS[GameState.active_pet].name
-	_modal_label(_pets_modal, "traveling companion: %s" % active_name, Color("7adfff"), 14)
+	_modal_label(_pets_modal, "Traveling companion   /   %s" % active_name, UITheme.MINT, 22)
 	for id in GameData.PETS:
 		var p: Dictionary = GameData.PETS[id]
 		var owned: bool = GameState.owns_pet(id)
@@ -1217,9 +1180,16 @@ func _refresh_quests() -> void:
 	var rows: VBoxContainer = _quests_modal.rows
 	_quest_section(rows,"CURRENT OBJECTIVE")
 	var card := Print.box(rows, UITheme.GLASS,14,UITheme.GOLD)
-	var body := Print.column(card, 6)
-	Print.label(body,_task.title,28,UITheme.PAPER,UITheme.STRONG,true)
-	Print.label(body,_task.detail,23,UITheme.TEXT,UITheme.BODY,true)
+	var body := Print.column(card, 12)
+	var mission := Print.row(body,16)
+	var stop := Line.ORDER.find(_task.zone)
+	var artwork := Print.scene(stop) if stop >= 0 else Print.tile(Print.Platform,GameState.platform_stage(),2)
+	var destination := Print.image(mission, artwork, Vector2(158,106))
+	Art.brackets(destination, UITheme.GOLD)
+	var copy := Print.column(mission,4)
+	copy.alignment = BoxContainer.ALIGNMENT_CENTER
+	Print.label(copy,_task.title,30,UITheme.PAPER,UITheme.STRONG,true)
+	Print.label(copy,_task.detail,23,UITheme.TEXT,UITheme.BODY,true)
 	if _world.has_method("follow"):
 		if _guide.text == "Details":
 			Print.label(body,"Use the action at the lower right when you’re ready.",21,UITheme.MINT,UITheme.STRONG,true)
@@ -1243,6 +1213,7 @@ func _refresh_quests() -> void:
 		Print.button(rows,"Replay the last train",_replay)
 	work_ui.journal(_quests_modal)
 	_quest_section(rows,"NIGHT LINE    /    %d OF 6 VOICES SAVED" % Line.count_voices(GameState))
+	preload("res://scripts/nightline/stubs.gd").new().mount(rows,false,false,true)
 	if not GameState.line_started and _world.has_method("follow"):
 		Print.button(rows,"Answer the Plaza relay",_start_line,true,76)
 	for i in 6:
@@ -1253,7 +1224,7 @@ func _refresh_quests() -> void:
 				Print.label(rows,"%02d   %s   /   %s" % [i+1,GameData.DISTRICTS[Line.ORDER[i]].name,reason if reason != "" else "Waiting for your call"],22,UITheme.MUTED,UITheme.BODY,true)
 			break
 		var chapter: Dictionary = Line.CHAPTERS[i]
-		var entry := Print.row(Print.box(rows,Color("102532"),10),12)
+		var entry := Print.row(Print.box(rows,UITheme.WELL,10),12)
 		var art := Print.image(entry,Print.keepsake(i) if record == "V" else Print.scene(i),Vector2(105,105))
 		art.size_flags_vertical = SIZE_SHRINK_CENTER
 		var text := Print.column(entry,4)
@@ -1263,9 +1234,10 @@ func _refresh_quests() -> void:
 		if kept:
 			preload("res://scripts/nightline/listen.gd").new().mount(entry,Line.TAPES[i])
 	_quest_section(rows, "CAREER")
-	Print.label(rows, GameState.current_quest_text(),23,UITheme.TEXT,UITheme.STRONG,true)
+	var career := Print.column(Print.box(rows,UITheme.WELL,13),5)
+	Print.label(career, GameState.current_quest_text(),24,UITheme.TEXT,UITheme.STRONG,true)
 	var b := "Ozark’s quota filled for today." if GameState.scrap_bounty_done else "Bring Ozark %d scrap in the Underpass for $120 and 2 REP." % GameState.SCRAP_BOUNTY_NEED
-	Print.label(rows,b,21,UITheme.MUTED,UITheme.BODY,true)
+	Print.label(career,b,22,UITheme.MUTED,UITheme.BODY,true)
 
 
 func _open_arcade() -> void:
@@ -1304,7 +1276,10 @@ func _replay() -> void:
 
 
 func _quest_section(parent: Control, text: String) -> void:
-	Print.label(parent,text,23,UITheme.MINT,UITheme.HEAD,true)
+	var row := Print.row(parent,14)
+	var heading := Print.label(row,text,24,UITheme.MINT,UITheme.HEAD,true)
+	heading.size_flags_stretch_ratio = 3.
+	Art.rail(row,true,UITheme.MINT)
 
 
 # Plaza favors — REP, not cash. One of each per day.
@@ -1350,11 +1325,7 @@ func _refresh_goods() -> void:
 # A goods row with paired BUY / SELL buttons (the standard _add_row has one).
 func _favor_row_buysell(name_text: String, desc_text: String, id: String, held: int, price: int) -> Control:
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(1, 1, 1, 0.04)
-	style.set_corner_radius_all(3)
-	style.set_content_margin_all(10)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel",UITheme.panel(UITheme.WELL,10))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	panel.add_child(row)
@@ -1483,7 +1454,7 @@ func _refresh_skills() -> void:
 		hint.text = "Level up to earn skill points."
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hint.add_theme_font_size_override("font_size", 22)
-		hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.45))
+		hint.add_theme_color_override("font_color", UITheme.MUTED)
 		_skills_modal.rows.add_child(hint)
 
 
@@ -1512,7 +1483,7 @@ func _refresh_bag() -> void:
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty.add_theme_font_size_override("font_size", 24)
-		empty.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
+		empty.add_theme_color_override("font_color", UITheme.MUTED)
 		_bag_modal.rows.add_child(empty)
 		return
 
@@ -1573,18 +1544,21 @@ func _refresh_wifi() -> void:
 	_clear_rows(_wifi_modal)
 	var net: Dictionary = GameState.wifi_current
 	if net.is_empty():
-		_modal_label(_wifi_modal, "No signal. Sniff again.", Color(1, 1, 1, 0.5))
+		_modal_label(_wifi_modal, "No signal. Sniff again.", UITheme.MUTED)
 	else:
 		var enc: Dictionary = GameData.WIFI_ENCRYPTION[net.enc]
 		var pct := int(GameState.wifi_chance(net) * 100)
-		var bars := "▮".repeat(net.bars) + "▯".repeat(4 - net.bars)
-		_modal_label(_wifi_modal, "📶  %s   %s" % [net.ssid, bars], Color("e6edf3"), 22)
-		_modal_label(_wifi_modal, enc.name, Color(enc.color), 18)
-		_modal_label(_wifi_modal, "~%d%% crack chance   ·   $%d–$%d" % [pct, enc.min, enc.max], Color(1, 1, 1, 0.7), 15)
-		_modal_label(_wifi_modal, "cost: %d CPU, 1 Energy   ·   +%d Heat" % [enc.diff, enc.heat], Color(1, 1, 1, 0.5), 14)
+		var card := Print.column(Print.box(_wifi_modal.rows,UITheme.GLASS,16,UITheme.MINT),6)
+		var title := Print.row(card,12)
+		Print.label(title,net.ssid,29,UITheme.PAPER,UITheme.STRONG,true)
+		Art.badge(title,"wifi",32,UITheme.MINT)
+		var strength := Print.label(title,"%d / 4" % net.bars,24,UITheme.MINT,UITheme.HEAD)
+		strength.accessibility_name = "Signal strength %d of 4" % net.bars
+		Print.label(card,"%s   /   ~%d%% crack chance   /   $%d–$%d" % [enc.name,pct,enc.min,enc.max],24,UITheme.GOLD,UITheme.HEAD,true)
+		Print.label(card,"%d CPU    ·    1 Energy    ·    +%d Heat" % [enc.diff, enc.heat],23,UITheme.TEXT,UITheme.BODY,true)
 		if str(net.get("district", "")) != "":
 			var dname: String = GameData.DISTRICTS[net.district].name
-			_modal_label(_wifi_modal, "local leverage: %s backdoor + bot seed" % dname, Color("7adfff"), 14)
+			Print.label(card,"%s backdoor + bot seed" % dname,22,UITheme.MINT,UITheme.BODY,true)
 		var no_cpu: bool = GameState.cpu < enc.diff
 		_add_row(_wifi_modal, "Crack it", "", "NEED CPU" if no_cpu else "CRACK", no_cpu, _do_crack)
 	_add_row(_wifi_modal, "Keep driving", "", "SNIFF AGAIN", false, func() -> void:
@@ -1593,7 +1567,7 @@ func _refresh_wifi() -> void:
 
 	# Saved networks you've found — revisit any to re-target it.
 	if not GameState.known_networks.is_empty():
-		_modal_label(_wifi_modal, "— SAVED NETWORKS —", Color(1, 1, 1, 0.45), 13)
+		_quest_section(_wifi_modal.rows,"SAVED NETWORKS")
 		for i in GameState.known_networks.size():
 			var k: Dictionary = GameState.known_networks[i]
 			var kenc: Dictionary = GameData.WIFI_ENCRYPTION[k.enc]
@@ -1824,13 +1798,7 @@ func _build_reward_banner() -> void:
 	_reward_panel.name = "RewardBanner"
 	_reward_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reward_panel.z_index = 0
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("10282f")
-	style.border_color = Color("75f4d4")
-	style.border_width_left = 3
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(18)
-	_reward_panel.add_theme_stylebox_override("panel", style)
+	_reward_panel.add_theme_stylebox_override("panel", UITheme.panel(UITheme.INK,17,UITheme.MINT,true))
 	add_child(_reward_panel)
 	_reward_panel.anchor_left = 0.5
 	_reward_panel.anchor_right = 0.5
@@ -1838,12 +1806,14 @@ func _build_reward_banner() -> void:
 	_reward_panel.anchor_bottom = 0
 	_reward_panel.offset_left = -296
 	_reward_panel.offset_right = 296
-	var column := VBoxContainer.new()
+	var row := Print.row(_reward_panel,16)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Art.badge(row,"star",47,UITheme.GOLD)
+	var column := Print.column(row,3)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override("separation", 6)
-	_reward_panel.add_child(column)
-	_reward_title = _text_label(column, 22, Color("8af0d8"))
-	_reward_detail = _text_label(column, 20, Color("b9d6df"))
+	_reward_title = _text_label(column, 28, UITheme.MINT)
+	_reward_title.add_theme_font_override("font", UITheme.DISPLAY)
+	_reward_detail = _text_label(column, 22, UITheme.TEXT)
 	_reward_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_reward_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_reward_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1871,9 +1841,10 @@ func _on_reward_message(text: String, _color: Color) -> void:
 	_reward_title.text = title
 	_reward_detail.text = text if not text.begins_with("OBJECTIVE COMPLETE!") else text.replace("OBJECTIVE COMPLETE!", "Rewards secured:")
 	_reward_panel.show()
-	_reward_panel.modulate.a = 0.0
+	_reward_panel.modulate.a = 1.0 if GameState.reduced_motion else .44
 	_reward_tween = create_tween()
-	_reward_tween.tween_property(_reward_panel, "modulate:a", 1.0, 0. if GameState.reduced_motion else 0.16)
+	if not GameState.reduced_motion:
+		_reward_tween.tween_property(_reward_panel,"modulate:a",1.,.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_reward_tween.tween_interval(4.2 if text.contains("\n“") else 2.3)
 	_reward_tween.tween_property(_reward_panel, "modulate:a", 0.0, 0. if GameState.reduced_motion else 0.45)
 	_reward_tween.tween_callback(_reward_panel.hide)
@@ -1897,7 +1868,7 @@ func _apply_hud_insets(top: float, bottom: float) -> void:
 	status.offset_top = top
 	status.offset_bottom = top + status.get_combined_minimum_size().y
 	var dock := get_node("NavigationDock") as Control
-	dock.offset_top = -bottom - 96
+	dock.offset_top = -bottom - DOCK_HEIGHT
 	dock.offset_bottom = -bottom
 	var stick := get_node("MovementStick") as Control
 	stick.offset_top = -bottom - 322

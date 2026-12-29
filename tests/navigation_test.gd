@@ -63,9 +63,11 @@ func _power_keys() -> void:
 	await joy(JOY_BUTTON_A)
 	await joy(JOY_BUTTON_DPAD_DOWN)
 	ok(owner()==button(intro,"Write signal") and intro.power.draft==10, "Down reaches Write with the intended bits")
+	ok(intro.page.console._pattern == 10 and intro.page._signal == 0, "Draft changes without lighting the live display")
 	ok(main.player.global_position.distance_to(where)<.001 and gs.is_ui_locked(), "No motion through the power console")
 	await key(KEY_ENTER)
 	if not ok(owner()==button(intro,"Listen to Train 09"),"Power receipt gets focus"):return
+	ok(intro.page._signal == 10 and intro.page._word.text == "LIVE 1010", "Receipt shows the written signal")
 	await joy(JOY_BUTTON_A)
 	ok(owner()==button(intro,"Bit1") and intro.page.submit.disabled, "Select a blink first")
 	await joy(JOY_BUTTON_DPAD_RIGHT)
@@ -74,6 +76,7 @@ func _power_keys() -> void:
 	await joy(JOY_BUTTON_A)
 	await key(KEY_DOWN)
 	if not ok(owner()==button(intro,"Send blink"),"Send enabled for one selected bit"):return
+	ok(intro.page._signal == 10 and intro.page.console._pattern == 2, "Blink preview leaves the live circuit intact")
 	await key(KEY_ENTER)
 	if not await settle_power(intro):return
 	if not ok(owner()==button(intro,"Let Pix hear the reply"),"Listen after the blink"):return
@@ -126,6 +129,8 @@ func scenario() -> void:
 	ok(owner()==current_scene._swatches[2],"directional traversal across choices")
 	await key(KEY_ENTER)
 	ok(current_scene._skin==2,"submit changed skin")
+	ok(current_scene._swatches[2].icon != null and current_scene._swatches[1].icon == null,
+		"A visible check follows the selected swatch")
 	await snap("focus_operator")
 	var enter := button(current_scene,"Go home")
 	for i in 25:

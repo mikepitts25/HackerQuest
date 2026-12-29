@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="800" viewBox="0 0 280 400">
+  <!-- Each row contains a 200 x 200 base and a separately movable 80 x 80 knob. -->
+  <g transform="translate(100 100)">
+    <circle r="90" fill="#070b1c" fill-opacity=".72"/>
+    <circle r="72" stroke="#46f6f1" stroke-opacity=".24" stroke-width="2" fill="none"/>
+    <path d="M73.12 -48.96A88 88 0 0 1 73.12 48.96 M48.96 73.12A88 88 0 0 1 -48.96 73.12 M-73.12 48.96A88 88 0 0 1 -73.12 -48.96 M-48.96 -73.12A88 88 0 0 1 48.96 -73.12"
+          fill="none" stroke="#46f6f1" stroke-opacity=".54" stroke-width="3"/>
+    <path d="M70 -8L78 0L70 8 M8 70L0 78L-8 70 M-70 8L-78 0L-70 -8 M-8 -70L0 -78L8 -70"
+          fill="none" stroke="#e9f2ff" stroke-width="3"/>
+  </g>
+  <g transform="translate(240 100)">
+    <circle r="35" fill="#46f6f1" fill-opacity=".16"/>
+    <circle r="28" fill="#070b1c" fill-opacity=".94"/>
+    <circle r="26" fill="none" stroke="#e9f2ff" stroke-width="3"/>
+    <circle r="17" fill="#e9f2ff" fill-opacity=".98"/>
+    <circle r="5" fill="#070b1c"/>
+  </g>
+  <g transform="translate(100 300)">
+    <circle r="90" fill="#070b1c" fill-opacity=".72"/>
+    <circle r="72" stroke="#46f6f1" stroke-opacity=".24" stroke-width="2" fill="none"/>
+    <path d="M73.12 -48.96A88 88 0 0 1 73.12 48.96 M48.96 73.12A88 88 0 0 1 -48.96 73.12 M-73.12 48.96A88 88 0 0 1 -73.12 -48.96 M-48.96 -73.12A88 88 0 0 1 48.96 -73.12"
+          fill="none" stroke="#46f6f1" stroke-opacity=".90" stroke-width="3"/>
+    <path d="M70 -8L78 0L70 8 M8 70L0 78L-8 70 M-70 8L-78 0L-70 -8 M-8 -70L0 -78L8 -70"
+          fill="none" stroke="#46f6f1" stroke-width="3"/>
+  </g>
+  <g transform="translate(240 300)">
+    <circle r="35" fill="#46f6f1" fill-opacity=".16"/>
+    <circle r="28" fill="#070b1c" fill-opacity=".94"/>
+    <circle r="26" fill="none" stroke="#46f6f1" stroke-width="3"/>
+    <circle r="17" fill="#46f6f1" fill-opacity=".98"/>
+    <circle r="5" fill="#070b1c"/>
+  </g>
+</svg>

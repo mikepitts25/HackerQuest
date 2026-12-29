@@ -17,14 +17,9 @@ func setup(source: Bank, i: int, handle: Callable) -> void:
 	custom_minimum_size = Vector2(78,78)
 	focus_mode = FOCUS_ALL
 	pressed.connect(handle.bind(i))
-	for kind: String in ["normal","disabled","hover","pressed"]:
-		var fill := Color("102b38")
-		if kind == "pressed": fill = Color("355e68")
-		if kind == "hover": fill = Color("1d434e")
-		var s := UITheme.surface(8,fill)
-		s.set_content_margin_all(0)
-		s.shadow_size = 0
-		add_theme_stylebox_override(kind,s)
+	for state: String in ["normal","disabled","hover","pressed"]:
+		var fill := UITheme.WELL if state == "disabled" else UITheme.KEY
+		add_theme_stylebox_override(state,UITheme.cap(fill,state,UITheme.Plate.Kind.BUTTON,UITheme.MINT,0))
 
 
 func refresh(hint: int, failure: int) -> void:

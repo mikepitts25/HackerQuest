@@ -3,6 +3,7 @@ extends Control
 ## action can publish it. Editing an existing operator never rerolls a class.
 const WORLD_SCENE := "res://scenes/iso/iso_main.tscn"
 const Print := preload("res://scripts/nightline/print.gd")
+const Art := preload("res://scripts/ui/signal_art.gd")
 const Operator := preload("res://scripts/nightline/operator.gd")
 const Appearance := preload("res://scripts/nightline/appearance.gd")
 const Turntable := preload("res://scripts/nightline/turntable.gd")
@@ -55,6 +56,7 @@ func _ready() -> void:
 	Print.background(self)
 	var stack := Print.column(Print.frame(self), 10)
 	var head := Print.row(stack)
+	Art.badge(head, "operator", 43, UITheme.MAGENTA)
 	Print.label(head, "EDIT LOOK" if editing else "YOUR OPERATOR", 43, UITheme.PAPER, UITheme.DISPLAY, true)
 	var shuffle := Print.button(head, "Shuffle", _shuffle)
 	shuffle.accessibility_name = "Shuffle hair, face and accessories"
@@ -106,13 +108,21 @@ func _ready() -> void:
 	_picker(_pages.style, "headphones", "HEADPHONES")
 	_error = Print.label(stack,"",23,UITheme.CORAL,UITheme.STRONG,true)
 	_error.hide()
-	Print.button(stack, "Save changes" if editing else "Go home", _on_begin, true, 86)
+	var finish := Print.button(stack, "Save changes" if editing else "Go home", _on_begin, true, 86)
+	finish.add_theme_font_size_override("font_size", 30)
+	Art.button(finish, "check" if editing else "train", 34, UITheme.INK)
 	_show_page("profile")
 	_refresh_preview()
 	stack.resized.connect(_fit_choices)
 	stack.minimum_size_changed.connect(_fit_choices)
 	_fit_choices()
 	Navigation.push(self, _swatches[_skin])
+	# The booth is a separate 3D viewport. Let it submit its first frame
+	# before revealing the form so an empty turntable never flashes up.
+	if not GameState.reduced_motion:
+		stack.modulate.a = .01
+		var reveal := stack.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		reveal.tween_property(stack,"modulate:a",1.,.15).set_delay(.018)
 
 
 func _fit_choices() -> void:
@@ -204,10 +214,12 @@ func _picker(parent: Control, slot: String, heading: String, columns := 0, inlin
 		if not b.text.is_empty(): _allow_wrap(b)
 		if palette and id != "none":
 			var shade := Color(options[id])
-			Print.paint(b, shade)
+			for state: String in ["normal", "hover", "pressed"]:
+				var sample := UITheme.surface(3, shade.lightened(.10) if state=="hover" else shade.darkened(.22) if state=="pressed" else shade)
+				sample.set_content_margin_all(6)
+				b.add_theme_stylebox_override(state, sample)
 			b.add_theme_font_size_override("font_size", 33)
-			if shade.srgb_to_linear().get_luminance() < .18:
-				_ink(b, UITheme.PAPER)
+			Print.ink(b, UITheme.PAPER if shade.srgb_to_linear().get_luminance() < .18 else UITheme.INK)
 		if slot == "skin": _swatches.append(b)
 		_buttons[slot][id] = b
 		index += 1
@@ -223,29 +235,22 @@ func _allow_wrap(button: Button) -> void:
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
-func _ink(button: Button, color: Color) -> void:
-	for state in ["font_color","font_pressed_color","font_hover_color","font_focus_color"]:
-		button.add_theme_color_override(state, color)
-
-
-func _mark(button: Button, selected: bool, swatch := false) -> void:
+func _mark(button: Button, selected: bool, swatch := false, accent := UITheme.MINT) -> void:
 	var description: String = button.get_meta("description",button.text)
 	button.accessibility_name = description + (", selected" if selected else "")
 	if swatch:
-		button.text = "•" if selected else ""
+		var ink := button.get_theme_color("font_color")
+		if selected:
+			Art.button(button, "check", 36, ink)
+			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		else:
+			button.icon = null
 		for state in ["normal", "hover", "pressed"]:
 			var ring := button.get_theme_stylebox(state) as StyleBoxFlat
 			ring.set_border_width_all(3 if selected else 0)
-			ring.border_color = button.get_theme_color("font_color")
+			ring.border_color = ink
 		return
-	Print.paint(button, UITheme.MINT if selected else Color("183444"))
-	if selected:
-		for state in ["normal", "hover", "pressed"]:
-			var style := button.get_theme_stylebox(state) as StyleBoxFlat
-			style.border_width_bottom = 5
-			style.border_color = Color("299890")
-	else:
-		_ink(button, UITheme.PAPER)
+	Print.select(button, selected, accent)
 
 
 func _show_page(key: String) -> void:
@@ -254,7 +259,7 @@ func _show_page(key: String) -> void:
 	_page = key
 	for id: String in TABS:
 		_pages[id].visible = id == key
-		_mark(_tabs[id], id == key)
+		_mark(_tabs[id], id == key, false, UITheme.MAGENTA)
 	_scroll.scroll_vertical = 0
 	_set_zoom(key in ["hair", "features", "makeup"])
 	_stand._model.rotation.y = 0. if key in ["features","makeup"] else -.37

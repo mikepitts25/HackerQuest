@@ -5,10 +5,10 @@ extends Control
 signal picked(index: int)
 
 const Print := preload("res://scripts/nightline/print.gd")
-const HERE := Color("71ffeb")
+const HERE := UITheme.MINT
 const GOLD := UITheme.GOLD
 const INK := UITheme.INK
-const SHELL := Color("24475d")
+const SHELL := UITheme.LINE
 var _view := SubViewport.new()
 var _camera := Camera3D.new()
 var _district_size: Vector2
@@ -86,7 +86,7 @@ func mark(index: int, steps: PackedVector3Array) -> void:
 	_selected = index
 	_points = steps
 	for i in _pins.size():
-		Print.paint(_pins[i],GOLD if i==index else Color("d7ece6"))
+		Print.paint(_pins[i],GOLD if i==index else UITheme.TEXT)
 	_arrange()
 
 
@@ -135,7 +135,15 @@ func _draw() -> void:
 	if _view.size.x<=1 or _centers.size()!=_pins.size(): return
 	var box := Rect2(Vector2.ZERO,size)
 	draw_texture_rect(_view.get_texture(),box,false,Color(.86,.95,1))
-	draw_rect(box,Color("03131d",.23))
+	draw_rect(box,Color(INK,.32))
+	# Keep the orthographic survey readable without covering doors or pins.
+	for i in range(1,10):
+		var x := roundf(size.x * i / 10.)
+		var y := roundf(size.y * i / 10.)
+		draw_line(Vector2(x,0),Vector2(x,size.y),Color(HERE,.07),1.)
+		draw_line(Vector2(0,y),Vector2(size.x,y),Color(HERE,.07),1.)
+		draw_line(Vector2(x,0),Vector2(x,8),Color(HERE,.67),2.)
+		draw_line(Vector2(size.x-8,y),Vector2(size.x,y),Color(HERE,.67),2.)
 	draw_rect(box,SHELL,false,2)
 	_compass()
 	var me := _project(_origin)
@@ -143,6 +151,7 @@ func _draw() -> void:
 	for corner in _points:route.append(_project(corner))
 	if route.size()>1:
 		draw_polyline(route,Color(INK,.95),12,true)
+		draw_polyline(route,Color(GOLD,.26),12,true)
 		draw_polyline(route,GOLD,5,true)
 	for i in _pins.size():
 		var toward := _centers[i]

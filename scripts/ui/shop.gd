@@ -5,6 +5,7 @@ const Work := preload("res://scripts/work_system.gd")
 const Product := preload("res://scripts/nightline/product.gd")
 const Inspection := preload("res://scripts/nightline/inspection.gd")
 const Print := preload("res://scripts/nightline/print.gd")
+const Art := preload("res://scripts/ui/signal_art.gd")
 const DEPTS := ["UPGRADES","RIGS","FIREWALLS","IMPLANTS","SUPPLIES","STYLE","TROPHIES","SELL"]
 const SLOTS := {"rig":"RIGS","implant":"IMPLANTS","firewall":"FIREWALLS"}
 
@@ -22,14 +23,16 @@ var _alert: Label
 
 func _ready() -> void:
 	theme = UITheme.theme()
-	add_theme_stylebox_override("panel",UITheme.surface(0,UITheme.INK))
+	Print.background(self)
 	var col := Print.column(Print.frame(self,23,750),12)
 	var top := Print.row(col,18)
+	Art.badge(top,"bag",42,UITheme.MAGENTA)
 	Print.label(top,"PAWN SHOP",46,UITheme.PAPER,UITheme.DISPLAY)
-	Print.space(top)
+	Art.rail(top,false,UITheme.MAGENTA)
 	_cash = Print.label(top,"",36,UITheme.MINT,UITheme.STRONG)
 	var picture := Print.image(col,Print.scene(1),Vector2(0,116))
 	picture.name = "Market"
+	Art.brackets(picture,UITheme.MAGENTA)
 	var categories := GridContainer.new()
 	categories.columns = 4
 	categories.add_theme_constant_override("h_separation",8)
@@ -51,7 +54,7 @@ func _ready() -> void:
 	_scroll.scroll_deadzone = 13
 	col.add_child(_scroll)
 	_rows = Print.column(_scroll,10)
-	Print.button(col,"Back to city",close_shop,false,78)
+	Art.button(Print.button(col,"Back to city",close_shop,false,78),"back",32,UITheme.MAGENTA)
 	GameState.stats_changed.connect(_refresh)
 
 
@@ -104,10 +107,7 @@ func _refresh() -> void:
 	_alert.visible=false
 	_cash.text = "$%d" % GameState.cash
 	for key in _buttons:
-		Print.paint(_buttons[key],UITheme.MINT if key == _shelf else Color("15303e"))
-		if key != _shelf:
-			for prop in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
-				_buttons[key].add_theme_color_override(prop,UITheme.TEXT)
+		Print.select(_buttons[key],key == _shelf,UITheme.MAGENTA)
 	Print.clear(_rows)
 	var goal := Work.goal_info(GameState)
 	var stats := GameState.combat_stats()

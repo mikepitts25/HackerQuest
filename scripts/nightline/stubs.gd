@@ -9,7 +9,7 @@ var _end := 0
 var _choices := {}
 
 
-func mount(parent: Control, prologue := false, last := false) -> void:
+func mount(parent: Control, prologue := false, last := false, still := false) -> void:
 	name = "Ticket"
 	parent.add_child(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -22,7 +22,7 @@ func mount(parent: Control, prologue := false, last := false) -> void:
 	for i in 6:
 		var id: String = _choices.get(Line.ORDER[i],"")
 		var tint := UITheme.MUTED if id=="" else (UITheme.MINT if id=="V" else UITheme.GOLD)
-		var fill := Color("102b37") if id=="" else tint
+		var fill := UITheme.GLASS if id=="" else tint
 		var text := "%02d\n%s" % [i+1,PLACES[i] if id=="" else ("VOICE" if id=="V" else "FARE")]
 		var card := Print.box(layout,fill,5)
 		card.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -32,7 +32,7 @@ func mount(parent: Control, prologue := false, last := false) -> void:
 		type.accessibility_name = PLACES[i].capitalize()+" "+(text.get_slice("\n",1) if id!="" else "waiting")
 		card.draw.connect(_punch.bind(card))
 	if last: _end = 6
-	_elapsed = 1. if GameState.reduced_motion else 0.
+	_elapsed = 1. if GameState.reduced_motion or still else 0.
 	set_process(_elapsed<1.)
 
 

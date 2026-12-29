@@ -2,6 +2,7 @@ extends RefCounted
 const Work = preload("res://scripts/work_system.gd")
 const Catalog = preload("res://scripts/work_catalog.gd")
 const Print := preload("res://scripts/nightline/print.gd")
+const Art := preload("res://scripts/ui/signal_art.gd")
 const Dispatch := preload("res://scripts/nightline/dispatch.gd")
 const Key := preload("res://scripts/nightline/instrument_key.gd")
 const Contacts := preload("res://scripts/nightline/job_contacts.gd")
@@ -47,7 +48,7 @@ func show_source(id: String) -> void:
 	var ready: bool = patch and not GameState.has_computer and GameState.cash>=laptop.price
 	var offers := Work.offers(GameState,id)
 	var art := 0 if patch else int(Dispatch.ART[offers[0].kind])
-	Print.image(modal.rows,Print.scene(art,Print.Trades),Vector2(0,164))
+	Art.brackets(Print.image(modal.rows,Print.scene(art,Print.Trades),Vector2(0,164)),UITheme.MINT)
 	_heading("%s    /    DAY %d" % [GameData.DISTRICTS[source.district].name.to_upper(),GameState.day],
 		"$%d    •    %d/3 JOBS" % [GameState.cash,GameState.active_jobs.size()])
 	if ready:
@@ -157,7 +158,9 @@ func journal(target: Dictionary) -> void:
 	if target != modal and hud._world.has_method("follow") and not GameState.trace_active:
 		var bar := Print.row(target.rows)
 		Print.label(bar,"PAID JOBS   /   %d OF 3" % GameState.active_jobs.size(),24,UITheme.MINT,UITheme.HEAD,true)
-		Print.button(bar,"Find work",_directory).name = "FindJobs"
+		var browse := Print.button(bar,"Find work",_directory)
+		browse.name = "FindJobs"
+		Art.button(browse,"work",32,UITheme.MINT)
 	elif not GameState.active_jobs.is_empty():
 		hud._modal_label(target,"YOUR ACTIVE WORK",UITheme.MINT,22)
 	for job in GameState.active_jobs.duplicate(true):
@@ -355,6 +358,7 @@ func _portrait(row: Control, target: String, side: float) -> void:
 	var face := Print.tile(Print.Platform,GameState.platform_stage(),2) if target=="desk" else Print.face(target)
 	var image := Print.image(row,face,Vector2(side,side))
 	image.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Art.brackets(image,UITheme.MINT,4.)
 
 
 func _introduction(job: Dictionary, stage: Dictionary) -> void:
@@ -508,7 +512,7 @@ func show_stage(uid: String) -> void:
 func _saved_stop(job: Dictionary, kind: String, uid: String) -> void:
 	if not job.started:
 		var frame: int = Dispatch.ART.get(kind,1)
-		Print.image(modal.rows,Print.scene(frame,Print.Trades),Vector2(0,218))
+		Art.brackets(Print.image(modal.rows,Print.scene(frame,Print.Trades),Vector2(0,218)),UITheme.MINT)
 	_heading("%s    /    STOP %d OF %d" % [Dispatch.TRADE.get(kind,"JOB").to_upper(),job.step,job.steps_total],
 		"$%d ON COMPLETION" % job.cash)
 	if not job.started:
@@ -583,12 +587,12 @@ func _draw_puzzle(job: Dictionary) -> void:
 
 
 func _packet_queue(packets: Array, current: int) -> void:
-	var line := Print.row(Print.box(modal.rows,Color("071923"),9),7)
+	var line := Print.row(Print.box(modal.rows,UITheme.WELL,9),7)
 	line.name = "WorkStrip"
 	Print.label(line,"> RX",23,UITheme.MINT,UITheme.mono_font())
 	for i in packets.size():
 		var ink := UITheme.GOLD if i==current else (UITheme.MINT if i<current else UITheme.MUTED)
-		var cell := Print.box(line,Color("47371c") if i==current else UITheme.GLASS,7)
+		var cell := Print.box(line,UITheme.CAUTION if i==current else UITheme.GLASS,7)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var text: String = packets[i] if i<current else ("_" if i==current else "···")
 		var slot := Print.label(cell,text,22,ink,UITheme.mono_font())
@@ -600,7 +604,7 @@ func _strip(labels: Array, current: int) -> void:
 	line.name = "WorkStrip"
 	for i in labels.size():
 		var ink := UITheme.GOLD if i==current else (UITheme.MINT if i<current else UITheme.MUTED)
-		var fill := Color("244752") if i!=current else Color("503e22")
+		var fill := UITheme.KEY if i!=current else UITheme.CAUTION
 		var slot := Print.box(line,fill,8)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var text: String = labels[i]
@@ -610,7 +614,7 @@ func _strip(labels: Array, current: int) -> void:
 
 
 func _draw_racks(spec: Dictionary, n: int) -> void:
-	var panel := Print.column(Print.box(modal.rows,Color("193845"),10),2)
+	var panel := Print.column(Print.box(modal.rows,UITheme.GLASS,10),2)
 	for j in range(0,spec.racks.size(),2):
 		var line := Print.row(panel,10)
 		for index in [j,j+1]:

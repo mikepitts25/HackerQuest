@@ -1,30 +1,34 @@
 class_name UITheme
-## Harbor transit palette. Shared geometry and bundled fonts keep mobile,
-## desktop and headless layout measurements consistent.
-const GOLD := Color("ffbe43")
-const MINT := Color("57f1d7")
-const CORAL := Color("ff8069")
-const PAPER := Color("fff3d4")
-const MUTED := Color("a6c4ca")
-const GLASS := Color("0d2833")
-const LINE := Color("2a4d56")
-const GREEN := MINT
+## Night Line. Yellow marks the next action, cyan the live circuit, pink an
+## incoming signal. Muted text and inactive controls stay legible on dark glass.
+const GOLD := Color("ffdb43")
+const MINT := Color("46f6f1")
+const CORAL := Color("ff8097")
+const PAPER := Color("fffaff")
+const MUTED := Color("b0bfdd")
+const GLASS := Color("141f3d")
+const LINE := Color("374c70")
+const GREEN := Color("6cf8bb")
 const CYAN := MINT
-const MAGENTA := Color("eb9bec")
-const INK := Color("06141e")
-const TEXT := Color("e6f4f2")
+const MAGENTA := Color("ff68bf")
+const VIOLET := Color("ba9cff")
+const INK := Color("070b1c")
+const WELL := Color("0d142c")
+const KEY := Color("1b2b4d")
+const LIVE := Color("0b4255")
+const CAUTION := Color("483713")
+const ALERT := Color("4a1b37")
+const TEXT := Color("e9f2ff")
 const DISPLAY := preload("res://assets/fonts/BarlowCondensed-BlackItalic.ttf")
 const HEAD := preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
 const STRONG := preload("res://assets/fonts/BarlowSemiCondensed-Bold.ttf")
 const BODY := preload("res://assets/fonts/BarlowSemiCondensed-Medium.ttf")
+const Plate := preload("res://scripts/ui/rail_plate.gd")
 
 static var _theme: Theme
 static var _mono: SystemFont
 
 
-
-# Monospace stack — resolves to whatever the OS has (Menlo on macOS/iOS,
-# Consolas on Windows, a droid mono on Android). The terminal look for free.
 static func mono_font() -> SystemFont:
 	if _mono == null:
 		_mono = SystemFont.new()
@@ -43,17 +47,33 @@ static func ui_font() -> Font:
 	return BODY
 
 
+## Square-edged insets for tables, gauges and other continuous surfaces.
 static func surface(radius := 10, color := GLASS) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
-	style.set_corner_radius_all(radius)
+	style.set_corner_radius_all(mini(radius,4))
 	style.set_border_width_all(1)
-	style.border_color = Color(1, 1, 1, 0.07)
+	style.border_color = LINE
 	style.set_content_margin_all(16)
-	style.shadow_color = Color(0, 0, 0, 0.22)
-	style.shadow_size = 8
-	style.shadow_offset = Vector2(0, 4)
 	return style
+
+
+static func panel(color := GLASS, pad := 14, accent := Color.TRANSPARENT, sheet := false) -> StyleBox:
+	var edge := LINE.lerp(accent,.24 if sheet else .10) if accent.a > 0. else LINE
+	return Plate.new(Plate.Kind.SHEET if sheet else Plate.Kind.PANEL, color, edge, accent, pad)
+
+
+static func cap(fill: Color, state: String, kind := Plate.Kind.ACTION, accent := Color.TRANSPARENT, pad := 10) -> StyleBox:
+	var down := state == "pressed"
+	var hot := state == "hover"
+	# Keep dark lettering readable on a held coral or pink action.
+	var depth := .07 if kind == Plate.Kind.ACTION else .22
+	var base := fill.lightened(.04 if kind == Plate.Kind.SELECTED else .1) if hot else (fill.darkened(depth) if down else fill)
+	var edge := accent if accent.a > 0. else fill.lightened(.38)
+	if kind == Plate.Kind.BUTTON: edge = LINE.lightened(.12)
+	if (hot or down) and kind != Plate.Kind.SELECTED:
+		edge = PAPER if kind == Plate.Kind.ACTION else MINT
+	return Plate.new(kind, base, edge, accent, pad, down)
 
 
 static func _build() -> Theme:
@@ -61,53 +81,38 @@ static func _build() -> Theme:
 	t.default_font = ui_font()
 	t.default_font_size = 21
 	t.set_font("font", "Button", STRONG)
-	t.set_stylebox("normal", "Button", _btn(Color("193946"), Color(1, 1, 1, 0.06)))
-	t.set_stylebox("hover", "Button", _btn(Color("215363"), Color(CYAN, 0.35)))
-	t.set_stylebox("pressed", "Button", _btn(Color("13636a"), Color("82efd3")))
-	t.set_stylebox("disabled", "Button", _btn(Color("112935"), Color(1, 1, 1, 0.03)))
-	var ring := _btn(Color.TRANSPARENT, Color("fff7ca"))
-	ring.draw_center = false
-	ring.set_border_width_all(4)
-	ring.set_expand_margin_all(3)
-	ring.shadow_color = Color("020e16")
-	ring.shadow_size = 3
+	t.set_stylebox("normal", "Button", cap(KEY,"normal",Plate.Kind.BUTTON,Color.TRANSPARENT,12))
+	t.set_stylebox("hover", "Button", cap(Color("1d3a5e"),"hover",Plate.Kind.BUTTON,Color.TRANSPARENT,12))
+	t.set_stylebox("pressed", "Button", cap(LIVE,"pressed",Plate.Kind.SELECTED,MINT,12))
+	t.set_stylebox("disabled", "Button", panel(Color("10192f"),10))
+	var ring := Plate.new(Plate.Kind.FOCUS, Color.TRANSPARENT, PAPER)
 	t.set_stylebox("focus", "Button", ring)
 	t.set_stylebox("focus", "HSlider", ring)
 	for grip: String in ["grabber","grabber_highlight"]:
 		t.set_icon(grip,"HSlider",preload("res://assets/ui/icons/fader.svg"))
 	for key: String in ["slider","grabber_area","grabber_area_highlight"]:
 		var bar := StyleBoxFlat.new()
-		bar.bg_color = Color("3d606f") if key=="slider" else (MINT if key=="grabber_area" else GOLD)
-		bar.set_corner_radius_all(7)
+		bar.bg_color = LINE if key=="slider" else (MINT if key=="grabber_area" else GOLD)
+		bar.set_corner_radius_all(2)
 		bar.set_content_margin(SIDE_TOP,6)
 		bar.set_content_margin(SIDE_BOTTOM,6)
 		t.set_stylebox(key,"HSlider",bar)
+	for key: String in ["scroll","grabber","grabber_highlight","grabber_pressed"]:
+		var track := StyleBoxFlat.new()
+		track.bg_color = WELL if key=="scroll" else (LINE.lightened(.27) if key=="grabber" else MINT)
+		track.set_content_margin_all(4)
+		t.set_stylebox(key,"VScrollBar",track)
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
-	t.set_color("font_pressed_color", "Button", Color.WHITE)
-	t.set_color("font_disabled_color", "Button", Color("839ea7"))
-	t.set_font_size("font_size", "Button", 21)
-	t.set_stylebox("panel", "PanelContainer", surface())
+	t.set_color("font_pressed_color", "Button", MINT)
+	t.set_color("font_focus_color", "Button", PAPER)
+	t.set_color("font_disabled_color", "Button", Color("92a2c2"))
+	t.set_font_size("font_size", "Button", 22)
+	t.set_stylebox("panel", "PanelContainer", panel())
 	t.set_color("font_color", "Label", TEXT)
-	var edit := surface(12, Color("0d1728"))
-	edit.shadow_size = 0
-	t.set_stylebox("normal", "LineEdit", edit)
-	var focused := edit.duplicate()
-	focused.border_color = Color("82efd3")
-	t.set_stylebox("focus", "LineEdit", focused)
+	t.set_stylebox("normal", "LineEdit", panel(WELL,16,MINT))
+	t.set_stylebox("focus", "LineEdit", ring)
 	t.set_color("font_color", "LineEdit", TEXT)
-	t.set_color("caret_color", "LineEdit", Color("82efd3"))
+	t.set_color("caret_color", "LineEdit", MINT)
+	t.set_color("font_placeholder_color","LineEdit",MUTED)
 	return t
-
-
-static func _btn(bg: Color, border: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.set_corner_radius_all(8)
-	sb.set_border_width_all(1)
-	sb.border_color = border
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 12
-	sb.content_margin_bottom = 12
-	return sb

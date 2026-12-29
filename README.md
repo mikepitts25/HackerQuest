@@ -4,6 +4,10 @@ Train Nine went under the bay twelve years ago. Tonight the ticket machine in th
 
 A single-player, offline, portrait RPG in Godot. Repair damaged files, rebuild calls, read your rivals’ next moves and decide which voices to bring home. The terminal, jobs and network names belong to the fiction. Gameplay never needs a real account or a connection to a target.
 
+[![Night Line title, character creator and Plaza](docs/night-line/neon/preview.jpg)](docs/night-line/neon/README.md)
+
+[Compare 12 screens before and after the redesign](docs/night-line/neon/index.html) · [Interface guide and checks](docs/night-line/neon/README.md)
+
 [See the hacking puzzles in game](docs/night-line/patches/README.md) · [Earlier visual comparison](docs/night-line/compare.html) · [Read the design review](docs/night-line/assessment.md) · [Design brief](docs/night-line/design.md) · [Artwork and voices](docs/night-line/art.md)
 
 ## Play
@@ -14,9 +18,9 @@ A single-player, offline, portrait RPG in Godot. Repair damaged files, rebuild c
 
 ## The first ride
 
-Choose **Settings** to adjust audio, reduced motion and escape times. Choose **New game**, create an operator, then select **Go home**. Your last battery has just died on [Platform 4B](docs/night-line/first-power/arrival.png), the abandoned station where you live.
+Choose **Settings** to adjust audio, reduced motion and escape times. Choose **New game**, create an operator, then select **Go home**. Your last battery has just died on [Platform 4B](docs/night-line/neon/arrival.jpg), the abandoned station where you live.
 
-Tap the repairs bench or **Read the power log**. Compare the [last technician’s tests](docs/night-line/first-power/log.png), then edit the four digits to power your lamp and radio. Each 1 runs a device. The night supply can run two. **Write signal** changes what lights up. **Hint** gives you a clue. Resetting a tripped breaker keeps your edit. Take your time and retry for free.
+Tap the repairs bench or **Read the power log**. Compare the [last technician’s tests](docs/night-line/neon/power.jpg), then edit the four digits to power your lamp and radio. Each 1 runs a device. The night supply can run two. **Write signal** changes what lights up. **Hint** gives you a clue. Resetting a tripped breaker keeps your edit. Take your time and retry for free.
 
 When the radio answers, choose one live switch to blink for a single beat. **Menu → Save and return to title** lets you come back mid-call.
 
@@ -32,10 +36,10 @@ Take the stairs and choose **Answer relay** in the Plaza. The ticket printer has
 
 ## Your operator
 
-Start with a handle and background on [Profile](docs/night-line/screens/operator-profile.png). The background gives a perk. Gender is an optional label on your operator card. You can mix any styles.
+Start with a handle and background on [Profile](docs/night-line/neon/creator.jpg). The background gives a perk. Gender is an optional label on your operator card. You can mix any styles.
 
-* **Hair** lets you try [12 cuts](docs/night-line/screens/operator-cuts.png) in 12 colors. Your hat comes off automatically in this tab and goes back on when you leave it.
-* **Features** changes your eyes, brows, lashes, facial hair and glasses. **[Makeup](docs/night-line/screens/operator-makeup.png)** adds eye shadow, blush, lipstick, freckles and face markings. Drag the preview to turn, or use the arrows.
+* **Hair** lets you try [12 cuts](docs/night-line/neon/hair.jpg) in 12 colors. Your hat comes off automatically in this tab and goes back on when you leave it.
+* **Features** changes your eyes, brows, lashes, facial hair and glasses. **[Makeup](docs/night-line/neon/makeup.jpg)** adds eye shadow, blush, lipstick, freckles and face markings. Drag the preview to turn, or use the arrows.
 * **Style** changes your build, outfit, hat and headphones. **Shuffle** tries a new combination of hair, facial details and headphones. **Undo** takes back one change or an entire shuffle.
 
 Already playing? Open **More → Edit look** to change your appearance for free. You can wear clothes and hats you own. **Save changes** keeps your existing story, handle, background and perks. **Cancel** discards your edits.

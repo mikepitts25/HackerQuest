@@ -26,17 +26,15 @@ func refresh(patch: Patch, hint: int) -> void:
 	var queued := _order >= 0
 	var suggested := hint == index
 	_accent = UITheme.GOLD if suggested else (UITheme.MINT if queued else UITheme.MUTED)
-	var ink := Color("514021") if suggested else (Color("124441") if queued else Color("123340"))
+	var ink := UITheme.CAUTION if suggested else (UITheme.LIVE if queued else UITheme.KEY)
 	var title := Patch.KEYS[index] + ". " + text.replace("·"," dot ")
 	if suggested: title = "Hint. " + title
 	if _hot: title += ". Adds Heat."
 	if queued: title += " Step %d. Press to rewind to before this command." % (_order+1)
 	accessibility_name = title
 	for status: String in ["normal","hover","pressed"]:
-		var panel := UITheme.surface(8,ink.lightened(.08) if status=="hover" else (ink.darkened(.24) if status=="pressed" else ink))
-		panel.shadow_size = 0
-		panel.set_border_width_all(3 if queued or suggested else 2)
-		panel.border_color = _accent if queued or suggested else UITheme.LINE
+		var kind := UITheme.Plate.Kind.SELECTED if queued or suggested else UITheme.Plate.Kind.BUTTON
+		var panel := UITheme.cap(ink,status,kind,_accent,8)
 		panel.content_margin_left = 58
 		panel.content_margin_right = 40
 		panel.content_margin_top = 8
@@ -50,6 +48,7 @@ func refresh(patch: Patch, hint: int) -> void:
 func _draw() -> void:
 	var y := size.y*.5 + (2 if is_pressed() else 0)
 	draw_rect(Rect2(10,y-21,40,42),UITheme.INK)
+	draw_rect(Rect2(10,y-21,40,42),Color(_accent,.38),false,2.)
 	draw_string(UITheme.HEAD,Vector2(10,y+9),Patch.KEYS[index],HORIZONTAL_ALIGNMENT_CENTER,40,26,_accent)
 	var x := size.x - 26.
 	if _order >= 0:

@@ -1,6 +1,7 @@
 extends Panel
 ## The case on the counter. Never change equipment when browsing.
 const Print := preload("res://scripts/nightline/print.gd")
+const Art := preload("res://scripts/ui/signal_art.gd")
 const Product := preload("res://scripts/nightline/product.gd")
 const Operator := preload("res://scripts/nightline/operator.gd")
 const Turntable := preload("res://scripts/nightline/turntable.gd")
@@ -16,9 +17,10 @@ func open(id: String, catalog: Dictionary, description: String, action: String, 
 	item=id
 	name="Inspection"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_theme_stylebox_override("panel",UITheme.surface(0,UITheme.INK))
+	Print.background(self)
 	var col := Print.column(Print.frame(self,28,710),15)
 	var title := Print.row(col)
+	Art.badge(title,"bag",35,UITheme.MAGENTA)
 	Print.label(title,"PAWN SHOP    /    "+("FITTING ROOM" if id in GameData.COSMETICS else "INSPECT"),25,UITheme.MUTED,UITheme.HEAD,true)
 	Print.label(title,"$%d" % GameState.cash,31,UITheme.MINT,UITheme.STRONG)
 	Print.label(col,catalog.name.to_upper(),45,UITheme.PAPER,UITheme.DISPLAY,true)
@@ -43,6 +45,7 @@ func open(id: String, catalog: Dictionary, description: String, action: String, 
 		var photo := Print.image(sheet,Product.illustration(id),Vector2(0,268),TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 		photo.name="ItemPhoto"
 		photo.size_flags_vertical=SIZE_EXPAND_FILL
+		Art.brackets(photo,UITheme.MAGENTA,8.)
 	var gear := id in GameData.GEAR
 	var detail: String = catalog.desc
 	if gear:
@@ -66,6 +69,7 @@ func open(id: String, catalog: Dictionary, description: String, action: String, 
 	_alert.visible=alert!=""
 	var steps := Print.row(col,12)
 	_back=Print.button(steps,"Back",close)
+	Art.button(_back,"back",32,UITheme.MAGENTA)
 	_back.name="BackToShelf"
 	_back.custom_minimum_size.x=168
 	_action=Print.button(steps,action,perform if perform.is_valid() else close,true,88)

@@ -29,7 +29,7 @@ func mount(parent: Control, blinking: bool) -> void:
 	Print.space(head)
 	Print.label(head, "LAST TESTS", 23, UITheme.MUTED, UITheme.HEAD)
 	for id: String in Power.LOG:
-		var row := _row(list, Color("091e28") if _tests.size() % 2 == 0 else Color("0d2530"), 53)
+		var row := _row(list, UITheme.WELL if _tests.size() % 2 == 0 else UITheme.GLASS, 53)
 		_tests.append(row)
 		Print.label(row, id, 25, UITheme.TEXT, UITheme.HEAD).size_flags_horizontal = SIZE_EXPAND_FILL
 		var digits := Power.digits(Power.LOG[id])
@@ -90,17 +90,11 @@ func update_panel(panel: Power, hint: int) -> void:
 		key.accessibility_name = "Bit %d, %s" % [i + 1, "on" if active else "off"]
 		key.accessibility_description = ("Selected to blink" if selected else "Select to blink") if blink else "Tap to switch"
 		var ink := UITheme.GOLD if selected else (UITheme.MINT if active else UITheme.MUTED)
-		var fill := Color("534228") if selected else (Color("114a4c") if active else Color("0c222c"))
+		var fill := UITheme.CAUTION if selected else (UITheme.LIVE if active else UITheme.WELL)
+		var kind := UITheme.Plate.Kind.SELECTED if active else UITheme.Plate.Kind.BUTTON
 		for state: String in ["normal", "hover", "pressed"]:
-			var skin := UITheme.surface(10, fill.lightened(.09) if state == "hover" else (fill.darkened(.32) if state == "pressed" else fill))
-			skin.shadow_size = 0
-			skin.set_content_margin_all(5)
-			skin.border_color = ink if active else Color("38606b")
-			skin.set_border_width_all(2)
-			skin.border_width_bottom = 9 if selected else (5 if active else 2)
-			key.add_theme_stylebox_override(state, skin)
-		for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			key.add_theme_color_override(state, ink)
+			key.add_theme_stylebox_override(state, UITheme.cap(fill, state, kind, ink, 5))
+		Print.ink(key, ink)
 		for j in _tests.size():
 			var cell := _tests[j].get_child(i + 1) as Label
 			var compare := i == (2 if j < 2 else 0)
@@ -115,7 +109,7 @@ func update_panel(panel: Power, hint: int) -> void:
 func _trace() -> void:
 	var pitch := CELL + GAP
 	for y: float in [2., _wave.size.y - 2.]:
-		_wave.draw_dashed_line(Vector2(0, y), Vector2(_wave.size.x, y), Color("46727a"), 1.5, 6.)
+		_wave.draw_dashed_line(Vector2(0, y), Vector2(_wave.size.x, y), UITheme.LINE, 1.5, 6.)
 	var last := Vector2(0, _wave.size.y - 2.)
 	for i in 4:
 		var y := 2. if _pattern & (8 >> i) else _wave.size.y - 2.

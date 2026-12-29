@@ -4,6 +4,7 @@ extends Control
 ## which the player reads each physics frame. Works with mouse on desktop via
 ## touch emulation (enabled in project settings).
 
+const STICK := preload("res://assets/ui/movement_stick.svg")
 const DEAD_ZONE := 0.2
 
 var _touch_index := -1
@@ -47,17 +48,11 @@ func _release() -> void:
 
 
 func _draw() -> void:
-	var center := size / 2.0
-	var radius := size.x / 2.0 - 10.0
-	var active := _vec.length() > DEAD_ZONE
-	draw_circle(center, radius, Color("101d30", 0.72))
-	draw_arc(center, radius, 0, TAU, 64, Color("b9d3e5", 0.16), 1.5, true)
-	for i in 4:
-		var dir := Vector2.RIGHT.rotated(i * PI / 2.0)
-		var p := center + dir * (radius - 17)
-		var side := dir.orthogonal() * 3.5
-		draw_polyline(PackedVector2Array([p - dir * 4 + side, p, p - dir * 4 - side]), Color("b9d3e5", 0.32), 1.5, true)
-	var knob := center + _vec * (radius - 28.0)
-	draw_circle(knob + Vector2(0, 3), 27, Color(0, 0, 0, 0.18))
-	draw_circle(knob, 26, Color("8af0d8") if active else Color("d2e1e9", 0.90))
-	draw_circle(knob, 6, Color("18313e", 0.45))
+	# Two regions of one sheet batch together. Only the knob follows a drag.
+	var center := size * .5
+	var side := minf(size.x, size.y)
+	var row := STICK.get_height() * .5
+	var y := row if _vec.length() > DEAD_ZONE else 0.
+	var knob := center + _vec * (side * .5 - 38.)
+	draw_texture_rect_region(STICK,Rect2(center-Vector2.ONE*side*.5,Vector2.ONE*side),Rect2(0,y,row,row))
+	draw_texture_rect_region(STICK,Rect2(knob-Vector2.ONE*side*.2,Vector2.ONE*side*.4),Rect2(row,y+row*.3,row*.4,row*.4))

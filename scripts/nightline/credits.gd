@@ -2,6 +2,7 @@ extends Control
 ## Ship attribution with the offline game. The engine supplies the notice
 ## for the running build, including the version in the exported template.
 const Print := preload("res://scripts/nightline/print.gd")
+const Art := preload("res://scripts/ui/signal_art.gd")
 var _scroll: ScrollContainer
 var _about: Control
 var _notice: Label
@@ -16,6 +17,7 @@ func open() -> void:
 	Print.background(self)
 	var stack := Print.column(Print.frame(self,28,680),16)
 	var head := Print.row(stack)
+	Art.badge(head,"star",44,UITheme.GOLD)
 	Print.label(head,"CREDITS",53,UITheme.PAPER,UITheme.DISPLAY,true)
 	var back := Print.button(head,"Back",_close)
 	back.name = "CloseCredits"
@@ -56,7 +58,7 @@ func _credit(title: String, detail: String) -> void:
 
 func _select(index: int) -> void:
 	for i in _tabs.size():
-		Print.paint(_tabs[i],UITheme.MINT if i==index else Color("94acb7"))
+		Print.select(_tabs[i],i == index)
 	_about.visible = index==0
 	_notice.visible = index>0
 	_foot.visible = index>0

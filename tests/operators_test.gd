@@ -110,6 +110,7 @@ func _slots() -> void:
 	await _save_return()
 	if failures:return
 	ok(current_scene._latest==1 and current_scene._info.handle=="Pulse","Most recent saved operator")
+	ok(current_scene._reflection == null, "Continuing a reduced-motion profile skips the title reflection")
 	var pulse := _file(1)
 	if not await press("NewGame"):return
 	if not await press("NewSlot3"):return
@@ -133,6 +134,14 @@ func _slots() -> void:
 	if failures:return
 	ok(current_scene._latest==2 and gs.peek_save(2).voices==1 and _file(0)==original and _file(1)==pulse,"Independent latest story")
 	var third := _file(2)
+	for resolution in [Vector2i(360,640),Vector2i(393,852),Vector2i(600,800)]:
+		root.size = resolution
+		await wait_n(8)
+		var bounds: Rect2 = current_scene._menu.get_global_rect()
+		ok(root.get_visible_rect().grow(1.).encloses(bounds),"Long returning handle and actions fit "+str(resolution))
+		ok(not current_scene._logo.get_global_rect().intersects(bounds),"Returning menu clears the wordmark")
+		ok(owner()==button(current_scene,"Continue"),"Continue stays selected through resizing")
+		await snap("returning_"+str(resolution.x))
 	if not await press("NewGame"):return
 	var book := current_scene.get_node("Operators")
 	for resolution in [Vector2i(360,640),Vector2i(393,852),Vector2i(600,800)]:

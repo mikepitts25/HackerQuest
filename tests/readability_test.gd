@@ -19,7 +19,14 @@ func scenario() -> void:
 	change_scene_to_file("res://scenes/ui/title_screen.tscn")
 	await scene_changed
 	await wait_n(9)
+	ok(current_scene._reflection == null,"Reduce motion keeps the title lettering still")
+	await _with_insets(current_scene._frame)
+	await view(current_scene,"title_insets")
+	var logo: Rect2 = current_scene._logo.get_global_rect()
+	ok(logo.position.y >= 118. and logo.end.y + 42. < root.get_visible_rect().size.y * .30,
+		"The title and subtitle fit between the sensor and the jellyfish")
 	var start := button(current_scene,"NewGame")
+	ok(start.get_global_rect().end.y <= 1206.,"New game clears the home indicator")
 	var touch := InputEventMouseButton.new()
 	touch.button_index=MOUSE_BUTTON_LEFT
 	touch.pressed=true
@@ -78,6 +85,9 @@ func scenario() -> void:
 	var dock := hud.get_node("NavigationDock")
 	ok(status.position.y>=118. and dock.get_global_rect().end.y<=1206.,"Injected sensor and home-indicator margins")
 	ok(hud.get_node("ActionButton").get_global_rect().end.y<dock.get_global_rect().position.y,"Separate action and navigation targets")
+	for meter: Dictionary in hud._bars.values():
+		ok(meter.bar.accessibility_name == meter.label.text and meter.label.text != "", "Gauge exposes its visible value")
+		ok(meter.label.get_visible_line_count() == 1, "Vital fits a single line")
 	hud._layout_safe_hud()
 	gs.notify("SIGNAL FOUND    /    A message with enough space for an extra explanation.",Color.WHITE)
 	await wait_n(6)
@@ -95,6 +105,7 @@ func scenario() -> void:
 		var parent: Control = root.get_node("Navigation").page()
 		if not ok(parent!=hud and gs.is_ui_locked(),"Open "+menu): continue
 		audit(parent,menu)
+		if menu=="_open_phone": ok(hud._phone_modal.scroll.scroll_vertical==0,"First message stays visible above travel offers")
 		if menu in ["show_goods","_open_wifi","show_settings","MoreButton","_open_phone"]: await snap("test_"+menu)
 		if menu=="MoreButton":
 			if not await press("EditLook",parent):return

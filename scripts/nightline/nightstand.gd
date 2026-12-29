@@ -15,7 +15,7 @@ func open(hud: Control) -> void:
 	name = "Nightstand"
 	theme = UITheme.theme()
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	Print.background(self, Color("06141e",.18))
+	Print.background(self, Color(UITheme.INK,.18))
 	GameState.lock_ui()
 	_up = true
 	_day = GameState.day
@@ -26,7 +26,7 @@ func open(hud: Control) -> void:
 	Print.space(head)
 	Print.label(head,"DAY  %d" % _day,26,UITheme.MINT,UITheme.HEAD)
 	Print.space(col,true)
-	var sheet := Print.column(Print.box(col,Color("081c27",.988),22),14)
+	var sheet := Print.column(Print.box(col,Color(UITheme.WELL,.988),22,UITheme.VIOLET),14)
 	Print.label(sheet,"END YOUR SHIFT?",45,UITheme.PAPER,UITheme.DISPLAY)
 	var row := Print.row(sheet,8)
 	_change(row,"ENERGY",GameState.energy,plan.energy)

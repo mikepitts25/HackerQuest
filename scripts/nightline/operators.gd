@@ -4,6 +4,7 @@ extends Control
 signal continuing(slot: int)
 signal starting(slot: int, replace_existing: bool)
 const Print := preload("res://scripts/nightline/print.gd")
+const Art := preload("res://scripts/ui/signal_art.gd")
 const Operator := preload("res://scripts/nightline/operator.gd")
 const Appearance := preload("res://scripts/nightline/appearance.gd")
 const Model := preload("res://assets/iso/characters/char_player.tscn")
@@ -20,6 +21,7 @@ func open(roster: Array, latest: int) -> void:
 	Print.background(self)
 	var stack := Print.column(Print.frame(self,26,720),18)
 	var head := Print.row(stack)
+	Art.badge(head,"operator",48,UITheme.MAGENTA)
 	Print.label(head, "OPERATORS", 55, UITheme.PAPER, UITheme.DISPLAY)
 	Print.space(head)
 	var back := Print.button(head,"Back",_close)
@@ -59,7 +61,7 @@ func _card(parent: Control, entry: Dictionary, recent: bool) -> Button:
 		Print.space(caption)
 		Print.label(caption,"DAY %d     /     LEVEL %d" % [entry.day,entry.level],22,UITheme.MUTED,UITheme.HEAD)
 		var identity := Print.row(card,18)
-		_avatar(identity,entry)
+		Art.brackets(portrait(identity,entry),accent,2.)
 		var text := Print.column(identity,3)
 		Print.label(text,Appearance.identity(entry.handle.left(16),entry.appearance),34,UITheme.PAPER,UITheme.STRONG,true)
 		var role := str(entry.background).capitalize() if entry.background!="none" else "Operator"
@@ -85,7 +87,7 @@ func _card(parent: Control, entry: Dictionary, recent: bool) -> Button:
 	return resume
 
 
-func _avatar(parent: Control, entry: Dictionary) -> void:
+static func portrait(parent: Control, entry: Dictionary) -> TextureRect:
 	var photo := TextureRect.new()
 	photo.custom_minimum_size = Vector2(114,120)
 	photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -107,6 +109,7 @@ func _avatar(parent: Control, entry: Dictionary) -> void:
 	Operator.dress(avatar,entry.skin,entry.outfit,entry.hat,entry.appearance)
 	photo.texture = view.get_texture()
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	return photo
 
 
 func _ask(slot: int) -> void:
@@ -116,7 +119,7 @@ func _ask(slot: int) -> void:
 	_confirm.name = "Replacement"
 	add_child(_confirm)
 	_confirm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Print.background(_confirm,Color("03111aef"))
+	Print.background(_confirm,Color(UITheme.INK,.93))
 	var body := Print.column(Print.frame(_confirm,34,648))
 	Print.space(body,true)
 	var paper := Print.column(Print.box(body,UITheme.GLASS,24,UITheme.CORAL),17)

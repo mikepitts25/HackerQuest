@@ -72,9 +72,8 @@ func _pick(index: int) -> void:
 		if _selection==i:
 			Print.paint(button,tint)
 		else:
-			Print.paint(button,Color("153946") if on_board else Color("423429"))
-			for prop in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
-				button.add_theme_color_override(prop,tint)
+			Print.paint(button,UITheme.LIVE if on_board else UITheme.CAUTION)
+			Print.ink(button,tint)
 	if _selection<0:
 		_title.text = "THE LAST STOP"
 		_line.text = "The train has stopped. Choose a passenger to listen one last time, or open the doors."

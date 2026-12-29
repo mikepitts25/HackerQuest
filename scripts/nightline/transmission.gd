@@ -5,6 +5,7 @@ signal closed(delivered: bool)
 const Patch := preload("res://scripts/nightline/patch_program.gd")
 const Console := preload("res://scripts/nightline/patch_console.gd")
 const Command := preload("res://scripts/nightline/patch_key.gd")
+const Art := preload("res://scripts/ui/signal_art.gd")
 const Line := preload("res://scripts/nightline/line.gd")
 const Listen := preload("res://scripts/nightline/listen.gd")
 const Print := preload("res://scripts/nightline/print.gd")
@@ -126,7 +127,8 @@ func _header() -> void:
 	var nav := Print.row(_body)
 	var district := str(GameData.DISTRICTS[Line.ORDER[index]].name).to_upper()
 	var label := "NIGHT LINE    /    %02d   %s" % [index + 1,district] if story else "SIGNAL DESK    /    %s" % district
-	Print.label(nav,label,24,UITheme.MINT,UITheme.HEAD,true)
+	Art.badge(nav,"train" if story else "terminal",40,UITheme.MINT)
+	Print.label(nav,label,27,UITheme.MINT,UITheme.HEAD,true)
 	_skip = Print.button(nav,"Leave",_close)
 	_skip.custom_minimum_size.x = 112
 	_skip.name = "Leave"
@@ -134,6 +136,7 @@ func _header() -> void:
 	_art.size_flags_vertical = SIZE_EXPAND_FILL
 	_art.name = "Platform"
 	_art.clip_contents = true
+	Art.brackets(_art, UITheme.GOLD, 7.)
 	var title: String = Line.CHAPTERS[index].name if story else str(info.key).replace("_", " ")
 	_band = Print.box(_art, Color(UITheme.INK,.9),8,UITheme.GOLD)
 	_band.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -145,9 +148,11 @@ func _header() -> void:
 	if story:
 		_person = str(Line.CHAPTERS[index].who).get_slice(" ",0)
 		var radio := Print.row(_body,15)
-		Print.image(radio,Print.face("pix"),Vector2(86,86)).size_flags_vertical = SIZE_SHRINK_CENTER
+		var face := Print.image(radio,Print.face("pix"),Vector2(86,86))
+		face.size_flags_vertical = SIZE_SHRINK_CENTER
+		Art.brackets(face,UITheme.MAGENTA,3.)
 		var copy := Print.column(radio,0)
-		Print.label(copy,"PIX    /    RADIO",20,UITheme.GOLD,UITheme.HEAD)
+		Print.label(copy,"PIX    /    RADIO",20,UITheme.MAGENTA,UITheme.HEAD)
 		Print.label(copy,Line.CHAPTERS[index].call,24,UITheme.TEXT,UITheme.BODY,true)
 	else:
 		Print.label(_body,patch.file.job,24,UITheme.TEXT,UITheme.BODY,true)
@@ -301,15 +306,9 @@ func _update(note := "") -> void:
 		var selected := (i==0)==keep
 		var b := _modes[i]
 		var accent := UITheme.MINT if i==0 else UITheme.GOLD
-		Print.paint(b,Color("124341") if selected and i==0 else (Color("503c22") if selected else UITheme.GLASS))
+		Print.select(b, selected, accent)
 		b.text = ("•  " if selected else "") + b.text.trim_prefix("•  ")
 		b.accessibility_name = b.text + (". Selected target" if selected else ". Change target")
-		for status: String in ["normal","hover","pressed"]:
-			var skin := b.get_theme_stylebox(status) as StyleBoxFlat
-			skin.border_color = accent if selected else UITheme.LINE
-			skin.set_border_width_all(3 if selected else 2)
-		for state: String in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
-			b.add_theme_color_override(state,accent if selected else UITheme.TEXT)
 	_commands.visible = not patch.passed
 	_review.visible = patch.passed
 	_tools.visible = not patch.passed
@@ -433,8 +432,9 @@ func _receipt(result: Dictionary) -> void:
 	var i: int = info.index
 	var c: Dictionary = Line.CHAPTERS[i]
 	var head := Print.row(_col)
+	Art.badge(head, "radio" if story else "terminal",39,UITheme.MINT)
 	Print.label(head, "NIGHT LINE    /    %02d OF 06" % (i + 1) if story else "DESK    /    SITE CONNECTED", 23, UITheme.MINT, UITheme.HEAD)
-	Print.space(head)
+	Art.rail(head, false, UITheme.MAGENTA)
 	if story and result.cargo == "V":
 		Listen.new().mount(head,Line.TAPES[i])
 		Audio.radio(Line.TAPES[i])
@@ -454,6 +454,7 @@ func _receipt(result: Dictionary) -> void:
 	if story and kept:
 		var token := Print.face("mara" if i == 0 else "lio") if i in [0,5] else Print.keepsake(i)
 		var art := Print.image(content,token,Vector2(144,144))
+		Art.brackets(art)
 		art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var card := Print.column(content,8)
 	if story:

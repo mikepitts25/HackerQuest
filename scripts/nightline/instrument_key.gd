@@ -1,8 +1,8 @@
 extends Button
 ## Working parts of the packet monitor, test bench and tape rack. Draw
 ## on a real focusable Button so the same control serves pointer and pad.
-const TRIM := Color("70939d")
-const TRAY := Color("071923")
+const TRIM := Color("95abce")
+const TRAY := UITheme.INK
 const WIRE := [Color("ff7545"),Color("f9bb49"),Color("54d9d4"),Color("e27cc2"),Color("adaced"),Color("9ee678")]
 const STAMPS := ["Pearl","Moon","Fin","Sun","Reef","Wing","Star","Wave"]
 var kind: String
@@ -34,18 +34,11 @@ func setup(p: Dictionary, instrument: Dictionary, which: int, reveal: bool, acti
 	for color in ["font_color","font_pressed_color","font_focus_color","font_hover_color",
 			"font_hover_pressed_color","font_disabled_color","font_outline_color"]:
 		add_theme_color_override(color,Color.TRANSPARENT)
+	var state_type := UITheme.Plate.Kind.SELECTED if reveal or done else UITheme.Plate.Kind.BUTTON
+	var tint := UITheme.GOLD if reveal else UITheme.MINT
 	for state in ["normal","hover","pressed","disabled"]:
-		var ink := Color("123441")
-		match state:
-			"pressed": ink = Color("245662")
-			"hover": ink = Color("1b4453")
-			"disabled": ink = Color("0d252f")
-		var metal := UITheme.surface(9,ink)
-		metal.shadow_size = 0
-		metal.set_content_margin_all(4)
-		metal.set_border_width_all(3 if reveal else 2)
-		metal.border_color = UITheme.GOLD if reveal else (Color("33776f") if done else (UITheme.LINE if state=="normal" else UITheme.MUTED))
-		add_theme_stylebox_override(state,metal)
+		var ink := UITheme.WELL if done else UITheme.KEY
+		add_theme_stylebox_override(state,UITheme.cap(ink,state,state_type,tint,4))
 	pressed.connect(action)
 
 

@@ -3,6 +3,7 @@ extends VBoxContainer
 ## so swiping from a destination will not buy a trip or start a confrontation.
 signal travel_requested(district_id: String)
 signal local_requested
+const Art := preload("res://scripts/ui/signal_art.gd")
 const Line := preload("res://scripts/nightline/line.gd")
 const Print := preload("res://scripts/nightline/print.gd")
 
@@ -21,14 +22,16 @@ func rebuild(here: String, has_local := false) -> void:
 	Print.clear(self)
 	add_theme_constant_override("separation",7)
 	var day: Dictionary = GameState.daily_modifier()
-	var header := Print.row(Print.box(self, Color("172e37"), 12, UITheme.GOLD))
+	var header := Print.row(Print.box(self, UITheme.GLASS, 12, UITheme.GOLD))
 	var details := Print.column(header, 3)
-	Print.label(details,"DAY %d    /    %s" % [GameState.day,str(day.name).to_upper()],23,UITheme.GOLD,UITheme.HEAD)
+	Print.label(details,"DAY %d    /    %s" % [GameState.day,str(day.name).to_upper()],23,UITheme.GOLD,UITheme.HEAD,true)
 	Print.label(details,day.desc,21,UITheme.TEXT,UITheme.BODY,true)
 	if has_local:
 		var button := Print.button(header,"Local map",_local)
 		button.name = "LocalMap"
 		Print.paint(button, UITheme.MINT)
+		Art.button(button, "pin", 27, UITheme.INK, 6)
+		button.custom_minimum_size.x = 158
 	_station("home",-1)
 	for i in 6:
 		_station(Line.ORDER[i],i)
@@ -39,17 +42,23 @@ func _station(zone: String, i: int) -> void:
 	var available := GameState.district_unlocked(zone)
 	var tracked := is_tracked_destination(zone)
 	var next := Line.next_stop(GameState) == i
-	var row := Print.row(Print.box(self,Color("173c43") if local else Color("0d2631"),7),12)
-	var disk := Print.label(row,"H" if i < 0 else "%02d" % [i+1],26,UITheme.GOLD if next else UITheme.MUTED,UITheme.HEAD)
-	disk.custom_minimum_size.x = 34
-	disk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if i >= 0:
-		Print.image(row,Print.scene(i),Vector2(103,67))
-	else:
-		Print.image(row,Print.tile(Print.Platform,GameState.platform_stage(),2),Vector2(103,67))
+	var stop := Print.row(self, 9)
+	var marker := Control.new()
+	marker.custom_minimum_size.x = 55
+	marker.mouse_filter = MOUSE_FILTER_IGNORE
+	stop.add_child(marker)
+	var onward := i+1 < Line.ORDER.size() and GameState.district_unlocked(Line.ORDER[i+1])
+	marker.draw.connect(_marker.bind(marker,i,local,available,next,onward))
+	var ticket := Print.box(stop, UITheme.LIVE if local else UITheme.WELL, 8)
+	ticket.size_flags_horizontal = SIZE_EXPAND_FILL
+	var row := Print.row(ticket, 12)
+	var view := Print.scene(i) if i >= 0 else Print.tile(Print.Platform, GameState.platform_stage(), 2)
+	var scene := Print.image(row,view,Vector2(108,76))
+	if not available: scene.modulate = Color(.55,.65,.82)
+	if local: Art.brackets(scene,UITheme.MINT,4.)
 	var info := Print.column(row,0)
 	var district: Dictionary = GameData.DISTRICTS[zone]
-	Print.label(info,district.name,25,UITheme.TEXT if available else UITheme.MUTED,UITheme.STRONG,true)
+	Print.label(info,district.name,26,UITheme.TEXT if available else UITheme.MUTED,UITheme.STRONG,true)
 	var note := "Home  /  "+GameState.apartment_name()
 	if i >= 0:
 		var record: String = GameState.line_history.get(zone,"")
@@ -69,12 +78,30 @@ func _station(zone: String, i: int) -> void:
 		conflict = GameData.DISTRICT_TIERS.get(zone,0) > GameData.DISTRICT_TIERS.get(current_district,0)
 		if conflict:
 			note = "%s guards the exit" % GameData.ENEMIES[guard].name
-	Print.label(info,note,20,UITheme.CORAL if conflict else (UITheme.GOLD if tracked or next else UITheme.MUTED),UITheme.BODY,true)
+	Print.label(info,note,21,UITheme.CORAL if conflict else (UITheme.GOLD if tracked or next else UITheme.MUTED),UITheme.BODY,true)
 	var caption := "Here" if local else ("Locked" if not available else ("Face crew" if conflict else "Travel"))
 	var btn := Print.button(row,caption,_travel.bind(zone),next and available and not local and not conflict,70)
 	btn.custom_minimum_size.x = 123
 	btn.add_theme_font_size_override("font_size",21)
 	btn.disabled = not available or local
+	btn.accessibility_name = caption + " · " + district.name + ". " + note
+	if conflict: Print.ink(btn, UITheme.CORAL.lightened(.18))
+	if local: btn.add_theme_color_override("font_disabled_color", UITheme.MINT)
+
+
+func _marker(view: Control, i: int, local: bool, available: bool, next: bool, onward: bool) -> void:
+	var point := (view.size*.5).round()
+	var color := UITheme.MINT if local else (UITheme.GOLD if next else UITheme.MUTED)
+	var track := UITheme.MINT if available else UITheme.LINE
+	if i > -1:
+		view.draw_line(Vector2(point.x, -4.), point, track, 4.)
+	if i < Line.ORDER.size()-1:
+		view.draw_line(point, Vector2(point.x,view.size.y+4.), UITheme.MINT if onward else UITheme.LINE, 4.)
+	if local or next: view.draw_circle(point,27.,Color(color,.20),true,-1.,true)
+	view.draw_circle(point,21.,color if local else UITheme.INK,true,-1.,true)
+	view.draw_circle(point,21.,color if available or next else UITheme.LINE,false,3.,true)
+	var caption := "H" if i < 0 else "%02d" % [i+1]
+	view.draw_string(UITheme.HEAD,Vector2(0,point.y+8),caption,HORIZONTAL_ALIGNMENT_CENTER,view.size.x,24,UITheme.INK if local else color)
 
 
 func _local() -> void:

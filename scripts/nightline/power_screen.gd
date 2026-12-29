@@ -6,6 +6,7 @@ signal room_tapped(point: Vector2)
 signal menu
 signal edit(bit: int)
 const Print := preload("res://scripts/nightline/print.gd")
+const Art := preload("res://scripts/ui/signal_art.gd")
 const Line := preload("res://scripts/nightline/line.gd")
 const Listen := preload("res://scripts/nightline/listen.gd")
 const Console := preload("res://scripts/nightline/power_console.gd")
@@ -27,6 +28,8 @@ var _power: Power
 var _screen := ShaderMaterial.new()
 var _indicator: Label
 var _word: Label
+var _wave: Control
+var _signal := 0
 var _clock: Label
 var _error: Label
 var _hint := 0
@@ -49,11 +52,10 @@ func build(power: Power) -> void:
 	frame = Print.frame(self, 24)
 	var column := Print.column(frame, 13)
 	var top := Print.row(column)
-	var logo := Print.image(top, preload("res://assets/nightline/bell.svg"), Vector2(53,53), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
-	logo.size_flags_vertical = SIZE_SHRINK_CENTER
-	Print.label(top, "NIGHT LINE", 30, UITheme.MINT, UITheme.HEAD)
-	Print.label(top, " /  PLATFORM 4B", 30, UITheme.PAPER, UITheme.HEAD)
-	Print.space(top)
+	Art.badge(top,"train",44,UITheme.MINT)
+	Print.label(top,"NIGHT LINE",31,UITheme.MINT,UITheme.HEAD)
+	Print.label(top," /  PLATFORM 4B",31,UITheme.PAPER,UITheme.HEAD)
+	Art.rail(top,false,UITheme.MAGENTA)
 	pause = Print.button(top, "Menu", menu.emit)
 	pause.name = "PowerMenu"
 	pause.custom_minimum_size.x = 130
@@ -65,14 +67,14 @@ func build(power: Power) -> void:
 	var content := Print.column(scroll, 12 if editing else 16)
 	content.size_flags_vertical = SIZE_EXPAND_FILL
 	_view(content, street)
-	var story: Control = Print.box(content, Color("06141efc"), 18, UITheme.MINT) if street else content
+	var story: Control = Print.box(content, Color(UITheme.INK,.97), 18, UITheme.MINT) if street else content
 	var body := Print.column(story, 10 if editing or power.stage == Stage.PIX else 14)
 	match power.stage:
 		Stage.ARRIVAL:
 			_label(body, "02:16    /    ABANDONED SUBWAY STATION")
 			_title(body, "LEAVE A LIGHT ON")
 			_copy(body, "The radio gets as far as “more rain” before your last battery dies. The lamp goes out. You shift your bedroll one tile to the left.")
-			_label(body, "02:17    /    A PULSE ON THE LINE", UITheme.GOLD)
+			_label(body, "02:17    /    A PULSE ON THE LINE", UITheme.MAGENTA)
 			_copy(body, "Right on time, the empty drinks machine lights up. Eight seconds of pink across the wet tiles.")
 			_copy(body, "The repairs bench caught the signal. If that machine can get power, so can you.", UITheme.MUTED)
 		Stage.LOG_OPEN, Stage.BLINK:
@@ -95,7 +97,7 @@ func build(power: Power) -> void:
 		Stage.PIX:
 			_radio(body, "sister", Line.SISTER)
 			var identity := Print.row(body, 19)
-			Print.image(identity, Print.face("lio"), Vector2(106, 106))
+			Art.brackets(Print.image(identity, Print.face("lio"), Vector2(106, 106)), UITheme.GOLD,4.)
 			var card := Print.column(identity, 2)
 			Print.label(card, "LIO    /    TRAIN 09", 37, UITheme.PAPER, UITheme.DISPLAY, true)
 			_label(card, "PLAZA    /    TICKET WAITING", UITheme.GOLD)
@@ -141,7 +143,7 @@ func _copy(parent: Control, words: String, ink := UITheme.TEXT) -> void:
 func _radio(parent: Control, clip: String, words: String) -> void:
 	var box := Print.column(Print.box(parent, UITheme.GLASS, 17, UITheme.GOLD), 8)
 	var row := Print.row(box, 17)
-	Print.image(row, Print.face("pix"), Vector2(85, 85))
+	Art.brackets(Print.image(row, Print.face("pix"), Vector2(85, 85)), UITheme.GOLD,3.)
 	_label(row, "PIX    /    RADIO", UITheme.GOLD)
 	Listen.new().mount(row, clip)
 	_copy(box, words)
@@ -167,13 +169,15 @@ func _view(content: Control, street: bool) -> void:
 		window.item_rect_changed.connect(_fit_room)
 		resized.connect(_fit_room)
 		scroll.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: _fit_room())
-	var band := Print.box(window, Color("030e17e0"), 11)
+	if not street: Art.brackets(window,UITheme.MINT,7.)
+	var band := Print.box(window, Color(UITheme.INK,.93), 11)
 	band.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	band.visible = _power.stage != Stage.PIX
 	band.grow_vertical = GROW_DIRECTION_BEGIN
 	var row := Print.row(band)
-	_indicator = Print.label(row, "", 23, UITheme.MINT, UITheme.mono_font())
-	Print.space(row)
+	_indicator = Print.label(row, "", 24, UITheme.MINT, UITheme.HEAD)
+	_wave = Print.space(row)
+	_wave.draw.connect(_trace)
 	_word = Print.label(row, "", 23, UITheme.TEXT, UITheme.mono_font())
 	if not street:
 		_clock = Print.label(window, "02:17", 27, UITheme.GOLD, UITheme.mono_font())
@@ -183,6 +187,24 @@ func _view(content: Control, street: bool) -> void:
 		_clock.offset_top = 18
 		_clock.add_theme_constant_override("outline_size", 9)
 		_clock.add_theme_color_override("font_outline_color", UITheme.INK)
+
+
+# The top instrument shows what the station actually received. The
+# editable waveform below the keys is the operator's unsent version.
+func _trace() -> void:
+	var w := _wave.size.x - 24.
+	if w < 32.: return
+	var y := floorf(_wave.size.y*.5)
+	var tint := _indicator.get_theme_color("font_color")
+	var trace := PackedVector2Array([Vector2(12.,y+8)])
+	for i in 4:
+		var level := y-8 if _signal & (8 >> i) else y+8
+		if trace[-1].y != level: trace.append(Vector2(12. + i*w*.25,level))
+		trace.append(Vector2(12. + (i+1)*w*.25,level))
+	_wave.draw_dashed_line(Vector2(12.,y-8),Vector2(w+12.,y-8),UITheme.LINE,1.5,6.)
+	_wave.draw_polyline(trace, Color(tint,.17), 9., true)
+	_wave.draw_polyline(trace, tint, 2.5, true)
+	_wave.draw_circle(trace[-1], 4., tint, true, -1, true)
 
 
 func _fit_picture() -> void:
@@ -234,11 +256,15 @@ func _lights() -> void:
 	_word.text = "02:17 / 08s" if captured else "LIVE " + Power.digits(live)
 	_indicator.text = "CAPTURED PULSE" if captured else ("POWER ON" if live == Power.HOME else ("STANDBY" if not live else "PARTIAL POWER"))
 	if _power.tripped: _indicator.text = "BREAKER TRIPPED"
-	_indicator.add_theme_color_override("font_color", UITheme.CORAL if _power.tripped else (UITheme.PAPER if captured else UITheme.MINT))
+	_indicator.add_theme_color_override("font_color", UITheme.CORAL if _power.tripped else (UITheme.MAGENTA if captured else UITheme.MINT))
+	_signal = Power.VENDING if captured else live
+	_wave.queue_redraw()
 
 
 func dip(bit: int) -> void:
-	_word.text = "LIVE " + Power.digits(_power.live ^ bit)
+	_signal = _power.live ^ bit
+	_wave.queue_redraw()
+	_word.text = "LIVE " + Power.digits(_signal)
 	_indicator.text = "RADIO CUT" if bit == Power.RADIO else "LAMP OFF"
 	var prop := "shader_parameter/radio" if bit == Power.RADIO else "shader_parameter/lamp"
 	var tween := create_tween().set_trans(Tween.TRANS_SINE)

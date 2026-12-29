@@ -28,16 +28,10 @@ class Piece extends Button:
 		add_theme_font_size_override("font_size",24)
 		disabled = not selected and p.tray.size()==p.answer.size()
 		for state: String in ["normal","hover","pressed","disabled"]:
-			var fill := Color("12504f") if selected else Color("193946")
-			if state=="pressed": fill = Color("13636a")
-			if state=="hover": fill = fill.lightened(.08)
-			if state=="disabled": fill = Color("112935")
-			var style := UITheme.surface(8,fill)
-			style.shadow_size = 0
-			style.set_border_width_all(2)
-			style.border_color = UITheme.MINT if selected else UITheme.LINE
-			style.set_content_margin_all(8)
-			style.content_margin_bottom = 42
+			var fill := UITheme.LIVE if selected else (UITheme.WELL if disabled else UITheme.KEY)
+			var kind := UITheme.Plate.Kind.SELECTED if selected else UITheme.Plate.Kind.BUTTON
+			var style := UITheme.cap(fill,state,kind,UITheme.MINT,8)
+			style.set_content_margin(SIDE_BOTTOM,42)
 			add_theme_stylebox_override(state,style)
 		pressed.connect(Print._click)
 		pressed.connect(on_press)
@@ -117,7 +111,7 @@ static func draw(rows: VBoxContainer, job: Dictionary, edit: Callable, verify: C
 
 
 static func _slots(rows: VBoxContainer, p: Dictionary, tape: bool) -> void:
-	var strip := Print.row(Print.box(rows,Color("071923"),6),7)
+	var strip := Print.row(Print.box(rows,UITheme.WELL,6),7)
 	strip.name = "WorkStrip"
 	for i in p.answer.size():
 		var on: bool = i<p.tray.size()
@@ -128,7 +122,7 @@ static func _slots(rows: VBoxContainer, p: Dictionary, tape: bool) -> void:
 			if tape:
 				label = "%s\n↓  %d s\n%s" % [p.edges[pick][0],p.values[pick],p.edges[pick][1]]
 			else: label = "%s\n%d %s" % [p.types[pick],p.values[pick],p.unit]
-		var cell := Print.box(strip,Color("183f46") if on else UITheme.GLASS,7)
+		var cell := Print.box(strip,UITheme.LIVE if on else UITheme.GLASS,7)
 		cell.custom_minimum_size.y = 98. if tape else 76.
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var l := Print.label(cell,label,21,tint,UITheme.STRONG,true)

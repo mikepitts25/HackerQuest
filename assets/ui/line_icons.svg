@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="512" viewBox="0 0 192 128" fill="none" stroke="#fff" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round">
+ <!-- 32 unit cells, four times resolution. Transparent plates take the signal color at runtime. -->
+ <g transform="translate(0 0)">
+  <path d="M4 8l8-4 8 4 8-4v20l-8 4-8-4-8 4zM12 4v7m0 8v5m8-16v6m0 8v6"/>
+  <path d="M8 16h6l4-4h6v5" stroke-dasharray="1 3"/>
+ </g>
+ <g transform="translate(32 0)">
+  <path d="M8 4h15l4 4v20H8zM4 9h6m-6 7h6m-6 7h6"/>
+  <path d="M13 11h8m-8 5h8m-8 5h5"/>
+ </g>
+ <g transform="translate(64 0)">
+  <path d="M6 27V12l4-5h12l4 5v15H6zm6-21V3h8v3M3 16v8m26-8v8M6 15h20M10 15v4m12-4v4M13 23h6"/>
+ </g>
+ <g transform="translate(96 0)">
+  <path d="M5 5h8v8H5zM5 19h8v8H5zM19 19h8v8h-8zM18 9l5-5 5 5-5 5z"/>
+ </g>
+ <g transform="translate(128 0)">
+  <path d="M4 7h5m5 0h14M4 16h14m5 0h5M4 25h5m5 0h14"/>
+  <circle cx="11" cy="7" r="3"/><circle cx="21" cy="16" r="3"/><circle cx="11" cy="25" r="3"/>
+ </g>
+ <g transform="translate(160 0)">
+  <path d="M10 12l-3 6H4v-8l5-6h14l5 6v8h-3l-3-6zM9 15v4l5 6h4l5-6v-4M7 23l-4 5m22-5 4 5"/>
+  <path d="M13 17h6"/>
+ </g>
+ <g transform="translate(0 32)">
+  <path d="M16 28V4m-7 7 7-7 7 7M7 27v-7l-4-4m22 11v-7l4-4M7 19h4m10 0h4"/>
+ </g>
+ <g transform="translate(32 32)">
+  <path d="M16 3 27 7v9q0 7-11 13Q5 23 5 16V7zM11 14l5-3 5 3v5l-5 3-5-3z"/>
+ </g>
+ <g transform="translate(64 32)">
+  <path d="M4 5h24v16H15l-8 6v-6H4zM10 11h12M10 15h7"/>
+ </g>
+ <g transform="translate(96 32)">
+  <path d="M3 11q13-12 26 0M7 16q9-9 18 0m-14 5q5-6 10 0"/>
+  <circle cx="16" cy="25" r="1.5" fill="#fff"/>
+ </g>
+ <g transform="translate(128 32)">
+  <path d="M3 14v4m5-9v14m5-19v24m6-18v12m5-15v18m5-11v4"/>
+ </g>
+ <g transform="translate(160 32)">
+  <path d="M16 3a10 10 0 0 0-10 10c0 6 6 12 10 16 4-4 10-10 10-16A10 10 0 0 0 16 3z"/>
+  <circle cx="16" cy="13" r="3.9"/>
+ </g>
+ <g transform="translate(0 64)">
+  <path d="M16 2h10l-8 11h8L9 30l4-11H6z" fill="#fff" stroke="none"/>
+ </g>
+ <g transform="translate(32 64)">
+  <path d="M7 7h18v18H7zM13 13h6v6h-6zM12 3v4m8-4v4m-8 18v4m8-4v4M3 12h4m-4 8h4m18-8h4m-4 8h4"/>
+ </g>
+ <g transform="translate(64 64)">
+  <path d="M16 29C6 29 3 19 9 11c0 3 1 4 3 5C16 9 11 7 17 2c1 6 7 8 6 14l3-4c4 11-2 17-10 17zM17 28q-6-3 0-9 6 6 0 9"/>
+ </g>
+ <g transform="translate(96 64)">
+  <path d="M9 5h14l4 4v13l-3 3H8l-3-3V9zM5 17h22m-11 0V6M9 21h2m10 0h2M11 25l-4 4m14-4 4 4"/>
+ </g>
+ <g transform="translate(128 64)">
+  <path d="M12 5H5v7m15-7h7v7M5 20v7h7m15-7v7h-7"/>
+  <path d="m16 9 7 7-7 7-7-7z" fill="#fff" stroke="none"/>
+ </g>
+ <g transform="translate(160 64)">
+  <path fill="#fff" stroke="none" d="M5 4 24 16 5 28z"/>
+  <path d="M15 5l13 9v4l-13 9" stroke-width="2.5"/>
+ </g>
+ <g transform="translate(0 96)">
+  <path d="M4 9h18l-5-5m5 19H4l5 5m19-12H4m18-7-5 5m-8 4-5 5"/>
+ </g>
+ <g transform="translate(32 96)">
+  <path d="M26 6v11H5m9-9-9 9 9 9"/>
+ </g>
+ <g transform="translate(64 96)">
+  <path d="m5 16 8 8L28 8" stroke-width="4"/>
+ </g>
+ <g transform="translate(96 96)">
+  <path d="M6 5h20v17H6zM2 27h28M11 11l4 3-4 3m7 0h3"/>
+ </g>
+ <g transform="translate(128 96)">
+  <path d="M9 10V7l3-3h8l3 3v3M4 10h24v17H4zM4 16l12 3 12-3M16 17v4"/>
+ </g>
+ <g transform="translate(160 96)">
+  <path d="m16 3 3 9 10 1-8 6 3 10-8-6-8 6 3-10-8-6 10-1z"/>
+ </g>
+</svg>

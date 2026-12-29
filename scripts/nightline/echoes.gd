@@ -136,7 +136,7 @@ func _prompt() -> void:
 func _colorize() -> void:
 	for i: int in _items:
 		var on := i == _guess
-		Print.paint(_items[i].tile,UITheme.MINT if on else Color("102934"))
+		Print.paint(_items[i].tile,UITheme.MINT if on else UITheme.KEY)
 		_items[i].name.add_theme_color_override("font_color",UITheme.INK if on else UITheme.PAPER)
 
 

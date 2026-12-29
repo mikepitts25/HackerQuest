@@ -3,6 +3,7 @@ extends Control
 ## the title never writes a slot. Only requested edits follow a Continue.
 signal changed(key: String, value: Variant)
 const Print := preload("res://scripts/nightline/print.gd")
+const Art := preload("res://scripts/ui/signal_art.gd")
 const CHANNELS := {"music_vol":"Music","sfx_vol":"Sound FX","voice_vol":"Radio"}
 var _sliders := {}
 var _backup := {}
@@ -14,15 +15,17 @@ func open() -> void:
 	name = "Preferences"
 	theme = UITheme.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	Print.background(self,Color("03111aee"))
+	Print.background(self)
 	var stack := Print.column(Print.frame(self,35,670),16)
 	Print.space(stack,true)
 	var bar := Print.row(stack)
+	Art.badge(bar,"settings",47,UITheme.VIOLET)
 	Print.label(bar,"SETTINGS",53,UITheme.PAPER,UITheme.DISPLAY,true)
 	var credits := Print.button(bar,"Credits",_credits)
 	credits.name = "Credits"
 	var panel := Print.column(Print.box(stack,UITheme.GLASS,18,UITheme.MINT),6)
 	var audio_bar := Print.row(panel)
+	Art.badge(audio_bar,"radio",30,UITheme.MINT)
 	Print.label(audio_bar,"SOUND",30,UITheme.MINT,UITheme.HEAD,true)
 	_mute = Print.button(audio_bar,"Mute all",_mute_all)
 	_mute.name = "MuteAll"
@@ -82,7 +85,7 @@ func _option(list: Control, key: String, heading: String, detail: String) -> voi
 static func _show_state(toggle: Button, active: bool) -> void:
 	toggle.text = "On" if active else "Off"
 	toggle.set_pressed_no_signal(active)
-	Print.paint(toggle,UITheme.MINT if active else Color("b4cad0"))
+	Print.select(toggle,active)
 
 
 func _toggle(key: String) -> void:

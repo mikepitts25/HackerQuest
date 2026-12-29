@@ -4,15 +4,16 @@ extends Panel
 ## Mobile-friendly: quick-command buttons, and target names in the output are
 ## tappable links (inspect -> exploit -> install_bot).
 
-const C_GREEN := "#57f1d7"
-const C_DIM := "#a3c4cb"
+const C_GREEN := "#6cf8bb"
+const C_DIM := "#b0bfdd"
 const Print := preload("res://scripts/nightline/print.gd")
+const Art := preload("res://scripts/ui/signal_art.gd")
 const Desk := preload("res://scripts/nightline/desk.gd")
 var desk: Desk
 var _shell: MarginContainer
-const C_RED := "#ff6b6b"
-const C_YEL := "#ffd166"
-const C_CYAN := "#7adfff"
+const C_RED := "#ff8097"
+const C_YEL := "#ffdb43"
+const C_CYAN := "#46f6f1"
 
 var _output: RichTextLabel
 var _cmd_input: LineEdit
@@ -79,13 +80,8 @@ func _input(event: InputEvent) -> void:
 # --- UI construction -------------------------------------------------------
 
 func _build_ui() -> void:
-	var mono := SystemFont.new()
-	mono.font_names = PackedStringArray(["Menlo", "Consolas", "DejaVu Sans Mono", "Courier New"])
-
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = UITheme.INK
-	add_theme_stylebox_override("panel", bg)
-
+	var mono := UITheme.mono_font()
+	Print.background(self)
 	_shell = Print.frame(self,22)
 	var margin := _shell
 
@@ -101,17 +97,9 @@ func _build_ui() -> void:
 	title_row.add_theme_constant_override("separation", 12)
 	header.add_child(title_row)
 
-	var title := Label.new()
-	title.text = "LOCAL  /  SHELL"
-	title.add_theme_font_override("font", mono)
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", Color(C_CYAN))
-	title_row.add_child(title)
-
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_row.add_child(spacer)
-
+	Art.badge(title_row,"terminal",38,UITheme.MINT)
+	Print.label(title_row, "LOCAL  /  SHELL", 23, UITheme.MINT, mono)
+	Art.rail(title_row,false,UITheme.MINT)
 	Print.button(title_row, "Signal desk", _back_to_desk, false, 69)
 	var exit_btn := Button.new()
 	exit_btn.text = "EXIT"
@@ -124,6 +112,9 @@ func _build_ui() -> void:
 	_stats_label.add_theme_font_override("font", mono)
 	_stats_label.add_theme_font_size_override("font_size", 20)
 	_stats_label.add_theme_color_override("font_color", Color(C_DIM))
+	# The desk opens first. Give the hidden shell a real line width until
+	# its first container pass, or long counters wrap one glyph per line.
+	_stats_label.size.x = title_row.get_combined_minimum_size().x
 	_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(_stats_label)
 
@@ -135,7 +126,9 @@ func _build_ui() -> void:
 	_output.add_theme_font_size_override("normal_font_size", 20)
 	_output.add_theme_color_override("default_color", Color(C_GREEN))
 	_output.meta_clicked.connect(_on_meta_clicked)
-	vbox.add_child(_output)
+	var screen := Print.box(vbox,UITheme.WELL,14,UITheme.MINT)
+	screen.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	screen.add_child(_output)
 
 	var quick := HBoxContainer.new()
 	quick.add_theme_constant_override("separation", 8)
@@ -172,6 +165,7 @@ func _build_ui() -> void:
 	run.focus_mode = Control.FOCUS_ALL
 	run.custom_minimum_size = Vector2(90, 78)
 	run.pressed.connect(func() -> void: _on_submit(_cmd_input.text))
+	Print.paint(run,UITheme.GOLD)
 	row.add_child(run)
 
 

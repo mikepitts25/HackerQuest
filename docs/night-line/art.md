@@ -4,7 +4,7 @@ The [Platform 4B recording and artwork notes](undercity/sources.md) cover the se
 
 ## Illustration
 
-The twelve raster sources below were made for this game with the built-in ImageGen tool. The new in-game art served as the reference for subsequent images. [Print](../../scripts/nightline/print.gd) maps the portraits, objects and environments to bounded regions. The endings use a separate three-panel atlas. Keep the existing row order and gutters when revising a sheet.
+The raster sources below were made for this game with the built-in ImageGen tool. The new in-game art served as the reference for subsequent images. [Print](../../scripts/nightline/print.gd) maps the portraits, objects and environments to bounded regions. The endings use a separate three-panel atlas. Keep the existing row order and gutters when revising a sheet.
 
 The [wordmark](../../assets/nightline/wordmark.svg) and [launcher icon](../../assets/nightline/bell.svg) are original vector drawings. [Launch artwork](../../tools/render_launch_marks.gd) renders the native 2× and 3× PNGs. The 3D operator, companion, transit lamps, stop furniture, train, street dressing and Trunk are built with Godot meshes, articulated nodes, shaders and instancing in [scripts/nightline](../../scripts/nightline). The existing city, NPC animation rigs and props are still part of the project.
 
@@ -63,7 +63,22 @@ BOTTOM LEFT picture: A giant orderly wall of a retrofuturistic archive of small 
 ```
 </details>
 
-### Title illustration
+### Night Signal
+
+The [current title painting](../../assets/nightline/night_signal.png) (941 × 1672) was created for HackerQuest with the built-in ImageGen tool. The [poster shader](../../assets/nightline/poster.gdshader) keeps the train, operator and jellyfish in proportion on phones and tablets. The [wordmark shader](../../assets/nightline/wordmark.gdshader) colors the existing vector letters and reflects a single streak across them on entry. Reduce Motion skips the reflection.
+
+The [24 line icons](../../assets/ui/line_icons.svg) are original SVG drawings. The [signal artwork helpers](../../scripts/ui/signal_art.gd) take square regions from this sheet and tint them in the game. The [movement stick](../../assets/ui/movement_stick.svg) has two rows for idle and active, each with a separate base and movable knob. The [ticket panels](../../scripts/ui/rail_plate.gd) draw the face, borders, glow and hatching in a single indexed surface. The [paper pattern](../../assets/nightline/backplane.gdshader) is procedural and static.
+
+<details>
+<summary>Generation prompt</summary>
+
+```text
+Use case: illustration-story. A single completely textless ultra-premium tall 9:16 portrait full bleed title screen painting for an original cyberpunk adventure game about intercepting a lost train's distress signal. No layout or lettering. Stunning hand inked cel animation key art with decisive graphic dark ink contours, intricate luminous details and tactile offset print grain; midnight indigo and electric violet shadows, vivid hot pink reflected neon, searing cyan light, one bold yellow coat. Very distinct dynamic perspective and powerful iconic silhouettes like a collector's edition Japanese science fiction comic cover, intimate and awe-struck. Rain whips diagonally across a deserted wet elevated rail platform looking out across a yearning city of high rises over flooded canals. On the right foreground in three quarter back view, an iconic lone young ADULT operator in a vivid oversized canary yellow hooded technical raincoat, hood up with a pair of huge black round radio headphones over hood with a glowing cyan ring, a strapped black portable radio with antenna on the back of their coat. Standing still listening and looking out; face hidden. A small black cat with a glowing collar sits to the left of the operator. On the left at waist height a red and ivory old commuter train with two brilliant headlights and long amber window streaks arrives out of the distance at a diagonal toward us. Behind them the focal point is ONE GIANT ethereal translucent glowing electric cyan jellyfish of light hovering above the towers, a delicate hot pink neural heart inside its bell, beautiful winding fiber optic tendrils trailing all the way down into the city. Marvelous contrast of monumental and human, cyan and hot pink reflections in puddles, midnight rain, industrial cables and distant apartment lights, occasional glowing abstract geometry on billboards. Crisp strong shapes easy to read on a phone.
+Very important layout for title to be added later: leave the TOP 28% of this vertical painting as very dark quiet deep night blue purple stormy sky with just rain and very subtle hints of distant city on the edges. Jellyfish centered slightly left, luminous bell spans 48% of image width from 31% down to 46% down the painting. Top of yellow hood at 52% down, train and cat in lower middle section, cat head at 69%. All visual storytelling in middle 50 percent vertically. Bottom 21% is deep dark shadowy ink with minimal reflections for our future buttons. Art only. NO words, no lettering or digits anywhere including on coat or train, no title, no logo, no interface, no borders or frame, no collage. Avoid photorealism and 3D.
+```
+</details>
+
+### Earlier title illustration
 
 [harbor.png](../../assets/nightline/harbor.png) · 941x1672
 
