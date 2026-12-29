@@ -340,7 +340,7 @@ func _render() -> void:
 	for i in 3:
 		_pips[i].color = UITheme.GOLD if i < s.charge else UITheme.LINE
 	if s.turn == 0:
-		_result.text = LINES.get(s.form(),"The contract is guarded. Defeat the sentry to collect.")
+		_result.text = LINES.get(s.form(),"Defeat the guard to recover the case.")
 	else:
 		_result.text = s.action_text + ("      /      " + s.reply_text if s.reply_text != "" else "")
 	_upcoming.visible = s.outcome == s.ONGOING
@@ -579,9 +579,12 @@ func _apply_outcome() -> void:
 	var work = preload("res://scripts/work_system.gd")
 	var job: Dictionary = work.find(GameState,GameState.work_battle)
 	work.finish_combat(GameState,_session.enemy_id,_session.outcome)
-	if not job.is_empty() and _session.outcome == _session.WIN:
-		_reward = "Contract paid   +$%d" % int(job.cash)
-		_session._log(_reward)
+	if not job.is_empty() and _session.outcome == _session.WIN and job.enemy==_session.enemy_id:
+		var pending: Dictionary = work.find(GameState,job.uid)
+		if pending.is_empty():
+			_reward = "Contract paid   +$%d" % int(job.cash)
+		elif pending.step != job.step:
+			_reward = "%s secured  /  %s" % [pending.get("cargo","Case"),pending.objective]
 	match _session.outcome:
 		_session.WIN:
 			_award_loot()

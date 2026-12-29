@@ -183,6 +183,9 @@ func _first_job() -> void:
 	var pay: int = gs.active_jobs[0].cash
 	var old_cash: int = gs.cash
 	work.show_stage(id)
+	ok(not scope.visible,"Cannot open Nia’s work from the dispatch desk")
+	await follow()
+	ok(main.player._current.get_parent().get_meta("supplier","")=="plaza","Walked to the actual radio shop")
 	await wait_n()
 	await snap("work_quote")
 	if not await _blocked("START"):return
@@ -239,6 +242,7 @@ func _first_job() -> void:
 
 
 func _late_jobs() -> void:
+	gs.defeated_crew_bosses.assign(GameData.RIOT_CREW_BY_DISTRICT.values())
 	gs.reputation=120
 	gs.status_seen=gs.status_index()
 	gs.energy=24
@@ -253,7 +257,7 @@ func _late_jobs() -> void:
 		await wait_n()
 		var offer: Dictionary = Work.offers(gs,info[0])[info[1]]
 		if not ok(Work.accept(gs,offer.uid),"Late "+info[2]):return
-		work.show_stage(offer.uid)
+		await follow()
 		await wait_n()
 		if not await press("START",scope):return
 		var initial := Work.find(gs,offer.uid)

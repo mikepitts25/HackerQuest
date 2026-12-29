@@ -124,6 +124,8 @@ if [[ "$scope" == all ]]; then
 fi
 if [[ "$scope" != fun ]]; then
   check_script work "LOCAL WORK TEST PASSED" local_work_test
+  check_script orders "JOB ROUTES PASSED" job_routes_test
+  check_script visits "JOB VISITS PASSED" job_visits_test
 fi
 if [[ "$scope" != all ]]; then
   if [[ "${1:-}" == "--preview" ]]; then
@@ -133,6 +135,7 @@ if [[ "$scope" != all ]]; then
       check_script controls "MODERN UI PREVIEW PASSED" modern_ui_preview
     else
       check_script gigs "LOCAL WORK PREVIEW PASSED" local_work_preview
+      check_script delivery_views "JOB VISITS PASSED" job_visits_test
     fi
   fi
   exit 0
@@ -178,6 +181,7 @@ if [[ "${1:-}" == "--preview" ]]; then
   check_script controls "MODERN UI PREVIEW PASSED" modern_ui_preview
   check_script focus "NAVIGATION PASSED" navigation_test
   check_script gigs "LOCAL WORK PREVIEW PASSED" local_work_preview
+  check_script delivery_views "JOB VISITS PASSED" job_visits_test
   check_script instruments "WORKBENCH PASSED" workbench_test
   check_script merchandise "MARKET PASSED" market_test
   check_script cabinet "ARCADE PASSED" arcade_test

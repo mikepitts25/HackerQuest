@@ -4,6 +4,7 @@ extends RefCounted
 const Line := preload("res://scripts/nightline/line.gd")
 const Work := preload("res://scripts/work_system.gd")
 const Catalog := preload("res://scripts/work_catalog.gd")
+const CityInteraction := preload("res://scripts/iso/interactable_3d.gd")
 
 static func point(zone: String, key: String, title: String, detail: String) -> Dictionary:
 	return {"zone":zone,"key":key,"title":title,"detail":detail}
@@ -109,7 +110,9 @@ static func plan(state: Node, here: String) -> Dictionary:
 			if int(job.get("cpu",0)) > state.cpu or int(job.get("energy",0)) > state.energy:
 				return _rest("Your work is saved. Refill energy and CPU.")
 		var district: String = GameData.DISTRICTS[job.district].name
-		return point(job.district,job.uid,job.get("objective",job.name),"%s  /  Step %d of %d" % [district,job.step,job.steps_total])
+		var detail := "%s  /  %d of %d" % [district,job.step,job.steps_total]
+		if job.get("cargo","") != "": detail += "  /  "+job.cargo
+		return point(job.district,job.uid,job.get("objective",job.name),detail)
 	var goal := Work.goal_info(state)
 	if not goal.is_empty():
 		var text := "%s  $%d / $%d" % [goal.name,state.cash,goal.price]
@@ -164,16 +167,18 @@ static func opens_menu(key: String, dest: Area3D) -> bool:
 	var host := dest.get_parent()
 	return key in ["relay","desk","contracts","pawn","rig","riot","r10t_final","trunk","bed"] \
 		or key in GameData.RIOT_CREW_BY_DISTRICT.values() or host.is_in_group("work_source") \
-		or host.get_meta("local_work",false)==true
+		or host.get_meta("local_work",false)==true or (dest is CityInteraction and key in dest.job_ids)
 
 
 static func find(world: Node3D, key: String) -> Area3D:
-	for item: Area3D in world.get_tree().get_nodes_in_group("interactable"):
+	for item: Node in world.get_tree().get_nodes_in_group("interactable"):
+		if not item is CityInteraction: continue
 		if not world.is_ancestor_of(item) or not item.is_visible_in_tree() or item.is_queued_for_deletion():
 			continue
 		var container := item.get_parent()
 		if container.is_queued_for_deletion():
 			continue
+		if key in item.job_ids: return item
 		if key == "relay" and container.is_in_group("night_relay"):
 			return item
 		for meta in ["waypoint","source_id","job_id","enemy_id"]:

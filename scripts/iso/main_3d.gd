@@ -704,12 +704,12 @@ func _on_trace_cleared(_escaped: bool) -> void:
 		district._clear_police_pressure()
 
 
-# A gig was accepted/completed — re-mark the current district so the glowing
-# marker appears or clears without needing to leave and come back.
+# Refresh a resident's job and ordinary conversation without leaving town.
 func _on_jobs_changed() -> void:
 	var district := world_container.get_child(0) if world_container.get_child_count() > 0 else null
 	if district != null and district.has_method("refresh_job_markers"):
 		district.refresh_job_markers()
+		player.refresh_prompt()
 
 
 func _on_busted() -> void:

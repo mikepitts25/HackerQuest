@@ -123,7 +123,6 @@ func build(p_main: Node) -> void:
 		_spawn_hoverboarders(_hoverboarder_count())
 	_spawn_traffic()
 	_render_work_sources()
-	_render_job_markers()
 	_render_cryptogram_clues()
 	if not _streets.is_empty():
 		_update_paving()
@@ -139,6 +138,7 @@ func build(p_main: Node) -> void:
 		preload("res://scripts/nightline/street_life.gd").new().install(self,main.current_district_id)
 		if ambient_life_enabled:
 			preload("res://scripts/nightline/commute.gd").assign(self,main.current_district_id)
+	_render_job_markers()
 	if main.has_method("open_relay"):
 		Sightlines.new().install(self,main.player)
 
@@ -934,12 +934,8 @@ func _path_length(path: PackedVector2Array) -> float:
 	return total
 
 
-# --- field gigs (job board v2) ------------------------------------------------
-
-# Drop a glowing marker for each accepted gig whose target is this district.
-# Interacting at the marker does the work (GameState.complete_job).
-# Re-stamp gig markers after the active list changes (accepting/completing one
-# while you're standing in its district). Called by main_3d on jobs_changed.
+# Contacts share their existing reach area. Keep the old markers only for
+# already-accepted work whose saved stages predate named destinations.
 func refresh_job_markers() -> void:
 	for n in get_tree().get_nodes_in_group("job_marker"):
 		if is_ancestor_of(n):
@@ -952,8 +948,9 @@ func _render_job_markers() -> void:
 	if here == "":
 		return
 	var jobs: Array = GameState.active_jobs_in(here)
-	for i in jobs.size():
-		var job: Dictionary = jobs[i]
+	preload("res://scripts/iso/job_visits.gd").bind_jobs(self,jobs,GameState)
+	for job: Dictionary in jobs:
+		if job.has("target"): continue
 		var arch: Dictionary = JOB_ARCHETYPES.get(job.get("archetype", "drop"), JOB_ARCHETYPES["drop"])
 		var pos_data: Array = job.get("pos", [area_size.x * 0.5, area_size.y * 0.6])
 		var pos := Vector2(float(pos_data[0]), float(pos_data[1]))

@@ -14,7 +14,7 @@ static func make(kind: String, seed_value: int, tier: int) -> Dictionary:
 	var p := {"kind":kind,"progress":0,"attempts":0,"hints_used":0,"feedback":"",
 		"labels":[],"answer":[],"rule":"","clue":"","prompts":[],"version":REVISION}
 	var count := 4 if tier < 2 else 6
-	var order := _mix(range(count),rng)
+	var order := shuffled(range(count),rng)
 	match kind:
 		"repair": p.instrument = _meters(p,order,tier,rng)
 		"signal": p.instrument = _packets(p,order,tier,rng)
@@ -42,7 +42,7 @@ static func instrument(job: Dictionary, tier: int) -> Dictionary:
 static func _meters(p: Dictionary, order: Array, tier: int, rng: RandomNumberGenerator) -> Dictionary:
 	var low := rng.randi_range(16,25)
 	var high := low + rng.randi_range(15,25)
-	var parts := _mix(PARTS,rng)
+	var parts := shuffled(PARTS,rng)
 	var readings := [low-rng.randi_range(6,10),high+rng.randi_range(8,14),
 			rng.randi_range(low,high-7),rng.randi_range(high-6,high)]
 	var sequence := [0,1]
@@ -124,9 +124,9 @@ static func resume_signal(job: Dictionary, tier: int) -> void:
 
 
 static func _archive(p: Dictionary, order: Array, tier: int, rng: RandomNumberGenerator) -> Dictionary:
-	var icons := _mix(TAPES,rng)
+	var icons := shuffled(TAPES,rng)
 	var racks := ["A1","A2","B1","B2","C1","C2"]
-	var sequence := _mix(range(order.size()),rng).slice(0,3 if tier<2 else 4)
+	var sequence := shuffled(range(order.size()),rng).slice(0,3 if tier<2 else 4)
 	var d := {"racks":[],"pulls":[]}
 	var rows: Array[String] = []
 	for i in order.size():
@@ -163,7 +163,7 @@ static func correction(p: Dictionary, choice: int) -> String:
 	return clue
 
 
-static func _mix(values: Array, rng: RandomNumberGenerator) -> Array:
+static func shuffled(values: Array, rng: RandomNumberGenerator) -> Array:
 	var result := values.duplicate()
 	for i in range(result.size()-1,0,-1):
 		var other := rng.randi_range(0,i)

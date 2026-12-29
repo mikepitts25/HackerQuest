@@ -30,6 +30,7 @@ var _last_prompt := ""
 var _board: MeshInstance3D
 var _focus_ring: MeshInstance3D
 var _pet: Node3D
+var _delivery: Node3D
 
 
 func _ready() -> void:
@@ -46,6 +47,7 @@ func _ready() -> void:
 	reach.area_exited.connect(_on_reach_exited)
 	GameState.interact_requested.connect(try_interact)
 	GameState.cosmetics_changed.connect(_apply_cosmetics)
+	GameState.jobs_changed.connect(_update_delivery)
 	_apply_cosmetics()
 	GameState.stats_changed.connect(_update_pet)
 	_update_pet()
@@ -273,6 +275,13 @@ func _apply_cosmetics() -> void:
 	preload("res://scripts/nightline/scenery.gd").contact(self,1.53,1.18)
 	preload("res://scripts/nightline/operator.gd").dress(_visual, GameState.skin_tone,
 			GameState.equipped.get("outfit", ""), GameState.equipped.get("hat", ""), GameState.appearance)
+	_update_delivery()
+
+
+func _update_delivery() -> void:
+	const Props := preload("res://scripts/iso/job_props.gd")
+	var item := Props.carried(GameState.active_jobs,GameState.tracked_job)
+	_delivery = Props.hold(_visual,item,true,_delivery)
 
 
 func _on_reach_entered(area: Area3D) -> void:

@@ -29,14 +29,16 @@ func run() -> void:
 	for offer in offers:
 		check(service.accept(state, offer.uid), "Accept starter work")
 		var uid: String = offer.uid
-		var job: Dictionary = service.find(state, uid)
-		while not job.is_empty():
-			check(service.start(state, uid, int(job.step)), "Start starter stage")
-			if not job.get("puzzle", {}).is_empty():
-				while not service.find(state, uid).is_empty() and int(service.find(state, uid).step) == int(job.step):
-					var current: Dictionary = service.find(state, uid)
-					service.submit(state, uid, int(job.step), current.puzzle.answer[current.puzzle.progress])
-			job = service.find(state, uid)
+		for stage: Dictionary in offer.stages:
+			var step: int = service.find(state,uid).step
+			check(not service.start(state,uid,step),"A generic marker cannot cash a delivery")
+			var choice := 0
+			if stage.kind=="check":
+				choice = stage.options.find(stage.action)
+				var energy: int = state.energy
+				check(not service.respond(state,uid,step,(choice+1)%3) and state.energy==energy,"Mismatch keeps the kit and costs nothing")
+			check(service.respond(state,uid,step,choice),"Talk to the right customer")
+			check(not service.respond(state,uid,step,choice),"Stale handoff is harmless")
 	check(state.cash >= 100, "Two safe tasks earn laptop")
 	check(state.energy >= 0, "Starter tasks fit initial energy")
 	check(not service.accept(state, offers[0].uid), "Cannot repeat claimed offer")
@@ -115,19 +117,23 @@ func run() -> void:
 	var combat_offer: Dictionary = service.offers(state,"corp_service")[1]
 	check(GameData.ENEMIES[combat_offer.enemy].loot.cash==[0,0],"Contract encounters pay through agreed job terms only")
 	check(service.accept(state,combat_offer.uid),"Accept guarded work")
-	service.start(state,combat_offer.uid,1)
-	service.start(state,combat_offer.uid,2)
-	check(not service.start(state,combat_offer.uid,2),"Stale stage cannot spend next stage cost")
-	service.start(state,combat_offer.uid,3)
+	var claim: Dictionary = combat_offer.stages[0]
+	check(service.ask(state,combat_offer.uid,1,1),"Inspect today's claim book")
+	check(service.respond(state,combat_offer.uid,1,claim.options.find(claim.action)),"Claim the case from Cipher")
+	check(service.start(state,combat_offer.uid,2),"Guarded attempt")
+	check(not service.respond(state,combat_offer.uid,1,0),"Stale stage cannot spend next stage cost")
 	service.finish_combat(state,combat_offer.enemy,"win")
 	check(not service.find(state,combat_offer.uid).is_empty(),"Unrelated victory does not settle job")
 	state.work_battle=combat_offer.uid
 	service.finish_combat(state,combat_offer.enemy,"fled")
 	check(not service.find(state,combat_offer.uid).started,"Flee permits explicit paid retry")
-	service.start(state,combat_offer.uid,3)
+	service.start(state,combat_offer.uid,2)
 	state.work_battle=combat_offer.uid
 	var before_win: int = state.cash
 	service.finish_combat(state,combat_offer.enemy,"win")
+	var delivery: Dictionary = service.find(state,combat_offer.uid)
+	check(state.cash==before_win and delivery.cargo=="Payroll case" and delivery.target=="fin","Victory releases the case without paying for the job")
+	check(service.respond(state,combat_offer.uid,3,0),"Hand the case to Fin")
 	var after_win: int = state.cash
 	service.finish_combat(state,combat_offer.enemy,"win")
 	check(after_win>=before_win+combat_offer.cash and state.cash==after_win,"Combat settles exactly once")
@@ -142,7 +148,9 @@ func run() -> void:
 		state.cash=1000
 		var q: Dictionary = service.offers(state,"corp_service")[1]
 		service.accept(state,q.uid)
-		for step in [1,2,3]: service.start(state,q.uid,step)
+		service.ask(state,q.uid,1,0)
+		service.respond(state,q.uid,1,q.stages[0].options.find(q.stages[0].action))
+		service.start(state,q.uid,2)
 		state.work_battle=q.uid
 		var panel: Panel = load("res://scenes/ui/combat.tscn").instantiate()
 		root.add_child(panel)
@@ -153,7 +161,8 @@ func run() -> void:
 		panel.call("_apply_outcome")
 		state.load_game()
 		var pending: Dictionary = service.find(state,q.uid)
-		check(pending.is_empty() if verdict=="win" else (not pending.is_empty() and not pending.started),"Result-screen reload preserves "+verdict)
+		check(not pending.is_empty() and not pending.started and pending.step==(3 if verdict=="win" else 2),"Result-screen reload preserves "+verdict)
+		if verdict=="win": check(state.cash==1000 and not "paid" in panel._reward,"No premature payment on victory")
 		panel.queue_free()
 		await process_frame
 	state.new_game()
@@ -201,10 +210,13 @@ func run() -> void:
 		var risky: Dictionary = service.offers(state,"underpass_courier")[1]
 		service.accept(state,risky.uid)
 		if change_vpn: state.upgrades.append("vpn")
-		for step in [1,2,3]: service.start(state,risky.uid,step)
-		while not service.find(state,risky.uid).is_empty():
-			var j: Dictionary = service.find(state,risky.uid)
-			service.submit(state,risky.uid,3,int(j.puzzle.answer[int(j.puzzle.progress)]))
+		service.respond(state,risky.uid,1,0)
+		service.ask(state,risky.uid,2,1)
+		service.respond(state,risky.uid,2,risky.stages[1].options.find(risky.stages[1].action))
+		service.start(state,risky.uid,3)
+		var puzzle: Dictionary = service.find(state,risky.uid).puzzle
+		for i in puzzle.answer.size(): service.submit(state,risky.uid,3,puzzle.answer[i],i)
+		check(service.respond(state,risky.uid,4,risky.stages[3].options.find(risky.stages[3].action)),"Hand over the list before applying Heat")
 		check(state.heat==int(risky.heat),"Accepted heat is exact, regardless of later VPN change")
 	state.new_game()
 	state.reputation=120

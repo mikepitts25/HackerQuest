@@ -22,7 +22,7 @@ func buttons(node: Node) -> Array:
 	return out
 func button(node: Node, text: String) -> Button:
 	for b in buttons(node):
-		if b.text == text: return b
+		if (b.text == text or b.name==text) and not b.disabled: return b
 	return null
 func tap(b: Button) -> void:
 	check(b != null,"Button exists")
@@ -44,6 +44,23 @@ func tap(b: Button) -> void:
 		root.push_input(ev, true)
 		await process_frame
 	await create_timer(0.2).timeout
+func meet(main: Node3D, state: Node, uid: String) -> void:
+	var job := Work.find(state,uid)
+	var task := preload("res://scripts/nightline/journey.gd").plan(state,main.current_district_id)
+	check(task.key==uid,"The guide tracks "+job.name)
+	main.follow(task)
+	for i in 6: await physics_frame
+	var guard := 1200
+	while main.player.route.walking and guard>0:
+		guard-=1
+		await physics_frame
+	for i in 4: await physics_frame
+	var target: Area3D = main.player._current
+	check(guard>0 and target!=null and uid in target.job_ids,"Approach "+job.target)
+	if not state.is_ui_locked(): state.interact_requested.emit()
+	await process_frame
+	check(main.hud.work_ui.modal.root.visible and main.hud.work_ui.modal.title.text==job.name,"Customer opens "+job.name)
+
 func run() -> void:
 	var state = root.get_node("GameState")
 	state.new_game()
@@ -68,16 +85,18 @@ func run() -> void:
 		var j: Dictionary = Work.find(state,offer.uid)
 		check(not j.is_empty(),"Opening job accepted")
 		if j.is_empty(): continue
-		main.player.position=Vector3(j.pos[0],0,j.pos[1])
-		await create_timer(0.2).timeout
-		state.interact_requested.emit()
-		await process_frame
-		await tap(button(hud.work_ui.modal.root,"START"))
+		for stage: Dictionary in offer.stages:
+			await meet(main,state,offer.uid)
+			await capture(stage.target)
+			var answer: int = stage.options.find(stage.action) if stage.has("options") else 0
+			await tap(button(hud.work_ui.modal.root,"Reply%d" % answer))
+			if stage.target=="pix": await capture("posters-delivered")
 	check(state.cash>=100 and state.defeated_crew_bosses.is_empty(),"Opening jobs earn laptop before boss")
 	main.player.position=Vector3(50,0,22.7)
 	await create_timer(0.2).timeout
 	state.interact_requested.emit()
 	await process_frame
+	check(button(hud.work_ui.modal.root,"$100")!=null,"Plaza starter shelf makes laptop reachable before boss")
 	await tap(button(hud.work_ui.modal.root,"$100"))
 	check(state.has_computer and state.owned("used_laptop"),"Actual opening route buys laptop at consignment shelf")
 	await create_timer(3.0).timeout
@@ -96,7 +115,7 @@ func run() -> void:
 		main.go_to(zone,"fast_travel")
 		await process_frame
 		check(get_nodes_in_group("work_source").size()==3,zone+" source geometry")
-		# Source positions and stops must not be inside static collision volumes.
+		# Check all pickups. city_routes_test walks to every actual customer.
 		var district: Node3D = main.world_container.get_child(0)
 		await physics_frame
 		for source in Catalog.sources().values():
@@ -115,19 +134,16 @@ func run() -> void:
 				var target = main.player.get("_current")
 				print("SOURCE DIAGNOSTIC ",source.name," pos=",main.player.position," target=",target.prompt_text if target!=null else "none"," locked=",state.is_ui_locked())
 			hud.close_blocking_ui()
-		for template in Catalog.templates().values():
-			for stage in template.stages:
-				if stage.district != zone: continue
-				var query := PhysicsPointQueryParameters3D.new()
-				query.position = Vector3(stage.pos[0],0.5,stage.pos[1])
-				query.collision_mask = 1
-				for hit in district.get_world_3d().direct_space_state.intersect_point(query):
-					check(not hit.collider is StaticBody3D,template.name+" reachable stop "+str(stage.pos)+" collider="+str(hit.collider.get_path()))
+		for area: Area3D in get_nodes_in_group("interactable"):
+			if not district.is_ancestor_of(area): continue
+			var who := preload("res://scripts/iso/job_visits.gd").identify(area)
+			if who.is_empty(): continue
+			var query := PhysicsPointQueryParameters3D.new()
+			query.position = area.global_position+Vector3.UP*.5
+			query.collision_mask = 1
+			for hit in district.get_world_3d().direct_space_state.intersect_point(query):
+				check(not hit.collider is StaticBody3D,"Reachable resident "+who+" collider="+str(hit.collider.get_path()))
 	main.go_to("plaza","fast_travel")
-	hud.work_ui.show_source("plaza_repair")
-	await process_frame
-	check(button(hud.work_ui.modal.root,"$100")!=null,"Plaza starter shelf makes laptop reachable before boss")
-	hud.close_blocking_ui()
 	hud.work_ui.show_source("plaza_board")
 	await capture("offers")
 	await tap(button(hud.work_ui.modal.root,"ACCEPT"))
@@ -142,7 +158,7 @@ func run() -> void:
 		var offer: Dictionary = Work.offers(state,pair[0])[pair[1]]
 		check(Work.accept(state,offer.uid),"Accept puzzle family")
 		var job: Dictionary = Work.find(state,offer.uid)
-		hud.work_ui.show_stage(job.uid)
+		await meet(main,state,job.uid)
 		await process_frame
 		await tap(button(hud.work_ui.modal.root,"START"))
 		job = Work.find(state,offer.uid)

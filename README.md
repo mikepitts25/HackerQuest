@@ -46,7 +46,9 @@ The gold button above the street leads to the current objective. **Map → Local
 
 Look for the two globe lamps beside Nia’s radio shop in the Plaza. Walk up to the stairs and choose **Down to Platform 4B**. The orange **Repairs** bench lets you clear the platform for free. Visit Nia and Bao for parts that bring the first repair down to $200. The teal **Furnish** cabinet is where you can buy comforts for your stop. [See the station, meet the neighbors and play the jukebox](docs/night-line/undercity/index.html) or [check the repair costs](docs/night-line/undercity/README.md).
 
-**Patch** offers a first shift. Read the customer’s note, check the fee and recover packets, balance a dial or restore a recording. The pawn shop lets you compare the effect of each item on your current build. Try on an outfit and rotate the preview before you buy it.
+**Quests → Find work** lists paid jobs by district, difficulty and fee. Take the two Community dispatch jobs in the Plaza to earn the $100 used laptop at Patch. You can question witnesses, fill orders, repair equipment and piece together recordings at home. Keep three jobs open, track deliveries in **Bag** and check **Quests → Receipts** for customer replies. [See the jobs in action](docs/night-line/jobs/README.md).
+
+The pawn shop lets you compare the effect of each item on your current build. Try on an outfit and rotate the preview before you buy it.
 
 Reopen the fifth station to unlock **One Credit**. Tap the cabinets or choose the game in Quests. Clear six rounds with one health bar, pick an upgrade after each win and earn the Star Bomber. You can save a run or race your own best tape on the same deck. Your campaign resources stay untouched.
 
@@ -72,6 +74,7 @@ tools/check_night_line.sh --profile
 ```
 
 * The default suite imports a temporary copy and uses a unique throwaway save directory. It drives five complete campaign paths and tests combat, route finding, economy, character saves, legacy data, failed writes and UI behavior.
+* `--local-work` runs the focused job checks, including every route and alternative ending, independently solved orders and city interactions. Add `--preview` on a graphical host for screenshots.
 * `--preview` includes the default suite and opens rendered game windows on a graphical host. It checks layouts, input, in-game feedback, a full pointer-driven campaign and captures PNGs.
 * `--profile` is a separate seven-location run with actual frame intervals. Compare `streets.json` and the images on the same renderer. Missing GPU timings are recorded as null.
 * For an optional Mac playtest, `tools/build_night_line_preview.sh` requires a matching Godot macOS export template. It exports into a new directory, checks the signature and both CPU architectures, runs both endings against the exported pack and verifies the ZIP.
@@ -84,7 +87,8 @@ Evidence stays in `build/night-line/`. Do not launch an individual save-writing 
 | --- | --- |
 | Opening and standby power | [Platform 4B](docs/night-line/first-power/README.md), [Opening](scripts/nightline/first_power.gd), [Signal rules](scripts/nightline/power_signal.gd) |
 | Story, payouts and consequences | [Line](scripts/nightline/line.gd), [Files](scripts/nightline/patch_files.gd), [Patch rules](scripts/nightline/patch_program.gd), [Transmission](scripts/nightline/transmission.gd) |
-| Field jobs and memory repairs | [Packets](scripts/nightline/workbench.gd), [Station RAM](scripts/nightline/memory_bank.gd) |
+| Local work | [Jobs and contacts](scripts/nightline/job_routes.gd), [Packing and tape editing](scripts/nightline/job_tasks.gd), [City visits](scripts/iso/job_visits.gd), [Job screens](scripts/ui/work_ui.gd) |
+| Field instruments and memory repairs | [Packets](scripts/nightline/workbench.gd), [Station RAM](scripts/nightline/memory_bank.gd) |
 | Operator creation and editing | [Creator](scripts/ui/char_creation.gd), [Appearance](scripts/nightline/appearance.gd), [Player model](scripts/nightline/operator.gd) |
 | City, movement and direction | [Main scene](scripts/iso/main_3d.gd), [Journey](scripts/nightline/journey.gd), [Footpath](scripts/nightline/footpath.gd) |
 | Rivals and progression | [Combat session](scripts/combat/combat_session.gd), [Showdown](scripts/nightline/showdown.gd), [Work](scripts/work_system.gd) |

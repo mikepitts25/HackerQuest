@@ -202,7 +202,7 @@ func scenario()->void:
 		await follow(true)
 		await snap("patch")
 		if not await press("ACCEPT"):return
-		ok(gs.active_jobs[0].prompt=="Start packet recovery","Field marker names the same puzzle")
+		ok(gs.active_jobs[0].prompt=="Talk to Nia" and gs.active_jobs[0].target=="nia","First job sends us to Nia’s shop")
 		await follow()
 		await snap("signal_job")
 		if not await press("START"):return

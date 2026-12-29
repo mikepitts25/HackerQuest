@@ -3,6 +3,7 @@ extends RefCounted
 ## Share a single collision grid. Have the next walker use another corner.
 const Footpath := preload("res://scripts/nightline/footpath.gd")
 const Kit := preload("res://scripts/nightline/scenery.gd")
+const Contacts := preload("res://scripts/nightline/job_contacts.gd")
 const CIRCUITS := {
 	"plaza":[
 		[Vector2(23.61,42.76),Vector2(13.13,42.71),Vector2(11.56,39.27),Vector2(14.93,42.42)],
@@ -65,9 +66,15 @@ static func assign(street: Node3D, zone: String) -> void:
 	map.reset(street)
 	# Have the crowds leave room for conversations and entry from the line.
 	map.reserve(street.spawn_point("fast_travel"),1.52)
+	# A case guard can arrive mid-shift, after this map is built.
+	for guard: Dictionary in Contacts.GUARDS.values():
+		if guard.zone==zone: _handoff(map,Vector3(guard.at.x,0,guard.at.y))
 	for point: Area3D in street.get_tree().get_nodes_in_group("interactable"):
 		if not street.is_ancestor_of(point) or point.get_parent().has_method("commute"): continue
 		var place: Node = point.get_parent()
+		if place.has_meta("resident_id"):
+			_handoff(map,point.global_position)
+			continue
 		var radius := 1.31 if place.has_meta("supplier") or place.is_in_group("night_relay") else .82
 		map.reserve(point.global_position,radius)
 		if place.has_meta("passage"):
@@ -100,6 +107,14 @@ static func assign(street: Node3D, zone: String) -> void:
 		elif zone in ["plaza","market","corp_row"] and i%3==0 and not GameState.daybreak:
 			_canopy(walker,i)
 		i += 1
+
+
+# A stationary commuter can't step aside under reduced motion. Leave room
+# for the pair and their parcel in the fixed camera's foreground. This
+# affects the crowd's grid only, never the player's routes or collision.
+static func _handoff(map: RefCounted, at: Vector3) -> void:
+	map.reserve(at,1.34)
+	map.reserve(at+Footpath.FOREGROUND,1.82)
 
 
 static func _chat(main: Node, zone: String, citizen: String, index: int) -> void:

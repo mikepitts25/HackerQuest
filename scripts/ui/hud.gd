@@ -972,8 +972,12 @@ func _open_neighborhood() -> void:
 	page.open(_world,book,_task,_map_modal.root)
 
 
-func _walk_nearby(place: Area3D) -> void:
+func _walk_nearby(place: Area3D, key: String) -> void:
 	if not _map_modal.root.visible or GameState.trace_active: return
+	# Don't change tracking on preview. The explicit walk to a job pin
+	# decides which conversation opens at a shared customer or laptop.
+	if key in place.job_ids and key!=GameState.tracked_job:
+		if not work_ui.select_job(key): return
 	_close_modal(_map_modal)
 	if not _world.player.walk_to(place):
 		GameState.notify("Path blocked. Move a step and try again.",GameState.COL_WARN)
@@ -1498,7 +1502,11 @@ func _open_bag() -> void:
 func _refresh_bag() -> void:
 	_bag_modal.title.text = "BACKPACK"
 	_clear_rows(_bag_modal)
+	# Deliveries have their own owner and lifetime. Keep them out of the
+	# inventory that shops, combat and crafting are allowed to consume.
+	var carrying: bool = work_ui.cargo_list(_bag_modal)
 	if GameState.inventory.is_empty():
+		if carrying: return
 		var empty := Label.new()
 		empty.text = "Your bag is empty. Find scrap in the Market or pick up supplies at the pawn shop."
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1508,6 +1516,7 @@ func _refresh_bag() -> void:
 		_bag_modal.rows.add_child(empty)
 		return
 
+	if carrying: _quest_section(_bag_modal.rows,"SUPPLIES")
 	var totals := "ENERGY    %d/%d      CPU    %d/%d" % [GameState.energy,GameState.max_energy,GameState.cpu,GameState.max_cpu]
 	Print.label(_bag_modal.rows,totals,25,UITheme.MINT,UITheme.HEAD,true)
 	# Keep supplies in the same order after a JSON save and reload.

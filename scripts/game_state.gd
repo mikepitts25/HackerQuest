@@ -58,7 +58,7 @@ const PERSISTED := [
 	"r10t_finale_won", "game_beaten",
 	"line_history", "line_drafts", "legacy_desk_drafts", "night_bells", "line_projects", "workbench_drafts", "daybreak",
 	"line_started", "line_ending_seen", "last_district", "arcade_best", "arcade_draft", "arcade_record",
-	"voice_vol", "reduced_motion", "relaxed_trace", "shift_worked", "music_vol", "sfx_vol", "work_claims", "tracked_job", "purchase_goal", "goal_announced",
+	"voice_vol", "reduced_motion", "relaxed_trace", "shift_worked", "music_vol", "sfx_vol", "work_claims", "work_receipts", "tracked_job", "purchase_goal", "goal_announced",
 ]
 
 # True until a save is loaded; lets the main scene pick intro vs "welcome back".
@@ -81,6 +81,7 @@ var relaxed_trace := false
 var shift_worked := false
 
 var work_claims := {}
+var work_receipts := []
 var tracked_job := ""
 var purchase_goal := ""
 var goal_announced := false
@@ -479,6 +480,7 @@ func _reset_line() -> void:
 func _initialize_run() -> void:
 	_reset_line()
 	work_claims = {}
+	work_receipts = []
 	tracked_job = ""
 	purchase_goal = ""
 	goal_announced = false
@@ -577,6 +579,8 @@ func _coerce_loaded(field: String, value: Variant) -> Variant:
 				var puzzle: Dictionary = job.puzzle
 				if not puzzle.is_empty():
 					for i in puzzle.answer.size(): puzzle.answer[i] = int(puzzle.answer[i])
+					if puzzle.get("kind") in ["pack","splice"]:
+						for i in puzzle.tray.size(): puzzle.tray[i] = int(puzzle.tray[i])
 			return value
 		"skills":
 			var s := {"hardware": 0, "stealth": 0, "hustle": 0, "wardriving": 0}
@@ -1631,12 +1635,14 @@ func accept_job(id: String) -> bool:
 func complete_job(id: String) -> bool:
 	var local := Work.find(self, id)
 	if not local.is_empty():
-		return Work.start(self, id, int(local.step))
+		# Named visits require an explicit action at the person or desk.
+		return not local.has("target") and Work.start(self, id, int(local.step))
 	_normalize_active_jobs()
 	var idx := _active_job_index(id)
 	if idx < 0:
 		return false
 	var job: Dictionary = active_jobs[idx]
+	if job.get("local_work",false): return false  # Never settle a ticket by its template ID.
 	var cpu_cost: int = job.get("cpu", 0)
 	if cpu_cost > 0 and not spend_cpu(cpu_cost):
 		return false
@@ -2575,6 +2581,8 @@ func sleep() -> void:
 		return
 	var plan := overnight()
 	day = plan.day
+	# Keep yesterday's messages readable even if the player goes straight to bed.
+	work_receipts = work_receipts.filter(func(note: Dictionary) -> bool: return note.day>=day-1)
 	var income: int = plan.income
 	cash += income
 	if plan.style>0:

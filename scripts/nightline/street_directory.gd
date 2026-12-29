@@ -2,6 +2,8 @@ extends RefCounted
 ## Only public, stationary destinations. The player still finds lost letters,
 ## fragments, salvage and other secrets on foot. Don't list roaming hostiles.
 const Catalog := preload("res://scripts/work_catalog.gd")
+const Contacts := preload("res://scripts/nightline/job_contacts.gd")
+const CityInteraction := preload("res://scripts/iso/interactable_3d.gd")
 const Line := preload("res://scripts/nightline/line.gd")
 const DESKS := {
 	"plaza_board":"Dispatch", "plaza_coffee":"Coffee jobs", "plaza_repair":"Patch",
@@ -38,11 +40,21 @@ static func gather(district: Node3D, zone: String) -> Dictionary:
 	var book := {"Line":[],"Work":[],"Places":[],"People":[]}
 	var sources := Catalog.sources()
 	for entry: Node in district.get_tree().get_nodes_in_group("interactable"):
-		if not entry is Area3D or not district.is_ancestor_of(entry) or not entry.is_visible_in_tree() or entry.is_queued_for_deletion(): continue
+		if not entry is CityInteraction or not district.is_ancestor_of(entry) or not entry.is_visible_in_tree() or entry.is_queued_for_deletion(): continue
 		var place: Node = entry.get_parent()
 		if place.is_queued_for_deletion() or place.get_meta("street_fleeing",false): continue
 		var marker: String = place.get_meta("waypoint","")
 		var enemy: String = place.get_meta("enemy_id","")
+		# A person can still be found under People while carrying a job.
+		var tickets: Array = entry.job_ids.duplicate()
+		tickets.sort()
+		for uid: String in tickets:
+			for work: Dictionary in GameState.active_jobs:
+				if work.uid != uid: continue
+				var face: String = "" if work.target == "desk" else work.target
+				var who := "Guard" if Contacts.GUARDS.has(work.target) else Contacts.title(work.target)
+				if tickets.size()>1: who += " %d" % (tickets.find(uid)+1)
+				_add(book,"Work",entry,uid,who,work.name,work.objective,face)
 		if place.is_in_group("night_relay"):
 			var done := GameState.line_history.has(zone)
 			var stop := Line.ORDER.find(zone)

@@ -1,6 +1,6 @@
 extends RefCounted
-## Each ticket has an incoming request and a short answer after the last
-## hand-off. A returning save can have a source that is no longer offered.
+## Original customer messages for jobs already accepted on older builds.
+## New jobs save their own request, dialogue, cargo and final reply.
 const MAIL := {
 	"plaza_board_0":["Meet me at the bench. My phone’s on its last bar.","Got him. My brother’s coming to get me."],
 	"plaza_board_1":["We ran out of pins for the missing posters.","There’s room for every face again."],
@@ -40,7 +40,7 @@ const MAIL := {
 	"drowned_drop_1":["The guard is between us and the last spare copy.","Now we have a copy above the waterline."],
 }
 
-const TRADE := {"errand":"Courier","combat":"Guard duty","contract":"Recovery","decrypt":"Archive","signal":"Packet recovery","repair":"Repair"}
+const TRADE := {"errand":"Courier","combat":"Guarded case","contract":"Recovery","decrypt":"Archive","signal":"Packet recovery","repair":"Repair","pack":"Supply order","splice":"Tape editor","talk":"Collection","choice":"Choose a route","check":"Conversation","handoff":"Delivery"}
 const ART := {"errand":1,"combat":5,"contract":4,"decrypt":4,"signal":2,"repair":3}
 
 

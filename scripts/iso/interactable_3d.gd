@@ -7,6 +7,10 @@ extends Area3D
 
 var prompt_text := "Interact"
 var action := Callable()
+var job_ids: Array[String] = []
+var work_action := Callable()
+var delivered_parcel: Node3D
+var _regular_prompt := ""
 var _tap_frame: Node3D
 var _surfaces: Array[AABB] = []
 
@@ -43,8 +47,17 @@ func tap_depth(eye: Vector3, end: Vector3) -> float:
 	return nearest
 
 
+func clear_work() -> void:
+	if not job_ids.is_empty(): prompt_text = _regular_prompt
+	_regular_prompt = prompt_text
+	job_ids.clear()
+	work_action = Callable()
+
+
 func interact() -> void:
-	if action.is_valid():
+	if work_action.is_valid():
+		work_action.call()
+	elif action.is_valid():
 		action.call()
 
 

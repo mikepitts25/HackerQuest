@@ -3,11 +3,14 @@ extends "res://tests/route_driver.gd"
 ## navigable cell alone doesn't establish that the right action is in reach.
 const Catalog := preload("res://scripts/work_catalog.gd")
 const Line := preload("res://scripts/nightline/line.gd")
+const Journey := preload("res://scripts/nightline/journey.gd")
+const Visits := preload("res://scripts/iso/job_visits.gd")
 var regular := 0
 var jobs := 0
 var player: CharacterBody3D
 var arrival: Vector3
 var micros := PackedInt64Array()
+var walks: Array[float] = []
 
 func scenario() -> void:
 	gs.reputation = 113
@@ -27,35 +30,77 @@ func scenario() -> void:
 		if not ok(main.current_district_id == id, "Arrived in "+id):return
 		arrival = player.global_position
 		var stops := 0
+		var pickups := {}
 		for action in get_nodes_in_group("interactable"):
 			var prop: Node = action.get_parent()
 			if not town.is_ancestor_of(action):continue
 			if prop.is_in_group("work_source") or prop.is_in_group("crew_boss") or prop.has_meta("waypoint") or prop.is_in_group("night_relay"):
-				await reach(action)
+				var arrived := await reach(action)
+				if prop.has_meta("source_id"): pickups[prop.get_meta("source_id")] = arrived
 				regular += 1
 				stops += 1
 		if id=="market":await crossing(town)
 		var count := 0
-		# Place one real work marker at a time as in normal play.
-		for work: Dictionary in Catalog.templates().values():
-			for step: Dictionary in work.stages:
-				if step.district != id:continue
-				town._job_marker(Vector2(step.pos[0],step.pos[1]), Color.GOLD, work.name, step.objective, "sample", 1, true)
-				await physics_frame
-				var marker := get_first_node_in_group("job_marker")
-				if not ok(marker != null, "Placed marker for "+work.name):return
-				for action: Node in marker.get_children():
-					if action is Area3D:
-						await reach(action)
-						count += 1
-						jobs += 1
-				marker.queue_free()
+		# Use the shipping binding and the actual reach areas, including the
+		# alternate recipients and the desk in the operator's home.
+		for key: String in Catalog.templates():
+			var work: Dictionary = Catalog.templates()[key]
+			var route: Array = work.stages.duplicate(true)
+			for stage: Dictionary in work.stages:
+				if stage.has("alternate"): route.append(stage.alternate)
+			var last := arrival
+			for index in route.size():
+				var step: Dictionary = route[index]
+				if step.district != id: continue
+				var local_start: bool = index==0 and Catalog.sources()[work.source].district==id
+				# Use the actual position at the previous counter. Cross-town
+				# arrivals begin at the transit point like normal fast travel.
+				if local_start: player.global_position = pickups[work.source]
+				elif index>0 and index<work.stages.size() and route[index-1].district==id: player.global_position = last
+				var sample := {"uid":"sample","target":step.target,"local_work":true,
+					"district":id,"puzzle":{},"prompt":step.objective,"step":1,"steps_total":1}
+				gs.active_jobs = [sample]
+				town.refresh_job_markers()
+				for frame in 3: await physics_frame
+				var point := Journey.find(town,"sample")
+				if not ok(point!=null and Visits.identify(point)==step.target,"Actual contact for "+key+" "+step.target):return
+				ok(point.work_action.is_valid() and point.prompt_text==step.objective,"Customer interaction "+key)
+				if step.target!="desk": ok(point.get_parent().has_node("Body") or point.get_parent().has_node("Cloak") or point.get_parent().has_node("Coat"),"Visible actor "+step.target)
+				var source: Dictionary = Catalog.sources()[work.source]
+				if local_start:
+					var meters := point.global_position.distance_to(Vector3(source.pos[0],0,source.pos[1]))
+					ok(meters>=12.,"Neighbor too near dispatch: "+key+" "+str(meters))
+				var then := micros.size()
+				last = await reach(point)
+				if local_start:
+					var seconds := float(micros.size()-then)/Engine.physics_ticks_per_second
+					walks.append(seconds)
+					ok(seconds>2.0,"First visit should leave the pickup area "+key)
+				count += 1
+				jobs += 1
+				gs.active_jobs = []
+				if step.kind=="handoff":
+					gs.work_receipts = [{"day":gs.day,"template":key,"recipient":step.target}]
+				town.refresh_job_markers()
 				await process_frame
+				ok(Journey.find(town,"sample")==null,"Work removed after handoff")
+				if step.kind=="handoff":
+					var prop: Node3D = point.delivered_parcel
+					ok(prop and prop.is_visible_in_tree(),"Visible delivery to "+step.target+" on "+key)
+					gs.work_receipts[0].day-=1
+					town.refresh_job_markers()
+					ok(prop and not prop.is_visible_in_tree(),"Customers put items away overnight")
+					gs.work_receipts.clear()
 		print(id, " • ",stops," destinations • ",count," work stages")
 	var expected := 0
 	for work: Dictionary in Catalog.templates().values():
 		expected += work.stages.size()
+		for stage: Dictionary in work.stages:
+			if stage.has("alternate"): expected += 1
 	ok(regular >= 49 and jobs == expected, "No missing city targets")
+	walks.sort()
+	if not walks.is_empty():
+		print("Same-district first visits • ",walks.size()," walks • base-speed seconds %.2f minimum / %.2f median / %.2f maximum" % [walks.front(),walks[walks.size()/2],walks.back()])
 	if not micros.is_empty():
 		micros.sort()
 		print("Route frame wall time in microseconds • ", ProjectSettings.get_setting("physics/3d/physics_engine"), " • steps ",micros.size(),
@@ -63,7 +108,7 @@ func scenario() -> void:
 	if failures == 0:print("CITY ROUTES PASSED • ",regular," destinations and ",jobs," work stages")
 
 
-func reach(item: Area3D) -> void:
+func reach(item: Area3D) -> Vector3:
 	var start: bool = player.walk_to(item)
 	var guard := 1550
 	while player.route.walking and guard > 0 and not gs.is_ui_locked():
@@ -75,9 +120,11 @@ func reach(item: Area3D) -> void:
 	var other: String = player._current.prompt_text if player._current else "none"
 	ok(start and guard > 0 and player._current == item,
 		"%s expected %s at %s. Reached %s with %s" % [main.current_district_id,item.prompt_text,item.global_position,player.global_position,other])
+	var arrived := player.global_position
 	player.global_position = arrival
 	player.route.stop()
 	for i in 3:await physics_frame
+	return arrived
 
 
 # Regression for a passing worker taking over the pawn counter's action.

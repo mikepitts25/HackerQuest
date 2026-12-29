@@ -39,6 +39,71 @@ static func _puzzle(p: Dictionary) -> bool:
 	return true
 
 
+static func _strings(items: Variant, count: int) -> bool:
+	if not items is Array or items.size()!=count: return false
+	for item in items:
+		if not item is String or item.is_empty(): return false
+	return true
+
+
+static func _tray(p: Dictionary) -> bool:
+	if not _counts(p,["goal","revision"]) or not p.get("unit") is String: return false
+	if p.progress!=0 or p.goal==0 or p.hints_used>p.clues: return false
+	var count: int = p.labels.size()
+	if not p.get("values") is Array or p.values.size()!=count: return false
+	for value in p.values:
+		if not integer(value,1): return false
+	if not p.get("tray") is Array or p.tray.size()>p.answer.size(): return false
+	for indices in [p.tray,p.answer]:
+		var used := {}
+		for pick in indices:
+			if not integer(pick) or pick>=count or used.has(int(pick)): return false
+			used[int(pick)] = true
+	if p.kind=="pack":
+		if count not in [4,6] or p.has("captions") or p.answer.size()!=2 or not _strings(p.get("types"),count): return false
+	else:
+		if p.answer.size() not in [3,4] or count!=p.answer.size()+3 or not _strings(p.get("ends"),2): return false
+		if p.has("captions") and not _strings(p.captions,count): return false
+		if not p.get("edges") is Array or p.edges.size()!=count: return false
+		for edge in p.edges:
+			if not _strings(edge,2): return false
+	# Test the stored solution without touching the player's unfinished work.
+	var solved := p.duplicate()
+	solved.tray = p.answer
+	return preload("res://scripts/nightline/job_tasks.gd").check(solved)==""
+
+
+static func _visit(stage: Dictionary, enemy: String, pending: bool) -> bool:
+	const Contacts := preload("res://scripts/nightline/job_contacts.gd")
+	if not _fields(stage,["target","district","kind","objective","line","action","output"],TYPE_STRING): return false
+	if Contacts.zone(stage.target)!=stage.district or not GameData.DISTRICTS.has(stage.district): return false
+	if not _counts(stage,["energy","cpu"]): return false
+	for key in ["reply","brief","evidence","result"]:
+		if stage.has(key) and not stage[key] is String: return false
+	if stage.has("captions") and stage.kind!="splice": return false
+	if stage.has("options") and stage.kind not in ["choice","check"]: return false
+	if stage.has("questions"):
+		if stage.kind!="check" or not stage.questions is Array or stage.questions.size()!=2: return false
+		for question in stage.questions:
+			if not question is Dictionary or not _fields(question,["prompt","reply"],TYPE_STRING) or not question.get("asked") is bool: return false
+	if (stage.kind=="combat") != Contacts.GUARDS.has(stage.target): return false
+	match stage.kind:
+		"combat": return stage.target==enemy
+		"choice":
+			if not _strings(stage.get("options"),2): return false
+			if not pending: return not stage.has("alternate")
+			var alt: Variant = stage.get("alternate")
+			return alt is Dictionary and alt.get("kind")=="handoff" and _visit(alt,enemy,true)
+		"check":
+			return _strings(stage.get("options"),3) and stage.action in stage.options and stage.get("correction") is String
+		"pack": return _strings(stage.get("spec"),3)
+		"splice":
+			return _strings(stage.get("spec"),6) and stage.target=="desk" and \
+				(not stage.has("captions") or _strings(stage.captions,6) or _strings(stage.captions,7))
+		"talk","handoff","repair","signal","decrypt": return true
+	return false
+
+
 static func _job(job: Variant) -> bool:
 	if job is String: return GameData.JOBS.has(job)
 	if not job is Dictionary or not job.get("uid") is String or job.uid.is_empty(): return false
@@ -56,17 +121,35 @@ static func _job(job: Variant) -> bool:
 	if not _fields(job,["template","name","kind","source","enemy","archetype","district","objective","prompt"],TYPE_STRING):
 		return false
 	if not _counts(job,["cash","xp","rep","heat","energy","cpu","bonus","step","steps_total"]): return false
-	if not integer(job.get("seed"),-4294967296) or not _point(job.get("pos")): return false
+	if not integer(job.get("seed"),-4294967296): return false
+	var routed: bool = job.has("target")
+	if routed:
+		if not _fields(job,["target","cargo","request","reply","difficulty"],TYPE_STRING): return false
+		if not job.get("decision","") is String or not integer(job.get("tip",0)): return false
+	elif not _point(job.get("pos")): return false
 	if not job.get("started") is bool or not job.get("stages") is Array or not job.get("puzzle") is Dictionary: return false
 	if job.stages.size()!=job.steps_total or job.step<1 or job.step>job.steps_total: return false
-	for stage in job.stages:
+	for i in job.stages.size():
+		var stage: Variant = job.stages[i]
 		if not stage is Dictionary or not _fields(stage,["district","objective","kind"],TYPE_STRING): return false
-		if not GameData.DISTRICTS.has(stage.district) or not _point(stage.get("pos")): return false
+		if routed:
+			if not _visit(stage,job.enemy,i+1>=job.step): return false
+			if i+1==job.step and i>0 and job.stages[i-1].output!=job.cargo: return false
+			continue
+		if stage.has("target") or not GameData.DISTRICTS.has(stage.district) or not _point(stage.get("pos")): return false
 		if not _counts(stage,["energy","cpu"]): return false
 		if stage.kind not in ["errand","repair","signal","decrypt","combat"]: return false
 		if stage.kind=="combat" and not GameData.ENEMIES.has(job.enemy): return false
 	var active: Dictionary = job.stages[int(job.step)-1]
 	if active.district!=job.district: return false
+	if routed:
+		if job.target!=active.target or job.cpu!=active.cpu or job.energy!=active.energy: return false
+		if active.kind=="handoff" and job.cargo=="": return false
+		if job.started and active.kind in ["choice","check","talk","handoff"]: return false
+		if job.started and active.kind!="combat" and job.puzzle.get("kind")!=active.kind: return false
+		if job.started and active.kind in ["splice","pack"]:
+			return _puzzle(job.puzzle) and _tray(job.puzzle)
+	if job.puzzle.get("kind") in ["splice","pack"]: return false
 	if job.started and active.kind in ["repair","signal","decrypt"]: return _puzzle(job.puzzle)
 	return job.puzzle.is_empty()
 
@@ -106,4 +189,9 @@ static func valid(data: Dictionary) -> bool:
 		if net.enc>=GameData.WIFI_ENCRYPTION.size() or not net.get("district","") is String: return false
 	for job in data.get("active_jobs",[]):
 		if not _job(job): return false
+	if not data.get("work_receipts",[]) is Array: return false
+	for note in data.get("work_receipts",[]):
+		if not note is Dictionary or not _counts(note,["day","pay"]): return false
+		if not note.get("template","") is String: return false
+		if not _fields(note,["job","rewards","recipient","reply","decision"],TYPE_STRING): return false
 	return true

@@ -1,7 +1,7 @@
 extends Control
 ## A page above the station list. The underlying map owns the one HUD lock.
 ## All pin presses are previews. Only Walk asks the live player to move.
-signal walk_requested(place: Area3D)
+signal walk_requested(place: Area3D, key: String)
 const Print := preload("res://scripts/nightline/print.gd")
 const Plan := preload("res://scripts/nightline/street_plan.gd")
 const Line := preload("res://scripts/nightline/line.gd")
@@ -120,6 +120,8 @@ func _preview(index: int) -> void:
 	else: _picture.texture = Print.face(_current.face) if _current.face!="" else Print.scene(Line.ORDER.find(_zone))
 	_walk.disabled = not here and path.is_empty()
 	_walk.text = "Already here    /    Return to street" if here else "Walk here"
+	if _current.key in spot.job_ids and _current.key!=GameState.tracked_job:
+		_walk.text = "Track this job" if here else "Track job and walk"
 
 
 func _go() -> void:
@@ -129,7 +131,7 @@ func _go() -> void:
 		return
 	var area: Area3D = _current.area
 	_close()
-	walk_requested.emit(area)
+	walk_requested.emit(area,_current.key)
 
 
 func _input(event: InputEvent) -> void:
