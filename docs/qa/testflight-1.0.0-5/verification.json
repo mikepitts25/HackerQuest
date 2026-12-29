@@ -1,0 +1,936 @@
+{
+  "sourceRevision": "aad395481e0558a5cb9821125de2fd8b827e0ff1",
+  "engine": "4.7.2.stable.official.ed1daf0bf",
+  "legacyScripts": {
+    "fun_pass": {
+      "passed": true,
+      "stages": [
+        "import",
+        "smoke",
+        "cache",
+        "ui",
+        "scenes",
+        "controls"
+      ],
+      "markers": [
+        "SMOKE TEST PASSED",
+        "STREET CACHE TEST PASSED",
+        "MODERN UI TEST PASSED",
+        "FUN PASS PREVIEW PASSED",
+        "MODERN UI PREVIEW PASSED"
+      ],
+      "countedChecks": 0
+    },
+    "local_work": {
+      "passed": true,
+      "stages": [
+        "import",
+        "work",
+        "orders",
+        "visits",
+        "gigs",
+        "delivery_views"
+      ],
+      "markers": [
+        "LOCAL WORK TEST PASSED",
+        "JOB ROUTES PASSED • 40 outcomes, 1056 orders, 217 reloads, { \"Easy\": 12, \"Medium\": 13, \"Hard\": 11 }",
+        "JOB VISITS PASSED",
+        "LOCAL WORK PREVIEW PASSED",
+        "JOB VISITS PASSED"
+      ],
+      "countedChecks": 7850
+    }
+  },
+  "preview": {
+    "stageCount": 72,
+    "failureCount": 0,
+    "assertionCount": 75379,
+    "countedStages": 64,
+    "captureCount": 575,
+    "captureSizes": {
+      "1080x1440": 6,
+      "360x640": 128,
+      "392x852": 64,
+      "588x1280": 5,
+      "600x800": 60,
+      "720x1280": 311,
+      "800x450": 1
+    },
+    "stages": [
+      {
+        "name": "import",
+        "checks": null,
+        "passed": true
+      },
+      {
+        "name": "smoke",
+        "checks": null,
+        "passed": true,
+        "marker": "SMOKE TEST PASSED"
+      },
+      {
+        "name": "cache",
+        "checks": null,
+        "passed": true,
+        "marker": "STREET CACHE TEST PASSED"
+      },
+      {
+        "name": "ui",
+        "checks": null,
+        "passed": true,
+        "marker": "MODERN UI TEST PASSED"
+      },
+      {
+        "name": "keyboard",
+        "checks": 138,
+        "passed": true,
+        "marker": "NAVIGATION PASSED"
+      },
+      {
+        "name": "aspect",
+        "checks": 4321,
+        "passed": true,
+        "marker": "PORTRAIT LAYOUTS PASSED"
+      },
+      {
+        "name": "type",
+        "checks": 1669,
+        "passed": true,
+        "marker": "READABILITY PASSED"
+      },
+      {
+        "name": "work",
+        "checks": null,
+        "passed": true,
+        "marker": "LOCAL WORK TEST PASSED"
+      },
+      {
+        "name": "orders",
+        "checks": 6306,
+        "passed": true,
+        "marker": "JOB ROUTES PASSED • 40 outcomes, 1056 orders, 217 reloads, { \"Easy\": 12, \"Medium\": 13, \"Hard\": 11 }"
+      },
+      {
+        "name": "visits",
+        "checks": 756,
+        "passed": true,
+        "marker": "JOB VISITS PASSED"
+      },
+      {
+        "name": "bench",
+        "checks": 2620,
+        "passed": true,
+        "marker": "WORKBENCH PASSED"
+      },
+      {
+        "name": "storefront",
+        "checks": 1579,
+        "passed": true,
+        "marker": "MARKET PASSED"
+      },
+      {
+        "name": "arcade",
+        "checks": 2621,
+        "passed": true,
+        "marker": "ARCADE PASSED"
+      },
+      {
+        "name": "rewards",
+        "checks": 68,
+        "passed": true,
+        "marker": "REWARD CHECKPOINTS PASSED"
+      },
+      {
+        "name": "rules",
+        "checks": 9745,
+        "passed": true,
+        "marker": "NIGHT LINE PASSED • 102 legacy layouts • 204 original routes"
+      },
+      {
+        "name": "patches",
+        "checks": 5622,
+        "passed": true,
+        "marker": "PATCH CHECKS PASSED"
+      },
+      {
+        "name": "balance",
+        "checks": 482,
+        "passed": true,
+        "marker": "DUELS PASSED • 63000 simulations"
+      },
+      {
+        "name": "bay",
+        "checks": 14,
+        "passed": true,
+        "marker": "TERMINUS PASSED"
+      },
+      {
+        "name": "practice",
+        "checks": 65,
+        "passed": true,
+        "marker": "FIRST DUEL PASSED"
+      },
+      {
+        "name": "routes",
+        "checks": 553,
+        "passed": true,
+        "marker": "CITY ROUTES PASSED • 76 destinations and 75 work stages"
+      },
+      {
+        "name": "neighborhoods",
+        "checks": 1033,
+        "passed": true,
+        "marker": "WALKING MAP PASSED • 81 points across 7 neighborhoods"
+      },
+      {
+        "name": "undercity",
+        "checks": 263,
+        "passed": true,
+        "marker": "UNDERCITY PASSED"
+      },
+      {
+        "name": "platform",
+        "checks": 494,
+        "passed": true,
+        "marker": "PLATFORM REPAIRS PASSED"
+      },
+      {
+        "name": "street_life",
+        "checks": 469,
+        "passed": true,
+        "marker": "STREET LIFE PASSED"
+      },
+      {
+        "name": "bells",
+        "checks": 156,
+        "passed": true,
+        "marker": "BELL TRAIL PASSED"
+      },
+      {
+        "name": "rest",
+        "checks": 77,
+        "passed": true,
+        "marker": "NIGHTSTAND PASSED"
+      },
+      {
+        "name": "repairs",
+        "checks": 3638,
+        "passed": true,
+        "marker": "STATION PROJECTS PASSED"
+      },
+      {
+        "name": "risk",
+        "checks": 86,
+        "passed": true,
+        "marker": "TRACE CHOICES PASSED"
+      },
+      {
+        "name": "atmosphere",
+        "checks": 7,
+        "passed": true,
+        "marker": "WEATHER PASSED"
+      },
+      {
+        "name": "audio",
+        "checks": 307,
+        "passed": true,
+        "marker": "RADIO MIX PASSED"
+      },
+      {
+        "name": "windowrules",
+        "checks": 351,
+        "passed": true,
+        "marker": "TRAIN WINDOWS PASSED"
+      },
+      {
+        "name": "services",
+        "checks": 187,
+        "passed": true,
+        "marker": "SERVICES TEST PASSED"
+      },
+      {
+        "name": "saves",
+        "checks": 155,
+        "passed": true,
+        "marker": "SAVE COMPATIBILITY PASSED"
+      },
+      {
+        "name": "operators",
+        "checks": 540,
+        "passed": true,
+        "marker": "OPERATOR SLOTS PASSED"
+      },
+      {
+        "name": "style",
+        "checks": 295,
+        "passed": true,
+        "marker": "OPERATOR STYLE PASSED"
+      },
+      {
+        "name": "voices",
+        "checks": 675,
+        "passed": true,
+        "marker": "CAMPAIGN ROUTE COMPLETE"
+      },
+      {
+        "name": "fares",
+        "checks": 688,
+        "passed": true,
+        "marker": "CAMPAIGN ROUTE COMPLETE"
+      },
+      {
+        "name": "runner",
+        "checks": 718,
+        "passed": true,
+        "marker": "CAMPAIGN ROUTE COMPLETE"
+      },
+      {
+        "name": "face",
+        "checks": 629,
+        "passed": true,
+        "marker": "CAMPAIGN ROUTE COMPLETE"
+      },
+      {
+        "name": "scrapper",
+        "checks": 717,
+        "passed": true,
+        "marker": "CAMPAIGN ROUTE COMPLETE"
+      },
+      {
+        "name": "screens",
+        "checks": 4420,
+        "passed": true,
+        "marker": "PORTRAIT LAYOUTS PASSED"
+      },
+      {
+        "name": "patch_views",
+        "checks": 5657,
+        "passed": true,
+        "marker": "PATCH CHECKS PASSED"
+      },
+      {
+        "name": "print",
+        "checks": 1695,
+        "passed": true,
+        "marker": "READABILITY PASSED"
+      },
+      {
+        "name": "portraits",
+        "checks": 39,
+        "passed": true,
+        "marker": "CAST PREVIEW PASSED"
+      },
+      {
+        "name": "walking",
+        "checks": 1153,
+        "passed": true,
+        "marker": "WALKING MAP PASSED • 81 points across 7 neighborhoods"
+      },
+      {
+        "name": "scenes",
+        "checks": null,
+        "passed": true,
+        "marker": "FUN PASS PREVIEW PASSED"
+      },
+      {
+        "name": "controls",
+        "checks": null,
+        "passed": true,
+        "marker": "MODERN UI PREVIEW PASSED"
+      },
+      {
+        "name": "focus",
+        "checks": 146,
+        "passed": true,
+        "marker": "NAVIGATION PASSED"
+      },
+      {
+        "name": "gigs",
+        "checks": null,
+        "passed": true,
+        "marker": "LOCAL WORK PREVIEW PASSED"
+      },
+      {
+        "name": "delivery_views",
+        "checks": 788,
+        "passed": true,
+        "marker": "JOB VISITS PASSED"
+      },
+      {
+        "name": "instruments",
+        "checks": 2635,
+        "passed": true,
+        "marker": "WORKBENCH PASSED"
+      },
+      {
+        "name": "merchandise",
+        "checks": 1594,
+        "passed": true,
+        "marker": "MARKET PASSED"
+      },
+      {
+        "name": "cabinet",
+        "checks": 1016,
+        "passed": true,
+        "marker": "ARCADE PASSED"
+      },
+      {
+        "name": "encounters",
+        "checks": 193,
+        "passed": true,
+        "marker": "SERVICES TEST PASSED"
+      },
+      {
+        "name": "legacy",
+        "checks": 159,
+        "passed": true,
+        "marker": "SAVE COMPATIBILITY PASSED"
+      },
+      {
+        "name": "profiles",
+        "checks": 550,
+        "passed": true,
+        "marker": "OPERATOR SLOTS PASSED"
+      },
+      {
+        "name": "looks",
+        "checks": 78,
+        "passed": true,
+        "marker": "OPERATOR PREVIEW PASSED"
+      },
+      {
+        "name": "style_images",
+        "checks": 314,
+        "passed": true,
+        "marker": "OPERATOR STYLE PASSED"
+      },
+      {
+        "name": "letters",
+        "checks": 168,
+        "passed": true,
+        "marker": "BELL TRAIL PASSED"
+      },
+      {
+        "name": "overnight",
+        "checks": 78,
+        "passed": true,
+        "marker": "NIGHTSTAND PASSED"
+      },
+      {
+        "name": "passages",
+        "checks": 293,
+        "passed": true,
+        "marker": "UNDERCITY PASSED"
+      },
+      {
+        "name": "platform_views",
+        "checks": 513,
+        "passed": true,
+        "marker": "PLATFORM REPAIRS PASSED"
+      },
+      {
+        "name": "residents",
+        "checks": 506,
+        "passed": true,
+        "marker": "STREET LIFE PASSED"
+      },
+      {
+        "name": "stations",
+        "checks": 3668,
+        "passed": true,
+        "marker": "STATION PROJECTS PASSED"
+      },
+      {
+        "name": "pursuit",
+        "checks": 84,
+        "passed": true,
+        "marker": "TRACE CHOICES PASSED"
+      },
+      {
+        "name": "weather",
+        "checks": 10,
+        "passed": true,
+        "marker": "WEATHER PASSED"
+      },
+      {
+        "name": "storage",
+        "checks": 69,
+        "passed": true,
+        "marker": "REWARD CHECKPOINTS PASSED"
+      },
+      {
+        "name": "radio",
+        "checks": 314,
+        "passed": true,
+        "marker": "RADIO MIX PASSED"
+      },
+      {
+        "name": "windows",
+        "checks": 363,
+        "passed": true,
+        "marker": "TRAIN WINDOWS PASSED"
+      },
+      {
+        "name": "sightlines",
+        "checks": 17,
+        "passed": true,
+        "marker": "TERMINUS PASSED"
+      },
+      {
+        "name": "rematch",
+        "checks": 74,
+        "passed": true,
+        "marker": "FIRST DUEL PASSED"
+      },
+      {
+        "name": "campaign",
+        "checks": 741,
+        "passed": true,
+        "marker": "CAMPAIGN ROUTE COMPLETE"
+      }
+    ],
+    "execution": "Full Night Line suite on the redesign, before the final panel and movement stick drawing optimizations. This run precedes the release commit."
+  },
+  "postOptimization": {
+    "stageCount": 18,
+    "failureCount": 0,
+    "assertionCount": 19256,
+    "countedStages": 15,
+    "captureCount": 367,
+    "captureSizes": {
+      "360x640": 115,
+      "392x852": 57,
+      "588x1280": 5,
+      "600x800": 51,
+      "720x1280": 138,
+      "800x450": 1
+    },
+    "stages": [
+      {
+        "name": "import",
+        "checks": null,
+        "passed": true
+      },
+      {
+        "name": "screens",
+        "checks": 4420,
+        "passed": true,
+        "marker": "PORTRAIT LAYOUTS PASSED"
+      },
+      {
+        "name": "patch_views",
+        "checks": 5657,
+        "passed": true,
+        "marker": "PATCH CHECKS PASSED"
+      },
+      {
+        "name": "print",
+        "checks": 1695,
+        "passed": true,
+        "marker": "READABILITY PASSED"
+      },
+      {
+        "name": "controls",
+        "checks": null,
+        "passed": true,
+        "marker": "MODERN UI PREVIEW PASSED"
+      },
+      {
+        "name": "focus",
+        "checks": 146,
+        "passed": true,
+        "marker": "NAVIGATION PASSED"
+      },
+      {
+        "name": "gigs",
+        "checks": null,
+        "passed": true,
+        "marker": "LOCAL WORK PREVIEW PASSED"
+      },
+      {
+        "name": "delivery_views",
+        "checks": 788,
+        "passed": true,
+        "marker": "JOB VISITS PASSED"
+      },
+      {
+        "name": "instruments",
+        "checks": 2635,
+        "passed": true,
+        "marker": "WORKBENCH PASSED"
+      },
+      {
+        "name": "merchandise",
+        "checks": 1594,
+        "passed": true,
+        "marker": "MARKET PASSED"
+      },
+      {
+        "name": "encounters",
+        "checks": 193,
+        "passed": true,
+        "marker": "SERVICES TEST PASSED"
+      },
+      {
+        "name": "profiles",
+        "checks": 550,
+        "passed": true,
+        "marker": "OPERATOR SLOTS PASSED"
+      },
+      {
+        "name": "style_images",
+        "checks": 314,
+        "passed": true,
+        "marker": "OPERATOR STYLE PASSED"
+      },
+      {
+        "name": "pursuit",
+        "checks": 87,
+        "passed": true,
+        "marker": "TRACE CHOICES PASSED"
+      },
+      {
+        "name": "storage",
+        "checks": 69,
+        "passed": true,
+        "marker": "REWARD CHECKPOINTS PASSED"
+      },
+      {
+        "name": "radio",
+        "checks": 314,
+        "passed": true,
+        "marker": "RADIO MIX PASSED"
+      },
+      {
+        "name": "rematch",
+        "checks": 66,
+        "passed": true,
+        "marker": "FIRST DUEL PASSED"
+      },
+      {
+        "name": "campaign",
+        "checks": 728,
+        "passed": true,
+        "marker": "CAMPAIGN ROUTE COMPLETE"
+      }
+    ],
+    "execution": "Clean import, then 17 rendered stages on the optimized UI including one full campaign and reloads. Before the version bump."
+  },
+  "additionalUI": {
+    "stages": [
+      {
+        "name": "smoke",
+        "checks": null,
+        "passed": true,
+        "marker": "SMOKE TEST PASSED"
+      },
+      {
+        "name": "modern_ui_test",
+        "checks": null,
+        "passed": true,
+        "marker": "MODERN UI TEST PASSED"
+      },
+      {
+        "name": "quick",
+        "checks": 93,
+        "passed": true,
+        "marker": "NEON VIEWS PASSED"
+      }
+    ],
+    "captureCount": 21,
+    "captureSizes": {
+      "392x852": 1,
+      "600x800": 1,
+      "720x1280": 19
+    }
+  },
+  "crossVersion": {
+    "passed": true,
+    "checks": 69,
+    "environment": "Two consecutive Godot launches in one isolated macOS profile with the game data from the signed iOS builds.",
+    "sourceBuild": "4",
+    "sourcePackSHA256": "0b3e32ecf8bff58a6948a626f7565af33b98d8a9b7d06fe680adce0d8c30b0dc",
+    "destinationBuild": "5",
+    "destinationPackSHA256": "108f8477fbf4d5cfe6dda2a20ce008dfcd275b5f612556c1e32c034f2b8fa9ed",
+    "stepsByBuild": {
+      "4": [
+        "Empty slot 0",
+        "Reserve 0",
+        "Create Rain",
+        "Found a patch solution",
+        "Keep a partial patch and a verified fare",
+        "Deliver the first stop of the build 4 coffee job",
+        "Checkpoint 0",
+        "Empty slot 1",
+        "Reserve 1",
+        "Create Sky",
+        "Found a patch solution",
+        "Keep a partial patch and a verified fare",
+        "Checkpoint 1",
+        "Empty slot 2",
+        "Reserve 2",
+        "Create Octopus",
+        "Found a patch solution",
+        "Validate voice choice",
+        "Save the conductor's voice",
+        "Restore the station, install a bed and buy a laptop",
+        "Solve the build 4 City Works board",
+        "Earn parts price in build 4",
+        "Prepare completed desk patch",
+        "Pay for a legacy field job",
+        "Finish first cable step",
+        "Reveal an implant clue",
+        "Checkpoint 2"
+      ],
+      "5": [
+        "All three build 4 slots are visible",
+        "Load operator 0",
+        "Keep money, resources, day and reputation",
+        "Keep equipment, preferences, customized appearance and furniture",
+        "Returning player can skip opening",
+        "Keep completed decisions and tracked job",
+        "No receipt for unfinished work",
+        "Partial and verified decisions restore separately",
+        "Reopen saved patch",
+        "Reject unfinished claim",
+        "Preserve the accepted build 4 coffee job at its final stop",
+        "Settle original delivery on build 5 and issue one receipt",
+        "No double delivery and the receipt survives reopening",
+        "Other slot bytes untouched",
+        "Load operator 1",
+        "Keep money, resources, day and reputation",
+        "Keep equipment, preferences, customized appearance and furniture",
+        "Returning player can skip opening",
+        "Keep completed decisions and tracked job",
+        "No receipt for unfinished work",
+        "Partial and verified decisions restore separately",
+        "Reopen saved patch",
+        "Collect chosen fare",
+        "No duplicate fare",
+        "Other slot bytes untouched",
+        "Load operator 2",
+        "Keep money, resources, day and reputation",
+        "Keep equipment, preferences, customized appearance and furniture",
+        "Returning player can skip opening",
+        "Keep completed decisions and tracked job",
+        "No receipt for unfinished work",
+        "Night garden with fittings intact",
+        "Saved voice, rig and implant survive",
+        "Parts discount remains available",
+        "Completed desk patch ready to review with full pay",
+        "Paid cable job resumes at second packet with revealed clue at original price",
+        "Retry and save existing job",
+        "No second energy or cash charge",
+        "Recover packet 2",
+        "Recover packet 3",
+        "Receive the original job payment and a single receipt",
+        "Single payout, receipt and saved station discount across reload"
+      ]
+    }
+  },
+  "productionPack": {
+    "sha256": "108f8477fbf4d5cfe6dda2a20ce008dfcd275b5f612556c1e32c034f2b8fa9ed",
+    "passed": true,
+    "checks": 4283,
+    "stages": [
+      {
+        "name": "pack-boot",
+        "checks": null,
+        "passed": true,
+        "marker": "NIGHT LINE PACK PASSED"
+      },
+      {
+        "name": "pack-style",
+        "checks": 295,
+        "passed": true,
+        "marker": "OPERATOR STYLE PASSED"
+      },
+      {
+        "name": "pack-voices",
+        "checks": 677,
+        "passed": true,
+        "marker": "CAMPAIGN ROUTE COMPLETE"
+      },
+      {
+        "name": "pack-fares",
+        "checks": 690,
+        "passed": true,
+        "marker": "CAMPAIGN ROUTE COMPLETE"
+      },
+      {
+        "name": "pack-arcade",
+        "checks": 2621,
+        "passed": true,
+        "marker": "ARCADE PASSED"
+      }
+    ],
+    "renderedChecks": 1743,
+    "renderedCaptures": 82,
+    "matchingSourceDimensions": 82,
+    "byteIdentical": 41,
+    "rendered": [
+      {
+        "name": "visual",
+        "checks": 93,
+        "passed": true,
+        "marker": "NEON VIEWS PASSED",
+        "captureCount": 21,
+        "captureSizes": {
+          "392x852": 1,
+          "600x800": 1,
+          "720x1280": 19
+        },
+        "matchingSourceDimensions": 21,
+        "byteIdentical": 11,
+        "differentPixelsOrEncoding": [
+          "arrival.png",
+          "bag.png",
+          "duel.png",
+          "map.png",
+          "more.png",
+          "pix.png",
+          "quests.png",
+          "receipt.png",
+          "street.png",
+          "walking.png"
+        ],
+        "maxMeanAbsoluteRGBDifference": 0.128771,
+        "identicalRenderedPixels": 11
+      },
+      {
+        "name": "operators_test",
+        "checks": 550,
+        "passed": true,
+        "marker": "OPERATOR SLOTS PASSED",
+        "captureCount": 10,
+        "captureSizes": {
+          "360x640": 2,
+          "392x852": 2,
+          "600x800": 2,
+          "720x1280": 4
+        },
+        "matchingSourceDimensions": 10,
+        "byteIdentical": 10,
+        "differentPixelsOrEncoding": [],
+        "maxMeanAbsoluteRGBDifference": 0.0,
+        "identicalRenderedPixels": 10
+      },
+      {
+        "name": "operator_style_test",
+        "checks": 314,
+        "passed": true,
+        "marker": "OPERATOR STYLE PASSED",
+        "captureCount": 19,
+        "captureSizes": {
+          "588x1280": 5,
+          "720x1280": 13,
+          "800x450": 1
+        },
+        "matchingSourceDimensions": 19,
+        "byteIdentical": 16,
+        "differentPixelsOrEncoding": [
+          "operator_home.png",
+          "operator_more.png",
+          "operator_plaza.png"
+        ],
+        "maxMeanAbsoluteRGBDifference": 0.092549,
+        "identicalRenderedPixels": 16
+      },
+      {
+        "name": "job_visits_test",
+        "checks": 786,
+        "passed": true,
+        "marker": "JOB VISITS PASSED",
+        "captureCount": 32,
+        "captureSizes": {
+          "360x640": 17,
+          "392x852": 8,
+          "600x800": 7
+        },
+        "matchingSourceDimensions": 32,
+        "byteIdentical": 4,
+        "differentPixelsOrEncoding": [
+          "jobs_bag.png",
+          "jobs_choice.png",
+          "jobs_coffee.png",
+          "jobs_coffee_paid.png",
+          "jobs_courier.png",
+          "jobs_delivery.png",
+          "jobs_delivery_street.png",
+          "jobs_desk.png",
+          "jobs_desk_street.png",
+          "jobs_directory.png",
+          "jobs_edit_complete.png",
+          "jobs_expanded.png",
+          "jobs_family_list.png",
+          "jobs_fin.png",
+          "jobs_fin_paid.png",
+          "jobs_four_clips.png",
+          "jobs_four_tall.png",
+          "jobs_guard.png",
+          "jobs_guard_offer.png",
+          "jobs_map.png",
+          "jobs_marlowe.png",
+          "jobs_notes.png",
+          "jobs_order.png",
+          "jobs_paid.png",
+          "jobs_pix_street.png",
+          "jobs_receipts.png",
+          "jobs_tape.png",
+          "jobs_tape_error.png"
+        ],
+        "maxMeanAbsoluteRGBDifference": 0.303468,
+        "identicalRenderedPixels": 4
+      }
+    ],
+    "exportInventory": {
+      "resourceCount": 626,
+      "newResources": [
+        "assets/nightline/backplane.gdshader",
+        "assets/nightline/poster.gdshader",
+        "assets/nightline/wordmark.gdshader",
+        "assets/nightline/night_signal.png.import",
+        "assets/ui/movement_stick.svg.import",
+        "assets/ui/line_icons.svg.import",
+        "scripts/ui/rail_plate.gdc",
+        "scripts/ui/signal_art.gdc"
+      ],
+      "excludedDeveloperPaths": [
+        "tests/",
+        "tools/",
+        "addons/",
+        "server/",
+        "docs/",
+        "build/",
+        "scenes/proto/"
+      ]
+    },
+    "pixelComparison": {
+      "method": "Core Graphics decoded each source and signed pack screenshot as sRGB. For each screenshot pair, average the absolute differences for all red, green and blue samples, each on a 0 to 255 scale.",
+      "compared": 82,
+      "identicalRenderedPixels": 41,
+      "largestMeanDifference": {
+        "name": "jobs_desk_street.png",
+        "width": 360,
+        "height": 640,
+        "changedPixels": 34449,
+        "anyChannelDeltaOver16": 100,
+        "meanAbsoluteRGBDifference": 0.303468
+      },
+      "largestProportionAnyChannelDeltaOver16": {
+        "name": "jobs_fin_paid.png",
+        "width": 600,
+        "height": 800,
+        "changedPixels": 26735,
+        "anyChannelDeltaOver16": 463,
+        "meanAbsoluteRGBDifference": 0.161118
+      }
+    }
+  },
+  "releaseHarness": {
+    "pack": "tools/check_night_line_pack.sh and external Godot test drivers. Game data taken directly from Payload/HackerQuest.app/HackerQuest.pck.",
+    "profiles": "Disposable macOS profiles. Drivers refused to run outside their assigned profile. Metal previews ignored host pointer input.",
+    "source": "Both release preview scripts ran after the commit and before packaging. The broader design and optimized UI runs are reported separately.",
+    "runtimeChanges": "None to the released app or packs. This evidence does not establish a native device launch or installation."
+  }
+}

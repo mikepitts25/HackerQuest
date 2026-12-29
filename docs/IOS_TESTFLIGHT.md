@@ -6,9 +6,11 @@ Apple team: Colibri Code LLC (`33YM89B48D`)
 Distribution profile: `HackerQuest App Store Colibri`
 Internal audience: `Internal iPhone Testing`
 
-[Night Line 1.0.0, build 4](qa/testflight-1.0.0-4/README.md) reached internal
-TestFlight with the Platform 4B opening, subway home and new hacking puzzles.
-Earlier receipts remain in [build 3](qa/testflight-1.0.0-3/README.md),
+[Night Line 1.0.0, build 5](qa/testflight-1.0.0-5/README.md) is available in
+internal TestFlight with the [neon interface](night-line/neon/README.md),
+customer deliveries, investigations and job receipts.
+Earlier receipts remain in [build 4](qa/testflight-1.0.0-4/README.md),
+[build 3](qa/testflight-1.0.0-3/README.md),
 [build 2](qa/testflight-1.0.0-2/README.md) and
 [build 1](qa/testflight-1.0.0-1/README.md). Local release files live
 under the ignored `build/ios/` directory. Keep the latest signed archive and
@@ -49,10 +51,14 @@ IPA, with compressed symbols for earlier releases.
    temporary profile. Keep all private keys outside the repository.
 8. Check for an existing delivery before uploading. Xcode export can reserve
    an `AWAITING_UPLOAD` record. Match its ID to the export log and inspect the
-   uploaded files. If the IPA has already arrived, follow that delivery.
-9. Validate with Apple, upload once, retain the delivery receipt, and poll that
-   exact build until processing is `VALID`. Read back its internal-group
-   membership, tester count, beta state and exact What to Test notes.
+   uploaded files. Validation can leave an `ASSET_DESCRIPTION` XML file.
+   Check for the IPA itself (`ASSET` with type `com.apple.ipa`) before sending
+   anything. If the IPA is present or a transfer is in progress, follow that
+   delivery and check the uploader logs.
+9. Validate with Apple, upload once and retain the delivery receipt. Compare
+   the completed IPA's byte count and file checksum in App Store Connect with
+   the local IPA. Poll that build until processing is `VALID`. Read back its
+   internal group, tester count, beta state and exact What to Test notes.
    Check eligible internal accounts against the live team list. Verify
    group access and individual invitation states separately.
 
