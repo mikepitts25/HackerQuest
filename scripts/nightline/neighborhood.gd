@@ -116,7 +116,7 @@ func _preview(index: int) -> void:
 	_distance.text = "IN REACH" if here else ("%d M" % ceili(length) if not path.is_empty() else "NO PATH")
 	_title.text = _current.title
 	_note.text = _current.note
-	if _zone=="home": _picture.texture = _plan.survey()
+	if _zone=="home" or _current.key=="passage_home": _picture.texture = Print.tile(Print.Platform,GameState.platform_stage(),2)
 	else: _picture.texture = Print.face(_current.face) if _current.face!="" else Print.scene(Line.ORDER.find(_zone))
 	_walk.disabled = not here and path.is_empty()
 	_walk.text = "Already here    /    Return to street" if here else "Walk here"

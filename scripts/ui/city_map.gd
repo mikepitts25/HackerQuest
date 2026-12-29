@@ -46,11 +46,11 @@ func _station(zone: String, i: int) -> void:
 	if i >= 0:
 		Print.image(row,Print.scene(i),Vector2(103,67))
 	else:
-		Print.image(row,Print.face("pix"),Vector2(103,67))
+		Print.image(row,Print.tile(Print.Platform,GameState.platform_stage(),2),Vector2(103,67))
 	var info := Print.column(row,0)
 	var district: Dictionary = GameData.DISTRICTS[zone]
 	Print.label(info,district.name,25,UITheme.TEXT if available else UITheme.MUTED,UITheme.STRONG,true)
-	var note := "Bed and desk"
+	var note := "Home  /  "+GameState.apartment_name()
 	if i >= 0:
 		var record: String = GameState.line_history.get(zone,"")
 		if record != "":

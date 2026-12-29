@@ -1,8 +1,8 @@
 extends RefCounted
-## Depots are optional. A switchboard is free to try, costs only materials
-## once wired, and stays solved while the player saves up. No timers or debt.
+## Booting a repair is free. The original "wired" receipt key means the
+## operator earned the parts-only price, including in older saves.
 const Line := preload("res://scripts/nightline/line.gd")
-const Board := preload("res://scripts/nightline/switchboard.gd")
+const Board := preload("res://scripts/nightline/memory_bank.gd")
 const COAT := "coat_conductor"
 const PROJECTS := [
 	{"name":"Rain shelter","crew":280,"parts":170,"benefit":"+2 max HP in every duel",
@@ -51,8 +51,9 @@ static func quote(state: Node, i: int, wired: bool) -> Dictionary:
 	if not reason.is_empty(): return {"error":reason}
 	var p: Dictionary = PROJECTS[i]
 	var price: int = p.parts if wired else p.crew
-	if wired and not panel(state,i).solved(): return {"error":"Light every tile to get the reduced price."}
-	if not wired and panel(state,i).solved(): return {"error":"You’ve wired the board. Pay for parts only."}
+	var bank := panel(state,i)
+	if wired and not bank.solved(): return {"error":"Clear the bad bits and test the boot first."}
+	if not wired and bank.ones == 0: return {"error":"Memory is clear. Finish the boot and pay for parts only."}
 	if state.cash < price: return {"error":"Save another $%d for this repair." % (price-state.cash)}
 	return {"error":"","price":price,"left":state.cash-price}
 

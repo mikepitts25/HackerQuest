@@ -7,6 +7,8 @@ extends Control
 ## shared modal helper so they look identical. Action feedback floats above
 ## the player's head (see player.gd), not here.
 
+const PlatformShop := preload("res://scripts/nightline/platform_shop.gd")
+const Salvage := preload("res://scripts/nightline/rail_salvage.gd")
 const Journey := preload("res://scripts/nightline/journey.gd")
 const Product := preload("res://scripts/nightline/product.gd")
 const Print := preload("res://scripts/nightline/print.gd")
@@ -23,6 +25,8 @@ var _reward_panel: PanelContainer
 var _reward_title: Label
 var _reward_detail: Label
 var _reward_tween: Tween
+const FEED_FADE := 3.7
+const FEED_DURATION := 4.5
 var _feed_age := 0.0
 var _more_modal := {}
 var _operator_summary: Label
@@ -89,8 +93,8 @@ func _ready() -> void:
 	_skills_modal = _make_modal("SKILLS")
 	_bag_modal = _make_modal("BACKPACK")
 	_wifi_modal = _make_modal("WIFI SNIFFER")
-	_apt_modal = _make_modal("VACANCIES")
-	_furnish_modal = _make_modal("FURNISH")
+	_apt_modal = _make_modal("Platform repairs")
+	_furnish_modal = _make_modal("Furnish Platform 4B")
 	_settings_modal = _make_modal("SETTINGS")
 	_contracts_modal = _make_modal("CONTRACTS")
 	_favors_modal = _make_modal("COMMUNITY BOARD")
@@ -116,6 +120,7 @@ func _ready() -> void:
 	GameState.stats_changed.connect(_refresh_quest)  # active gigs surface here too
 	GameState.toast.connect(add_feed_message)
 	GameState.toast.connect(_on_reward_message)
+	Audio.track_changed.connect(_record_change)
 	GameState.prompt_changed.connect(_on_prompt_changed)
 	GameState.quest_changed.connect(_refresh_quest)
 	_refresh_stats()
@@ -285,12 +290,28 @@ func _build_chat_feed() -> void:
 	_chat_feed.add_child(_chat_rows)
 
 
-func add_feed_message(text: String, color: Color = GameState.COL_INFO) -> void:
+func _record_change(track: String, requested: bool) -> void:
+	for row: Label in _chat_rows.get_children():
+		if row.has_meta("record"):
+			_chat_rows.remove_child(row)
+			row.queue_free()
+	if requested:
+		add_feed_message("Now playing  ·  "+track.capitalize(),GameState.COL_GOOD,true)
+
+
+func add_feed_message(text: String, color: Color = GameState.COL_INFO, record := false) -> void:
 	if _chat_rows == null:
 		return
+	# Don't revive a previous failure with a successful repair, or show
+	# the same record twice when requesting another performance.
+	for row: Label in _chat_rows.get_children():
+		if _feed_age >= FEED_FADE or row.text == text:
+			_chat_rows.remove_child(row)
+			row.queue_free()
 	_feed_age = 0.0
 	_chat_feed.modulate.a = 1.0
 	var label := Label.new()
+	if record: label.set_meta("record",true)
 	label.text = text
 	label.custom_minimum_size.y = 36
 	label.max_lines_visible = 2
@@ -628,7 +649,9 @@ func _build_controls() -> void:
 
 func _on_prompt_changed(text: String) -> void:
 	_route_button()
-	_interact_label.text = "Stop walking" if _following else (text if text != "" else "Tap a street to walk")
+	var hint := "Tap to walk" if _here()=="home" else "Tap a street to walk"
+	if _here()=="home" and not GameState.platform_clean: hint = "Tap the repair bench"
+	_interact_label.text = "Stop walking" if _following else (text if text != "" else hint)
 	_interact_btn.disabled = text == "" and not _following
 	_interact_label.add_theme_color_override("font_color",
 			UITheme.MUTED if text == "" and not _following else Color("102b2a"))
@@ -641,8 +664,8 @@ func _process(_delta: float) -> void:
 	_refresh_trace_banner()
 	_feed_age += _delta
 	if _chat_feed:
-		_chat_feed.visible = _chat_rows.get_child_count() > 0 and not GameState.trace_active and not _reward_panel.visible and _feed_age < 4.5
-		_chat_feed.modulate.a = move_toward(_chat_feed.modulate.a, 0.0 if _feed_age > 3.7 else 1.0, _delta * 1.5)
+		_chat_feed.visible = _chat_rows.get_child_count() > 0 and not GameState.trace_active and not _reward_panel.visible and _feed_age < FEED_DURATION
+		_chat_feed.modulate.a = move_toward(_chat_feed.modulate.a, 0.0 if _feed_age > FEED_FADE else 1.0, _delta * 1.5)
 
 
 func _refresh_trace_banner() -> void:
@@ -729,6 +752,8 @@ func _show_dialog_line(line: String) -> void:
 	var id := prefix.to_lower().replace(" ","_")
 	if id == "r10t": id = "riot"
 	var named := id in GameData.NPCS
+	for person: Dictionary in Salvage.NEIGHBORS.values():
+		if person.id == id: named = true
 	_speaker.visible = named
 	_speaker_image.visible = named
 	if named:
@@ -1015,10 +1040,15 @@ func _close_modal(modal: Dictionary) -> void:
 
 func _fit_modal_to_viewport(modal: Dictionary) -> void:
 	var viewport := get_viewport_rect().size
+	_size_modal(modal,viewport,Print.safe_margins(viewport))
+
+
+func _size_modal(modal: Dictionary, viewport: Vector2, cut: Vector2) -> void:
 	var side_margin := 48.0
-	var cut := Print.safe_margins(viewport)
 	var vertical_margin := 2.0 * maxf(cut.x,cut.y)
-	var chrome_height := 216.0
+	# Subtract the actual header, footer, theme padding and separators.
+	# Their height grows when a long title wraps or the font is enlarged.
+	var chrome_height := maxf(230.,modal.inner.get_combined_minimum_size().y-modal.scroll.get_combined_minimum_size().y)
 	var width := minf(768.0, maxf(280.0, viewport.x - side_margin))
 	var rows_height: float = modal.rows.get_combined_minimum_size().y
 	var max_rows_height := maxf(180.0, viewport.y - vertical_margin - chrome_height)
@@ -1583,80 +1613,71 @@ func _do_crack() -> void:
 	_refresh_wifi()
 
 
-# --- Apartments (vacancies) --------------------------------------------------
-
-func _show_apartments_impl() -> void:
-	_clear_rows(_apt_modal)
-	_apt_modal.title.text = "VACANCIES   ($%d)" % GameState.cash
-	for id in GameData.APARTMENTS:
-		var apt: Dictionary = GameData.APARTMENTS[id]
-		var btn_text: String
-		var disabled := false
-		var on_press := Callable()
-		if id == GameState.apartment:
-			btn_text = "HOME"
-			disabled = true
-		elif apt.price == 0:
-			btn_text = "—"
-			disabled = true
-		elif GameState.status_index() < apt.get("status_req", 0):
-			btn_text = "LOCKED"
-			disabled = true
-		else:
-			btn_text = "$%d" % apt.price
-			disabled = GameState.cash < apt.price
-			on_press = _buy_apartment.bind(id)
-		var desc: String = apt.desc
-		if GameState.status_index() < apt.get("status_req", 0):
-			desc += "  (needs %s status)" % GameData.STATUS_RANKS[apt.status_req]["title"]
-		_add_row(_apt_modal, apt.name, desc, btn_text, disabled, on_press)
-
+# --- Platform 4B --------------------------------------------------------------
 
 func show_apartments() -> void:
-	_show_apartments_impl()
+	_clear_rows(_apt_modal)
+	PlatformShop.repairs(_apt_modal,_install_repair,_visit_supplier)
 	_open_modal(_apt_modal)
 
 
-func _buy_apartment(id: String) -> void:
-	GameState.buy_apartment(id)
-	_show_apartments_impl()
+func meet_supplier(zone: String) -> void:
+	if GameState.is_ui_locked() or GameState.trace_active: return
+	var contact: Dictionary = Salvage.NEIGHBORS[zone]
+	var greeting: String = contact.name + ": "
+	if Salvage.installed(GameState,zone):
+		show_dialog([greeting + contact.done])
+	elif GameState.rail_parts.has(zone):
+		show_dialog([greeting + contact.later])
+	else:
+		var words := "%s%s\n\n%s  ·  Save $%d on %s at home." % [greeting, contact.offer, contact.part,
+				contact.saving, GameData.APARTMENTS[contact.stage].name]
+		show_confirm_dialog([words],"Send home","Later",_claim_supply.bind(zone))
 
 
-# --- Furnish (Apartments v2 furniture catalog) -------------------------------
+func _claim_supply(zone: String) -> void:
+	if GameState.collect_rail_part(zone):
+		Audio.sfx("turnstile",0.)
+	else:
+		GameState.notify("Delivery failed. Ask again when you’re ready.",GameState.COL_WARN)
 
-func _show_furnish_impl() -> void:
-	_clear_rows(_furnish_modal)
-	_furnish_modal.title.text = "FURNISH   ($%d · Style %d · +%d REP/day)" % [
-		GameState.cash, GameState.style_score(), GameState.style_rep_per_day()]
-	for id in GameData.FURNITURE:
-		var f: Dictionary = GameData.FURNITURE[id]
-		var btn_text: String
-		var disabled := false
-		var on_press := Callable()
-		if GameState.owns_furniture(id):
-			btn_text = "OWNED"
-			disabled = true
-		elif GameState.status_index() < f.get("status_req", 0):
-			btn_text = "LOCKED"
-			disabled = true
-		else:
-			btn_text = "$%d" % f.price
-			disabled = GameState.cash < f.price
-			on_press = _buy_furniture.bind(id)
-		var desc: String = "%s  ·  +%d Style" % [f.desc, f.style]
-		if GameState.status_index() < f.get("status_req", 0):
-			desc += "  (needs %s)" % GameData.STATUS_RANKS[f.status_req]["title"]
-		_add_row(_furnish_modal, f.name, desc, btn_text, disabled, on_press)
+
+func _visit_supplier(zone: String) -> void:
+	if not _apt_modal.root.visible or not GameState.district_unlocked(zone) or GameState.trace_active: return
+	_close_modal(_apt_modal)
+	if _world.has_method("follow"):
+		_world.follow(Journey.point(zone,"salvage_"+zone,"",""))
+	elif _world.has_method("go_to"):
+		# The original 2D maps have no walking guide.
+		_world.go_to(zone,"fast_travel")
+		if _here()==zone: meet_supplier(zone)
+
+
+func _install_repair(id: String) -> void:
+	if not _apt_modal.root.visible: return
+	var saved := GameState.clean_platform() if id == "clean" else GameState.buy_apartment(id)
+	var cue: String = {"clean":"sweep","studio_loft":"pump","safehouse":"breaker","penthouse":"bloom"}.get(id,"breaker")
+	_finish_install(_apt_modal,saved,cue)
 
 
 func show_furnish() -> void:
-	_show_furnish_impl()
+	_clear_rows(_furnish_modal)
+	PlatformShop.fittings(_furnish_modal,_buy_furniture)
 	_open_modal(_furnish_modal)
 
 
 func _buy_furniture(id: String) -> void:
-	GameState.buy_furniture(id)
-	_show_furnish_impl()
+	if not _furnish_modal.root.visible: return
+	_finish_install(_furnish_modal,GameState.buy_furniture(id),"shutter")
+
+
+func _finish_install(sheet: Dictionary, saved: bool, cue: String) -> void:
+	if saved:
+		_close_modal(sheet)
+		Audio.sfx(cue,0.)
+		return
+	sheet.title.text = "Couldn’t install. Nothing spent."
+	Audio.sfx("hack_fail")
 
 
 # --- Settings (audio volume) -------------------------------------------------

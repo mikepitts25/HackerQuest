@@ -49,13 +49,11 @@ func scenario() -> void:
 	await wait_n(9)
 	if not await press("ActionButton"): return
 	var t:=main.get_node("UILayer/Transmission")
-	for i in t.circuit.best_route("$"):
-		await tap(t.rail.global_position+t.rail.center(i))
-	if not ok(t.circuit.done(),"Ready to send"):return
+	if not await compile_patch(t,"$"): return
 	if not block():return
 	if not await press("Send",t):return
 	check_block("first fare and rank")
-	ok(not t._sent and t.circuit.done() and t._guide.text.contains("save") and not t.is_in_group("line_receipt"),"Error is visible and route still editable")
+	ok(not t._sent and t.patch.passed and t._guide.text.contains("save") and not t.is_in_group("line_receipt"),"Error is visible and route still editable")
 	ok(not gs.owns_gear("rig_script") and gs.line_history.is_empty(),"No deck or ticket from failed send")
 	await snap("send_retry")
 	if not await press("Send",t):return
@@ -71,7 +69,10 @@ func scenario() -> void:
 	if not ok(gs.buy_upgrade("used_laptop"),"Buy a real laptop"):return
 	gs.heat = 0
 	var link:=Line.site(gs,"parking_meter_node")
-	var taps:=Line.board(link).best_route("V")
+	var program:=Line.program(link)
+	for i in program.completion(): program.stage(i)
+	if not ok(program.run(),"Validated before blocking IO"):return
+	var taps:=program.record()
 	if not block():return
 	ok(Line.send(gs,link,taps).has("error"),"Desk reports failure")
 	check_block("daily site")

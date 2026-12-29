@@ -37,6 +37,53 @@ func in_page(scope: Control, context: String) -> bool:
 		context + " expected inside " + str(scope) + ", got " + str(focused))
 
 
+func _power_keys() -> void:
+	var intro := main.get_node_or_null("UILayer/FirstPower")
+	if not ok(intro != null and owner()==button(intro,"Read the power log"), "Focus the first home action"):return
+	await joy(JOY_BUTTON_A)
+	if not await settle_power(intro):return
+	if not ok(owner()==button(intro,"Bit1") and owner()!=null, "Focus bit one"):return
+	var where: Vector3 = main.player.global_position
+	await joy(JOY_BUTTON_DPAD_RIGHT)
+	ok(owner()==button(intro,"Bit2") and owner().has_focus(true), "D-pad across signal with visible focus")
+	await snap("focus_power")
+	await key(KEY_ESCAPE)
+	var menu := intro.get_node_or_null("PowerPause")
+	if not ok(menu and in_page(menu, "opening menu") and owner()==button(menu,"Resume"), "Pause focuses resume"):return
+	await joy(JOY_BUTTON_RIGHT_SHOULDER)
+	ok(owner()==button(menu,"Save and return to title"), "Pause contains controller navigation")
+	await joy(JOY_BUTTON_B)
+	ok(owner()==button(intro,"Bit2") and nav.page()==intro.page, "Cancel restores exact switch")
+	await key(KEY_ENTER)
+	await key(KEY_LEFT)
+	await joy(JOY_BUTTON_A)
+	await key(KEY_TAB)
+	await key(KEY_TAB)
+	if not ok(owner()==button(intro,"Bit3"), "Tab reaches the third switch"):return
+	await joy(JOY_BUTTON_A)
+	await joy(JOY_BUTTON_DPAD_DOWN)
+	ok(owner()==button(intro,"Write signal") and intro.power.draft==10, "Down reaches Write with the intended bits")
+	ok(main.player.global_position.distance_to(where)<.001 and gs.is_ui_locked(), "No motion through the power console")
+	await key(KEY_ENTER)
+	if not ok(owner()==button(intro,"Listen to Train 09"),"Power receipt gets focus"):return
+	await joy(JOY_BUTTON_A)
+	ok(owner()==button(intro,"Bit1") and intro.page.submit.disabled, "Select a blink first")
+	await joy(JOY_BUTTON_DPAD_RIGHT)
+	ok(owner()==button(intro,"Bit3"), "Skip inactive bits")
+	await joy(JOY_BUTTON_DPAD_LEFT)
+	await joy(JOY_BUTTON_A)
+	await key(KEY_DOWN)
+	if not ok(owner()==button(intro,"Send blink"),"Send enabled for one selected bit"):return
+	await key(KEY_ENTER)
+	if not await settle_power(intro):return
+	if not ok(owner()==button(intro,"Let Pix hear the reply"),"Listen after the blink"):return
+	await key(KEY_ENTER)
+	if not ok(owner()==button(intro,"Take the stairs to the Plaza"),"Final story action"):return
+	await joy(JOY_BUTTON_A)
+	if not await settle_power(intro):return
+	ok(main.current_district_id=="plaza" and not gs.is_ui_locked(),"Controller reaches the first relay")
+
+
 func scenario() -> void:
 	nav = root.get_node("Navigation")
 	change_scene_to_file("res://scenes/ui/title_screen.tscn")
@@ -70,29 +117,8 @@ func scenario() -> void:
 	await joy(JOY_BUTTON_B)
 	ok(owner()==button(current_scene,"TitleSettings") and is_equal_approx(gs.music_vol,start_music),"Cancel back to settings trigger")
 	await key(KEY_LEFT)
-	ok(owner()==button(current_scene,"NewGame"),"Return to call")
+	ok(owner()==button(current_scene,"NewGame"),"Return to new game")
 	await key(KEY_ENTER)
-	var call := current_scene.get_node_or_null("Transmission")
-	if not ok(call != null and owner() == call.rail,"keyboard opens and selects grid"): return
-	await key(KEY_UP)
-	ok(call.circuit.taps.size()==1,"arrow edits the wire")
-	await key(KEY_BACKSPACE)
-	ok(call.circuit.taps.is_empty(),"Backspace rolls it back")
-	await key(KEY_TAB)
-	ok(in_page(call,"relay controls") and owner()!=call.rail,"Tab reaches tools")
-	await key(KEY_TAB,true)
-	ok(owner() == call.rail,"Shift Tab to grid")
-	await joy(JOY_BUTTON_RIGHT_SHOULDER)
-	ok(owner()!=call.rail and call.is_ancestor_of(owner()),"controller reaches tools")
-	await joy(JOY_BUTTON_LEFT_SHOULDER)
-	ok(owner()==call.rail,"controller to rail")
-	await snap("focus_incoming")
-	for id in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN]:
-		await joy(id)
-	if not ok(call.circuit.done(),"D-pad joins the call"):return
-	await joy(JOY_BUTTON_A)
-	if not ok(owner() == button(call,"Continue") and owner()!=null,"receipt gets focus"): return
-	await joy(JOY_BUTTON_A)
 	await wait_n(10)
 	if not ok(current_scene.has_method("_select_skin"),"controller enters setup"): return
 	ok(owner()==current_scene._swatches[1],"skin selected initially")
@@ -101,7 +127,7 @@ func scenario() -> void:
 	await key(KEY_ENTER)
 	ok(current_scene._skin==2,"submit changed skin")
 	await snap("focus_operator")
-	var enter := button(current_scene,"Enter the Plaza")
+	var enter := button(current_scene,"Go home")
 	for i in 25:
 		if owner()==enter: break
 		await key(KEY_TAB)
@@ -111,6 +137,8 @@ func scenario() -> void:
 	main=current_scene
 	if not ok(main.has_node("UILayer/HUD"),"street reached"): return
 	hud=main.hud
+	await _power_keys()
+	if failures:return
 	ok(not nav.browsing and owner()==null,"movement by default")
 	await key(KEY_TAB)
 	ok(nav.browsing and owner()==hud._guide,"Tab selects guide first")
@@ -118,22 +146,43 @@ func scenario() -> void:
 	await key(KEY_ENTER)
 	await wait_n(4)
 	var station := main.get_node_or_null("UILayer/Transmission")
-	if not ok(station != null and owner()==station.rail,"Guide opens the station board"):return
-	await joy(JOY_BUTTON_A)
-	ok(owner() == station._hint and station.rail.hint==-1,"No automatic cargo decision")
+	if not ok(station != null and owner()==station._keys[0],"Guide opens the patch console"):return
+	await key(KEY_ENTER)
+	ok(station.patch.steps==[0],"Enter queues a command")
+	await key(KEY_BACKSPACE)
+	ok(station.patch.steps.is_empty(),"Backspace rolls it back")
+	await key(KEY_TAB)
+	ok(in_page(station,"relay controls") and owner()==station._keys[1],"Tab reaches next command")
+	await key(KEY_TAB,true)
+	ok(owner() == station._keys[0],"Shift Tab to first key")
+	await joy(JOY_BUTTON_RIGHT_SHOULDER)
+	ok(owner()==station._keys[1] and station.is_ancestor_of(owner()),"controller reaches next key")
+	await joy(JOY_BUTTON_LEFT_SHOULDER)
+	ok(owner()==station._keys[0],"controller to first key")
+	await snap("focus_incoming")
+	await joy(JOY_BUTTON_DPAD_UP)
+	ok(owner()==station._modes[0] and gs.line_history.is_empty(),"Target is reversible")
 	await joy(JOY_BUTTON_DPAD_RIGHT)
-	ok(owner() == station._fare_hint,"Controller can request a specific fare")
+	ok(owner()==station._modes[1],"Controller can request a fare")
 	await joy(JOY_BUTTON_A)
-	ok(owner()==station.rail and station.rail.hint==8 and station.circuit.taps.is_empty(),"Hint returns to editable grid")
+	ok(station.patch.cargo=="$" and station.patch.steps.is_empty(),"Choice alone does not run code")
+	for i in 3: await joy(JOY_BUTTON_DPAD_DOWN)
+	ok(owner()==station._hint,"D-pad reaches Hint without disabled controls")
+	await joy(JOY_BUTTON_A)
+	ok(owner()==station._keys[2] and station._mark==2,"Hint follows the fare target")
+	await joy(JOY_BUTTON_A)
+	await joy(JOY_BUTTON_DPAD_RIGHT)
+	await key(KEY_ENTER)
+	ok(station.patch.output=="FARE" and gs.line_history.is_empty(),"Keyboard and pad build one program")
 	await joy(JOY_BUTTON_DPAD_DOWN)
-	await joy(JOY_BUTTON_DPAD_RIGHT)
+	if not ok(owner()==station._run,"Right column reaches Run"):return
+	await joy(JOY_BUTTON_A)
+	ok(station.patch.passed and owner()==station._edit,"Review defaults to harmless Edit")
 	await key(KEY_ENTER)
-	ok(station.circuit.cargo=="$" and station.rail.hint==10,"Continuation respects chosen route")
+	ok(not station.patch.passed and gs.line_history.is_empty(),"Double submit cannot commit the fare")
 	await key(KEY_BACKSPACE)
 	await key(KEY_BACKSPACE)
-	await key(KEY_ENTER)
-	await key(KEY_ENTER)
-	ok(owner()==station.rail and station.rail.hint==0 and station.circuit.taps.is_empty(),"Switch sides without a purchase")
+	ok(station.patch.steps.is_empty() and gs.line_history.is_empty(),"Undo without a purchase")
 	await key(KEY_ESCAPE)
 	ok(owner()==hud._guide and nav.browsing and gs.line_history.is_empty(),"Close without committing")
 	await key(KEY_TAB)
@@ -217,9 +266,10 @@ func scenario() -> void:
 	await key(KEY_E)
 	await wait_n(6)
 	var relay := main.get_node_or_null("UILayer/Transmission")
-	if not ok(relay != null and owner()==relay.rail,"press E near relay"): return
+	if not ok(relay != null and owner()==relay._keys[0],"press E near relay"): return
 	await joy(JOY_BUTTON_B)
 	ok(not gs.is_ui_locked(),"cancel relay")
+	if not await platform_controls(): return
 	main.combat.start("byte_bully")
 	await wait_n(8)
 	if not in_page(main.combat,"duel"): return
@@ -229,3 +279,47 @@ func scenario() -> void:
 	ok(gs.is_ui_locked() and main.combat.visible,"Escape cannot skip fight")
 	await snap("focus_rival")
 	if failures==0: print("NAVIGATION PASSED")
+
+
+func platform_controls() -> bool:
+	var before: int = gs.cash
+	gs.cash = 30000
+	main.go_to("home","start")
+	await wait_n()
+	var world: Node3D = main.world_container.get_child(0)
+	main.player.position = world.get_node("repairs").position+Vector3.BACK*1.01
+	await wait_n()
+	var here: Vector3 = main.player.global_position
+	await key(KEY_TAB)
+	for i in 12:
+		if owner()==hud._interact_btn: break
+		await key(KEY_TAB)
+	if not ok(owner()==hud._interact_btn,"Reach the repair bench from the HUD"): return false
+	await joy(JOY_BUTTON_A)
+	if not in_page(hud._apt_modal.root,"repairs"): return false
+	ok(owner()==button(hud,"Sweep") and owner().has_focus(true),"Visible free cleanup on entry")
+	await joy(JOY_BUTTON_DPAD_DOWN)
+	ok(in_page(hud._apt_modal.root,"Repair navigation") and owner()!=button(hud,"Sweep"),"Move past locked repair")
+	await snap("focus_repairs")
+	await joy(JOY_BUTTON_B)
+	ok(owner()==hud._interact_btn and nav.browsing and not gs.platform_clean,"Back restores bench")
+	await key(KEY_ENTER)
+	await key(KEY_ENTER)
+	ok(not gs.is_ui_locked() and gs.platform_clean and gs.cash==30000,"One free cleanup")
+	ok(main.player.global_position.distance_to(here)<.02 and not main.player.route.walking,"No input bleed while repairing")
+	await key(KEY_ESCAPE)
+	world = main.world_container.get_child(0)
+	main.player.position = world.get_node("furnish").position+Vector3.BACK*1.01
+	await wait_n()
+	await key(KEY_E)
+	if not in_page(hud._furnish_modal.root,"fittings"): return false
+	ok(owner()==button(hud,"Install_smart_bed"),"First available fitting")
+	for i in 11:
+		await joy(JOY_BUTTON_RIGHT_SHOULDER)
+		in_page(hud._furnish_modal.root,"fitting loop")
+	await key(KEY_ESCAPE)
+	ok(not gs.is_ui_locked() and not nav.browsing and gs.cash==30000 and gs.owned_furniture.is_empty(),"Cancel without purchase")
+	gs.cash = before
+	main.go_to("plaza","night_line")
+	await wait_n()
+	return true

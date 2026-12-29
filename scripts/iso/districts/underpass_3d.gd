@@ -11,6 +11,7 @@ func _build() -> void:
 	_ground(Color(0.066, 0.07, 0.082))
 	_patch(Vector2(1, 14), Vector2(46, 6), Color(0.052, 0.055, 0.065))  # deck shadow band
 	_border()
+	preload("res://scripts/nightline/siding.gd").new().install(self)
 
 	_sign("THE UNDERPASS", Vector2(8, 2.5), 2.4, 64)
 	_sign("keep your voice down", Vector2(8, 4), 1.6, 28)
@@ -35,7 +36,7 @@ func _build() -> void:
 	_trash_pile("underpass_trash_4", Vector2(26, 30))
 	_trash_pile("underpass_trash_5", Vector2(40, 27))
 
-	_box_interactable("Inspect crate", Vector2(45.4, 12.6), Vector3(0.8, 0.6, 0.6),
+	_box_interactable("Inspect crate", Vector2(45.21, 10.77), Vector3(0.8, 0.6, 0.6),
 			Color(0.29, 0.23, 0.35), "???",
 			func() -> void: GameState.notify("A padlocked crate. Somebody's stash — not yours. Yet.", GameState.COL_WARN))
 
@@ -54,7 +55,7 @@ func _build() -> void:
 	_statue(Vector2(32, 28), "FOR THE\nLOST", Color(0.6, 0.85, 1.0))
 
 	# Shady life under the deck: camps, fires, carts, and little crime tableaux.
-	for camp in [[5.0, 21.7, 0.0], [15.0, 22.8, 12.0], [36.0, 21.5, -8.0], [43.0, 12.0, 180.0]]:
+	for camp in [[5.0, 21.7, 0.0], [15.0, 22.8, 12.0], [36.0, 21.5, -8.0], [40.85, 6.04, 165.0]]:
 		_encampment(Vector2(camp[0], camp[1]), camp[2])
 	for cart in [[8.5, 25.5, -20.0], [22.0, 7.3, 15.0], [30.5, 25.5, 35.0], [44.0, 23.3, -35.0]]:
 		_shopping_cart(Vector2(cart[0], cart[1]), cart[2])
@@ -79,10 +80,10 @@ func _build() -> void:
 	_skyline_row(Vector2(6, -3.5), Vector2(6.0, 0), 7, ["shop", "tower"])       # north
 	_skyline_row(Vector2(6, 38.5), Vector2(6.0, 0), 7, ["tower", "shop"], 180)  # south
 
-	_exit("Plaza", Vector2(47, 17), "plaza", "from_underpass", 90)
+	_exit("Plaza", Vector2(32.5, 2.19), "plaza", "from_underpass")
 	_spawn_wanderers("underpass")
 
-	_mark("from_plaza", Vector2(44, 17))
+	_mark("from_plaza", Vector2(32.5, 4.65))
 
 
 # Glowing tag on a pillar face — pure flavor.

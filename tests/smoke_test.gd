@@ -190,7 +190,8 @@ func _has_label3d_text(node: Node, text: String) -> bool:
 
 
 func _large_water_slabs_are_below_ground(node: Node, max_top_y := -0.02) -> bool:
-	var count := 0
+	var basins := _drowned_water_rects()
+	var harbor := 0
 	for panel: MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
 		if not panel.mesh is PlaneMesh or not panel.mesh.material is ShaderMaterial:
 			continue
@@ -199,8 +200,17 @@ func _large_water_slabs_are_below_ground(node: Node, max_top_y := -0.02) -> bool
 		var bounds := panel.global_transform * panel.get_aabb()
 		if bounds.size.x < 10. or bounds.size.z < 8. or bounds.end.y > max_top_y:
 			return false
-		count += 1
-	return count == 4
+		var surface := Rect2(bounds.position.x,bounds.position.z,bounds.size.x,bounds.size.z)
+		if surface.encloses(Rect2(0,0,40,32)):
+			# The water outside the walls also runs under the entire
+			# concrete basin floor. It must not break through the floor.
+			if bounds.end.y >= -.20: return false
+			harbor += 1
+		elif basins.has(surface):
+			basins.erase(surface)
+		else:
+			return false
+	return basins.is_empty() and harbor == 1
 
 
 func _has_overhead_full_width_slab(node: Node, district_width: float) -> bool:
@@ -849,23 +859,23 @@ func _ready() -> void:
 	GameState.reputation = rep_before_backdoor_odds
 	_check(odds_with_backdoor > odds_without_backdoor, "wifi backdoor improves terminal hack chance")
 
-	# --- apartments / vacancies ---
-	_check(GameState.apartment == "apt_4b", "start in apt 4b")
+	# --- Platform 4B restoration ---
+	_check(GameState.apartment == "apt_4b", "start at abandoned stop")
 	GameState.reputation = 10  # Operator, meets studio req
 	GameState.cash = 2000
 	var apt_maxe := GameState.max_energy
-	_check(GameState.buy_apartment("studio_loft"), "rent studio loft")
-	_check(GameState.apartment == "studio_loft", "moved into studio")
+	_check(GameState.buy_apartment("studio_loft"), "drain platform")
+	_check(GameState.apartment == "studio_loft", "drainage complete")
 	_check(GameState.max_energy == apt_maxe + 2, "apartment grants +max Energy")
 	_check(GameState.apartment_perk("cool") == 2, "apartment heat-cooldown perk reads")
 	GameState.reputation = 0  # demote: penthouse should now be gated
-	_check(not GameState.buy_apartment("penthouse"), "status gates premium apartment")
+	_check(not GameState.buy_apartment("penthouse"), "status gates night garden")
 	var home_scene := load("res://scenes/iso/districts/home_3d.tscn")
 	var apartment_expectations := [
-		{"id": "apt_4b", "label": "APT 4B", "min_area": 80.0},
-		{"id": "studio_loft", "label": "STUDIO LOFT", "min_area": 120.0},
-		{"id": "safehouse", "label": "SAFEHOUSE", "min_area": 170.0},
-		{"id": "penthouse", "label": "SKY PENTHOUSE", "min_area": 230.0},
+		{"id": "apt_4b", "label": "ABANDONED STOP", "min_area": 80.0},
+		{"id": "studio_loft", "label": "DRY PLATFORM", "min_area": 120.0},
+		{"id": "safehouse", "label": "SIGNAL WORKSHOP", "min_area": 170.0},
+		{"id": "penthouse", "label": "NIGHT GARDEN", "min_area": 230.0},
 	]
 	var previous_home_area := 0.0
 	for apt_info in apartment_expectations:
@@ -877,7 +887,7 @@ func _ready() -> void:
 		var footprint: float = home3d.area_size.x * home3d.area_size.y
 		_check(footprint >= float(apt_info.min_area), "%s home footprint matches apartment tier" % apt_info.id)
 		_check(footprint > previous_home_area, "%s home footprint is larger than previous tier" % apt_info.id)
-		_check(_has_label3d_text(home3d, apt_info.label), "%s has a distinct apartment sign" % apt_info.id)
+		_check(_has_label3d_text(home3d, apt_info.label), "%s has a distinct platform sign" % apt_info.id)
 		previous_home_area = footprint
 		remove_child(home3d)
 		home3d.queue_free()

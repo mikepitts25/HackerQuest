@@ -8,6 +8,9 @@ extends "res://scripts/iso/district_3d.gd"
 func _build() -> void:
 	area_size = Vector2(70, 48)
 
+	# A flight runs west beneath the southern promenade.
+	var landing := Vector2(17.39,44.634)
+	stair_opening = Rect2(landing-Vector2(3.355,1.176),Vector2(3.355,2.352))
 	_ground()
 	_patch(Vector2(8, 8), Vector2(54, 32), Color(0.106, 0.122, 0.169))  # central pavers
 	_back_street(Vector2(6, 42), Vector2(58, 3.2), false)               # south promenade
@@ -77,14 +80,14 @@ func _build() -> void:
 	_stray(Vector2(42, 20), "cat", 6.0)
 	_stray(Vector2(35, 28), "bird", 8.0)
 
-	_exit("Home", Vector2(18, 46.5), "home", "from_plaza")
-	_exit("Market", Vector2(69, 24), "market", "from_plaza", 90)
-	_exit("Underpass", Vector2(1, 24), "underpass", "from_plaza", 90)
+	_exit("Platform 4B", landing, "home", "from_plaza", 90)
+	_exit("Market", Vector2(47, 2.19), "market", "from_plaza")
+	_exit("Underpass", Vector2(2.19, 24), "underpass", "from_plaza", 90)
 	_spawn_wanderers("plaza")
 
-	_mark("from_home", Vector2(18, 43))
-	_mark("from_market", Vector2(66, 24))
-	_mark("from_underpass", Vector2(4, 24))
+	_mark("from_home", landing+Vector2(2.08,0))
+	_mark("from_market", Vector2(47, 4.65))
+	_mark("from_underpass", Vector2(4.65, 24))
 
 	# Skyline ringing the plaza — chunk-kit rows set back for the ring road.
 	_skyline_row(Vector2(8, -3.5), Vector2(6.0, 0), 10, ["tower", "shop"])         # north

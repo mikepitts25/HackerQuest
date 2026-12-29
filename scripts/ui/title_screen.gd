@@ -1,8 +1,6 @@
 extends Control
-## The first call is playable before character creation. An existing run is
-## untouched until the new identity is explicitly confirmed and saved.
+## An existing run stays untouched until the new operator is confirmed and saved.
 const Print = preload("res://scripts/nightline/print.gd")
-const Transmission = preload("res://scripts/nightline/transmission.gd")
 const WORLD_SCENE := "res://scenes/iso/iso_main.tscn"
 const CREATION_SCENE := "res://scenes/ui/char_creation.tscn"
 var _new_btn: Button
@@ -58,7 +56,7 @@ func _build() -> void:
 			str(_info.handle).left(16),_info.level,_info.stops,_info.voices,"VOICE" if _info.voices==1 else "VOICES"], 21, UITheme.TEXT, UITheme.HEAD,true)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var actions := Print.row(_menu,12)
-	_new_btn = Print.button(actions, "New game   /   Switch operator" if _has_files else "Answer the call", _on_new_game, _latest<0, 78 if _has_files else 92)
+	_new_btn = Print.button(actions, "New game   /   Switch operator" if _has_files else "New game", _on_new_game, _latest<0, 78 if _has_files else 92)
 	_new_btn.name = "NewGame"
 	_new_btn.size_flags_horizontal = SIZE_EXPAND_FILL
 	var controls := Print.button(actions,"Settings",_settings)
@@ -78,7 +76,7 @@ func _build() -> void:
 	foot.custom_minimum_size.y = 62 if not _has_files else 16
 	if not _has_files:
 		Print.space(foot)
-		Print.label(foot, "TRAIN 09     /     DISTRESS FREQUENCY", 19, UITheme.MUTED, UITheme.HEAD)
+		Print.label(foot, "PLATFORM 4B     /     02:16", 19, UITheme.MUTED, UITheme.HEAD)
 		Print.space(foot)
 	resized.connect(_layout)
 	_layout()
@@ -119,31 +117,20 @@ func _on_continue(slot := -1) -> void:
 func _on_new_game() -> void:
 	if _busy or has_node("Operators"): return
 	if not _has_files:
-		_answer(0,false)
+		_create_operator(0,false)
 		return
 	var selection := preload("res://scripts/nightline/operators.gd").new()
 	add_child(selection)
 	selection.continuing.connect(_on_continue)
-	selection.starting.connect(_answer)
+	selection.starting.connect(_create_operator)
 	selection.open(_roster,_latest)
 
 
-func _answer(slot: int, replacing: bool) -> void:
+func _create_operator(slot: int, replacing: bool) -> void:
 	if _busy: return
 	if not GameState.reserve_operator(slot,replacing):
 		_error.text = "That slot changed. Return to the title and check your operators."
 		_error.visible = true
 		return
 	_busy = true
-	var call := Transmission.new()
-	add_child(call)
-	call.closed.connect(_on_call_closed)
-	call.open()
-
-
-func _on_call_closed(delivered: bool) -> void:
-	if delivered:
-		get_tree().change_scene_to_file(CREATION_SCENE)
-	else:
-		_busy = false
-		GameState.cancel_operator()
+	get_tree().change_scene_to_file(CREATION_SCENE)

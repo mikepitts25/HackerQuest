@@ -1,9 +1,65 @@
 extends "res://tests/route_driver.gd"
 ## Real switches, confirmation, UI locks, payment, optional perks and reload.
 const Board := preload("res://scripts/nightline/switchboard.gd")
+const Bank := preload("res://scripts/nightline/memory_bank.gd")
 const Works := preload("res://scripts/nightline/construction.gd")
 const Line := preload("res://scripts/nightline/line.gd")
 const Combat := preload("res://scripts/combat/combat_session.gd")
+
+
+func _preview_and_cancel(rack: Node) -> void:
+	var cell: Button = rack._tiles[0]
+	ok(root.gui_get_focus_owner()==cell,"Memory grid opens with a focused bit")
+	var before: Array = rack.board.tiles.duplicate()
+	var down := InputEventMouseButton.new()
+	down.button_index=MOUSE_BUTTON_LEFT
+	down.position=cell.get_global_rect().get_center()
+	down.pressed=true
+	root.push_input(down,true)
+	await wait_n()
+	for t in rack._tiles:
+		ok(t.affected==(t.index in rack.board.flips[0]),"Holding previews only the active stencil")
+	await snap("boot_preview")
+	var move := InputEventMouseMotion.new()
+	move.position=rack._footer.get_global_rect().get_center()
+	move.relative=move.position-down.position
+	move.button_mask=MOUSE_BUTTON_MASK_LEFT
+	root.push_input(move,true)
+	await process_frame
+	var up := InputEventMouseButton.new()
+	up.button_index=MOUSE_BUTTON_LEFT
+	up.position=move.position
+	root.push_input(up,true)
+	await wait_n()
+	ok(before==rack.board.tiles and not cell.affected,"Slide off a key to cancel the preview")
+	for pushed in [true,false]:
+		var key := InputEventJoypadButton.new()
+		key.button_index=JOY_BUTTON_DPAD_RIGHT
+		key.pressed=pushed
+		root.push_input(key,true)
+		await process_frame
+	ok(root.gui_get_focus_owner()==rack._tiles[1],"Pad crosses a row of memory bits")
+
+
+func _fit_grid(rack: Node) -> void:
+	var start := root.size
+	var frame: MarginContainer = rack.get_parent().get_parent()
+	for size in [Vector2i(360,640),Vector2i(393,852),Vector2i(600,800)]:
+		root.size=size
+		await wait_n(7)
+		frame.add_theme_constant_override("margin_top",118)
+		frame.add_theme_constant_override("margin_bottom",74)
+		await wait_n(8)
+		var safe := root.get_visible_rect()
+		safe.position.y += 118
+		safe.size.y -= 192
+		for tile in rack._tiles:
+			ok(safe.grow(1).encloses(tile.get_global_rect()) and tile.size.x>=78 and tile.size.y>=78,"Reachable bit at "+str(size))
+		for item in [rack._boot,rack._footer,button(rack,"BackToPlan")]:
+			ok(safe.grow(1).encloses(item.get_global_rect()),"Clear of cutout at "+str(size)+" "+str(item.name)+" "+str(item.get_global_rect()))
+		await snap("ram_"+str(size.x))
+	root.size=start
+	await wait_n(8)
 
 
 func scenario() -> void:
@@ -25,6 +81,27 @@ func scenario() -> void:
 		ok(b.solved() and b.hint()<0 and not b.rotate(0),"Every station connects")
 		ok(moves == [4,8,13,21,27,42][i],"Minimum turns, station %d" % (i+1))
 		count+=moves
+		var ram:=Bank.new(i)
+		ok(ram.restore(JSON.parse_string(JSON.stringify(b.tiles))) and ram.solved(),"Retain the discount from solved wiring")
+		ok(ram.restore(fresh) and not ram.solved() and ram.ones>0,"Unfinished wiring stays a free repair")
+		var reset_bits := ram.tiles.duplicate()
+		ok(not ram.toggle(-1) and not ram.toggle(reset_bits.size()),"No out-of-bank writes")
+		for bit in reset_bits.size():
+			ram.toggle(bit)
+			for j in reset_bits.size():
+				ok((ram.tiles[j]!=reset_bits[j])==(j in ram.flips[bit]),"One printed mask")
+			ram.toggle(bit)
+			ok(ram.tiles==reset_bits,"Two flips cancel")
+		for bit in range(0,reset_bits.size(),3): ram.toggle(bit)
+		var changed := ram.record()
+		var restored := Bank.new(i)
+		ok(restored.restore(JSON.parse_string(JSON.stringify(changed))) and restored.tiles==ram.tiles,"Resume bit edits")
+		for corrupt in [[Bank.VERSION,i,[999],false],[Bank.VERSION,i,[0,0],false],[Bank.VERSION,i,[1.5],true],[Bank.VERSION,i,["bad"],true]]:
+			ok(not restored.restore(corrupt) and restored.record()==changed,"Reject malformed memory draft atomically")
+		while ram.ones and moves<200:
+			if not ok(ram.toggle(ram.hint()),"Each hint advances a bad board"):return
+			moves+=1
+		ok(not ram.solved() and ram.boot() and ram.solved() and not ram.toggle(0),"Explicit boot locks a clean bank")
 		all_parts+=Works.PROJECTS[i].parts
 		all_crew+=Works.PROJECTS[i].crew
 	print("STATIONS   /   parts ",all_parts,"   crew ",all_crew,"   total turns ",count)
@@ -94,13 +171,18 @@ func scenario() -> void:
 		var rack: Node = current_scene.find_child("Rack",true,false)
 		if not ok(is_instance_valid(rack),"Board mounted"):return
 		await snap("panel%d" % i)
+		if i==5: await _fit_grid(rack)
 		if i==0:
+			await _preview_and_cancel(rack)
+			if not await press("Boot"):return
+			ok(not rack.board.solved() and rack._footer.text.contains("failed") and not Works.quote(gs,i,true).error.is_empty(),"Boot failure never pays")
+			await snap("boot_failed")
 			if not await press("HintSwitch"):return
 			var first: int = rack.board.hint()
 			if not await press("Switch%d" % first):return
 			var draft: Array = rack.board.tiles.duplicate()
 			if not await press("UndoSwitch"):return
-			ok(rack.board.tiles != draft,"Undo rotated")
+			ok(rack.board.tiles != draft,"Undo flipped bits")
 			if not await press("Switch%d" % first):return
 			if not await press("BackToPlan"):return
 			if not await press("OfficeBack"):return
@@ -112,10 +194,19 @@ func scenario() -> void:
 			rack = current_scene.find_child("Rack",true,false)
 			ok(rack.board.tiles==draft,"Returned to saved panel")
 		var moves := 0
-		while not rack.board.solved() and moves < 100:
+		while rack.board.ones>0 and moves < 100:
 			if not await press("Switch%d"%rack.board.hint(),rack):return
 			moves+=1
-		if not ok(rack.board.solved(),"Power flows on "+zone):return
+		if not ok(rack.board.ones==0 and not rack.board.solved(),"All bits clear on "+zone):return
+		ok(Works.quote(gs,i,false).error!="" and Works.quote(gs,i,true).error!="","No crew overcharge before boot")
+		if i==0:
+			if not ok(DirAccess.make_dir_absolute(gs.SAVE_PATH+".new")==OK,"Block the boot save"):return
+			var tried := await press("Boot",rack)
+			if not ok(DirAccess.remove_absolute(gs.SAVE_PATH+".new")==OK,"Restore writes"):return
+			ok(tried and not rack.board.solved() and rack.board.ones==0 and "save" in rack._footer.text,"Failed boot save keeps clean bits ready to retry")
+			ok(not Works.panel(gs,i).solved() and gs.cash==original,"No early discount or charge on failed save")
+		if not await press("Boot",rack):return
+		if not ok(rack.board.solved(),"Boot accepted on "+zone):return
 		ok(Works.quote(gs,i,false).error!="","Never overpay for solved work")
 		if i==5:await snap("fully_lit")
 		if not await press("ReviewParts"):return

@@ -36,22 +36,7 @@ func scenario() -> void:
 	touch.pressed=false
 	root.push_input(touch,true)
 	await wait_n(7)
-	var call := current_scene.get_node_or_null("Transmission")
-	if not ok(call!=null,"Releasing the button answers the call"):return
-	ok(call._send.disabled and call._send.get_draw_mode()==BaseButton.DRAW_DISABLED,"Disabled send state")
-	await _with_insets(call._col.get_parent())
-	ok(call.rail.spacing()>=86. and call._send.get_global_rect().end.y<=1206., "First call keeps tap space and avoids the home indicator")
-	await view(call,"call_insets")
-	await tap(call.rail.global_position+call.rail.center(7))
-	ok(not call.circuit.tip.is_empty() and call._guide.text==call.circuit.tip,"Rejected link is explained")
-	await view(call,"bad_link")
-	var header: Label = call._guide
-	header.text="Faites glisser le signal en suivant les lignes. Reliez chaque losange, puis rejoignez le train."
-	call._send.text="Établir la communication avec le train"
-	await view(call,"translated")
-	await solve(call,"")
-	await view(call,"reply")
-	if not await press("Choose your operator"): return
+	if not ok(current_scene.has_method("_select_skin"), "Releasing New Game opens the operator editor"):return
 	await wait_n(10)
 	var edit: LineEdit = current_scene._handle_edit
 	edit.text="WWWWWWWWWWWWWWWW"
@@ -62,15 +47,16 @@ func scenario() -> void:
 	current_scene._buttons.gender.fluid.text = "Genre fluide"
 	current_scene._perk.text = "Gagnez un point de réputation supplémentaire à chaque fois que vous faites vos preuves."
 	await view(current_scene,"operator")
-	var begin := button(current_scene,"Enter the Plaza")
+	var begin := button(current_scene,"Go home")
 	ok(button(current_scene,"Shuffle").global_position.y>=118. and begin.get_global_rect().end.y<=1206.,"Editor clears the sensor and home indicator")
 	if not await press("Tab_makeup"):return
 	await view(current_scene,"makeup_insets")
 	if not await press("Tab_profile"):return
-	if not await press("Enter the Plaza"): return
+	if not await press("Go home"): return
 	await wait_n(12)
 	main=current_scene
 	hud=main.hud
+	if not await power_home(_power_insets):return
 	gs.cash=12345678
 	gs.day=12345
 	gs.reputation=12345
@@ -143,3 +129,22 @@ func scenario() -> void:
 	await view(main.combat,"programs")
 	ok(Engine.time_scale==1.0,"Normal clock throughout")
 	if failures==0:print("READABILITY PASSED")
+
+func _power_insets(screen: Control, beat: String) -> void:
+	await _with_insets(screen.frame)
+	ok(screen.pause.global_position.y>=118. and screen.submit.get_global_rect().end.y<=1206., "Sensor and home indicator clear at "+beat)
+	await view(screen, "insets_"+beat)
+	ok(screen.scroll.get_v_scroll_bar().max_value<=screen.scroll.size.y+1., "One view with cutouts at "+beat)
+	if beat in ["power","blink"]:
+		for b: Button in screen.console.keys:
+			ok(b.size.x>=86. and b.size.y>=86. and screen.scroll.get_global_rect().encloses(b.get_global_rect()),"Signal switch on screen "+beat)
+	if beat=="power":
+		var old: String = screen.instruction.text
+		screen.instruction.text="Rallumez la lampe du quai et la radio. Chaque chiffre 1 alimente un appareil. La réserve peut en alimenter deux."
+		screen.submit.text="Écrire le signal sur le circuit de nuit"
+		await view(screen,"translated")
+		screen.submit.text="Write signal"
+		screen.instruction.text=old
+		await wait_n()
+	elif beat=="blink":
+		ok(screen.submit.disabled and screen.submit.get_draw_mode()==BaseButton.DRAW_DISABLED,"Blink disabled without a selection")

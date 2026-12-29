@@ -1,9 +1,9 @@
 extends RefCounted
 ## Pure, seeded instruments for the field jobs. Save the actual puzzle the
 ## player paid for. Regenerate the artwork data only if it still describes
-## that exact board. Older boards keep their original text and controls.
+## that exact board. Preserve paid steps when updating an instrument.
 const PARTS := ["Reader","Fan","Panel","Cell","Socket","Rail"]
-const STOPS := ["Bell","Pier","Rail","Fog","Kite","Tide","Lake","Dock"]
+const PACKETS := 4
 const TAPES := ["Pearl","Moon","Fin","Sun","Reef","Wing","Star","Wave"]
 const REVISION := 3
 
@@ -17,16 +17,23 @@ static func make(kind: String, seed_value: int, tier: int) -> Dictionary:
 	var order := _mix(range(count),rng)
 	match kind:
 		"repair": p.instrument = _meters(p,order,tier,rng)
-		"signal": p.instrument = _cables(p,order,tier,rng)
+		"signal": p.instrument = _packets(p,order,tier,rng)
 		_: p.instrument = _archive(p,order,tier,rng)
 	return p
 
 
+static func _saved_plan(job: Dictionary, tier: int) -> Dictionary:
+	var kind: String = job.stages[int(job.step)-1].kind
+	# Original numbered relays were three steps even in the final district.
+	# Honour that length when translating and when reopening after a save.
+	if kind=="signal" and job.puzzle.answer.size()==3: tier=0
+	return make(kind,int(job.seed)+int(job.step),tier)
+
+
 static func instrument(job: Dictionary, tier: int) -> Dictionary:
 	var saved: Dictionary = job.puzzle
-	if saved.get("version") != REVISION: return {}
-	var kind: String = job.stages[int(job.step)-1].kind
-	var plan := make(kind,int(job.seed)+int(job.step),tier)
+	if saved.get("version") != REVISION and saved.get("version") != PACKETS: return {}
+	var plan := _saved_plan(job,tier)
 	for key in ["kind","rule","labels","answer","prompts"]:
 		if plan[key] != saved.get(key): return {}
 	return plan.instrument
@@ -65,32 +72,55 @@ static func _meters(p: Dictionary, order: Array, tier: int, rng: RandomNumberGen
 	return d
 
 
-static func _cables(p: Dictionary, order: Array, tier: int, rng: RandomNumberGenerator) -> Dictionary:
-	var stops := _mix(STOPS,rng)
+static func _packets(p: Dictionary, order: Array, tier: int, rng: RandomNumberGenerator) -> Dictionary:
+	p.version = PACKETS
 	var steps := 3 if tier<2 else 4
-	var pairs := []
-	var fork := rng.randi_range(0,steps-2)
+	var stride := 2 if tier>=4 else 1
+	var alternate := tier>=3
+	var first := rng.randi_range(95,99) if tier>=5 else rng.randi_range(10,89)
+	var start := rng.randi_range(0,1)
+	var lane := "AB"[start]
+	var frames := []
+	var accepted := []
 	for i in steps:
-		pairs.append([stops[i],stops[i+1]])
+		var channel := "AB"[(start+i)%2] if alternate else lane
+		var number := (first + stride*i) % 100
+		frames.append([channel,number,"LIVE"])
+		accepted.append("%s #%02d" % [channel,number])
 		p.answer.append(order.find(i))
-		p.prompts.append("Pick the wire that starts at %s." % stops[i])
-	if tier < 2:
-		pairs.append([stops[4],stops[5]])
-	else:
-		pairs.append([stops[fork],stops[5]])
-		# A tempting cable can return to an earlier jack or dead-end.
-		pairs.append([stops[5],stops[fork] if tier>=4 else stops[6]])
-		p.prompts[fork] = "Two wires start at %s. Which one leads to %s?" % [stops[fork],stops[steps]]
-	p.rule = "Carry the call from %s to %s. " % [stops[0],stops[steps]]
-	if tier<2: p.rule += "Match each wire’s start to the last wire’s end."
-	elif tier<4: p.rule += "Use only four wires. Watch for a dead end."
-	else: p.rule += "Use only four wires. Avoid the loop."
-	p.clue = "Read each wire from left to right."
-	var d := {"route":stops.slice(0,steps+1),"cables":[]}
+		p.prompts.append("Pick the first live packet." if i==0 else "What follows %s?" % accepted[i-1])
+	var echo: Array = frames[rng.randi_range(0,steps-1)].duplicate()
+	echo[2] = "ECHO"
+	frames.append(echo)
+	if tier>=2:
+		var stray: Array = frames[rng.randi_range(0,steps-1)].duplicate()
+		stray[0] = "B" if stray[0]=="A" else "A"
+		frames.append(stray)
+	p.rule = "Start at %s. Add %d each time. " % [accepted[0],stride]
+	p.rule += "Switch A/B each time. " if alternate else "Stay on %s. " % lane
+	if tier>=5: p.rule += "Wrap at 100. "
+	p.rule += "Skip ECHO."
+	p.clue = "Check the channel, packet number and LIVE tag."
+	var d := {"packets":[], "accepted":accepted, "lane":lane, "first":first, "alternate":alternate, "stride":stride}
 	for i in order:
-		d.cables.append(pairs[i])
-		p.labels.append("%s    →    %s" % pairs[i])
+		d.packets.append(frames[i])
+		p.labels.append("%s  #%02d  %s" % frames[i])
 	return d
+
+
+# Already-paid numbered relays and cable jobs keep their progress and
+# implant charges. Only the next ordinary job action saves the translation.
+static func resume_signal(job: Dictionary, tier: int) -> void:
+	var old: Dictionary = job.puzzle
+	if old.get("kind")!="signal" or (old.has("version") and old.version!=REVISION): return
+	var p := _saved_plan(job,tier)
+	if p.kind!="signal" or old.answer.size()!=p.answer.size() or old.progress>=p.answer.size(): return
+	p.erase("instrument")
+	for field: String in ["progress","attempts","hints_used","clues"]: p[field] = old[field]
+	p.feedback = "Call recovered. Continue from the saved packet."
+	if old.feedback.begins_with("Clue"):
+		p.feedback = "Clue    /    Choose %s next." % p.labels[p.answer[int(p.progress)]]
+	job.puzzle = p
 
 
 static func _archive(p: Dictionary, order: Array, tier: int, rng: RandomNumberGenerator) -> Dictionary:
@@ -120,14 +150,13 @@ static func _archive(p: Dictionary, order: Array, tier: int, rng: RandomNumberGe
 static func correction(p: Dictionary, choice: int) -> String:
 	# Explain the missed relationship without replying with the answer.
 	var clue: String = p.get("clue","Check the requested order.")
+	if p.get("version") == PACKETS and p.get("kind") == "signal":
+		var bad: String = p.labels[choice]
+		var good: String = p.labels[int(p.answer[int(p.progress)])]
+		if bad.ends_with("ECHO"): return "That packet is an echo. Pick a LIVE one."
+		if bad.left(1)!=good.left(1): return "Packet on channel %s. Listen to %s next." % [bad.left(1),good.left(1)]
+		return "%s is out of order. Check the %s number." % [bad.substr(3,3),"starting" if p.progress==0 else "last"]
 	if p.get("version") != REVISION: return clue
-	var next: int = p.answer[int(p.progress)]
-	if p.get("kind") == "signal":
-		var bad: PackedStringArray = p.labels[choice].split("    →    ")
-		var good: PackedStringArray = p.labels[next].split("    →    ")
-		if bad.size()==2 and good.size()==2:
-			if bad[0]==good[0]: return "Follow the other wire. The %s branch takes you off route." % bad[1]
-			return "The line is at %s. That wire starts at %s." % [good[0],bad[0]]
 	if p.get("kind") == "repair":
 		var cold: bool = p.get("prompts",[]).size()>p.progress and p.prompts[int(p.progress)].begins_with("Reset")
 		return "Check for a lower temperature first." if cold else "Check for a higher temperature first."

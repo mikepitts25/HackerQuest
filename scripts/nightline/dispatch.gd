@@ -40,7 +40,7 @@ const MAIL := {
 	"drowned_drop_1":["The guard is between us and the last spare copy.","Now we have a copy above the waterline."],
 }
 
-const TRADE := {"errand":"Courier","combat":"Guard duty","contract":"Recovery","decrypt":"Archive","signal":"Patch cables","repair":"Repair"}
+const TRADE := {"errand":"Courier","combat":"Guard duty","contract":"Recovery","decrypt":"Archive","signal":"Packet recovery","repair":"Repair"}
 const ART := {"errand":1,"combat":5,"contract":4,"decrypt":4,"signal":2,"repair":3}
 
 

@@ -36,8 +36,6 @@ func scenario() -> void:
 	ok(FileAccess.get_file_as_bytes(gs.SAVE_PATH)==original,"Cancelled replacement preserves every byte")
 	if not await press("ReplaceSlot1"):return
 	if not await press("Start over"):return
-	await solve(current_scene.get_node("Transmission"),"")
-	if not await press("Choose your operator"):return
 	await wait_n(11)
 	gs._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	if not await press("Back"):return
@@ -53,7 +51,10 @@ func scenario() -> void:
 	main = current_scene
 	hud = main.hud
 	ok(gs.handle=="Old Harbor" and gs.apartment=="studio_loft" and gs.cash==5060 and gs.max_cpu==10,"Identity, housing and balance restored")
+	ok(gs.platform_stage()==1 and gs.platform_clean and gs.rail_parts.is_empty() and gs.max_energy==12,
+			"Original loft opens as a dry stop without re-awarding energy or inventing parts")
 	ok(gs.appearance == Appearance.DEFAULT and gs.peek_save().appearance == Appearance.DEFAULT,"Original style restored without inheriting another operator’s choices")
+	ok(not main.has_node("UILayer/FirstPower"),"Legacy operators bypass the home opening")
 	ok(not gs.line_started and gs.line_history.is_empty(),"No stale progress injected")
 	ok(gs.gear.rig=="rig_script" and gs.inventory.old_gpu==5,"Equipment restored")
 	ok(is_equal_approx(gs.music_vol,.36) and is_equal_approx(gs.sfx_vol,.27) and gs.voice_vol==1 and not gs.reduced_motion,"Sound and motion defaults")
@@ -76,12 +77,12 @@ func scenario() -> void:
 		if not await press("ActionButton"):return
 	if not ok(main.has_node("UILayer/Transmission"),"Old operator can start Night Line"):return
 	var page: Node = main.get_node("UILayer/Transmission")
-	var solution: Array = page.circuit.best_route("V")
-	for i in solution.slice(0,3):
-		await tap(page.rail.global_position+page.rail.center(i))
+	var solution: Array = page.patch.completion()
+	for i in solution.slice(0,1):
+		if not await press("Op%d" % i,page):return
 	gs._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(gs.SAVE_PATH))
-	ok(raw.line_drafts.plaza.size()==3 and raw.line_history.is_empty(),"Suspending saves a draft without collecting")
+	ok(raw.line_drafts.plaza[4].size()==1 and raw.line_history.is_empty(),"Suspending saves a draft without collecting")
 	await _title()
 	if not await press("Continue"):return
 	await wait_n(12)
@@ -91,9 +92,10 @@ func scenario() -> void:
 	if not await press("ActionButton"):return
 	page = main.get_node("UILayer/Transmission")
 	await snap("resume")
-	ok(page.circuit.taps==solution.slice(0,3),"Draft restored into interactive puzzle")
-	for i in solution.slice(3):
-		await tap(page.rail.global_position+page.rail.center(i))
+	ok(page.patch.steps==solution.slice(0,1),"Draft restored into interactive puzzle")
+	for i in solution.slice(1):
+		if not await press("Op%d" % i,page):return
+	if not await press("RunPatch",page):return
 	if not await press("Send",page):return
 	ok(gs.line_history.get("plaza")=="V" and not gs.line_drafts.has("plaza"),"Delivery consumes the draft")
 	ok(gs.owned_gear.count("rig_script")==1,"No duplicate starter rig")
@@ -113,6 +115,8 @@ func scenario() -> void:
 		{"ambient":[{"name":false}]},{"skills":{"stealth":"easy"}},
 		{"active_jobs":[{"uid":"unknown"}]},{"active_jobs":[{"uid":false}]},
 		{"apartment":"unknown"},{"inventory":{"old_gpu":[]}},{"mastery":{"market":{}}},
+		{"rail_parts":{"wharf":true}},{"rail_parts":{"plaza":"yes"}},{"rail_parts":{"market":false}},
+		{"rail_parts":["plaza"]},{"platform_clean":32},
 		{"daybreak":true},{"line_projects":{"plaza":"wired"}},{"active_pet":"missing"},
 		{"quest_index":-1},{"cash":2.5},{"day":-2},{"version":1.5},
 	]
@@ -145,5 +149,15 @@ func scenario() -> void:
 	ok(work.submit(gs,job.uid,1,p.answer[0],0),"Make progress")
 	var left: int = gs.energy
 	ok(gs.load_game() and gs.active_jobs.size()==1 and int(gs.active_jobs.front().puzzle.progress)==1 and gs.energy==left,"Resume in-progress puzzle")
+	for tier in 4:
+		var old := sample.duplicate(true)
+		old.apartment = ["apt_4b","studio_loft","safehouse","penthouse"][tier]
+		old.max_energy = 15+[0,2,3,5][tier]
+		old.owned_furniture = ["smart_bed","arcade_cab","shag_rug"]
+		_write(JSON.stringify(old).to_utf8_buffer())
+		ok(gs.load_game() and gs.platform_stage()==tier and gs.platform_clean==(tier>0),"Legacy home "+old.apartment)
+		ok(gs.max_energy==old.max_energy and gs.owned_furniture==old.owned_furniture,"Keep fittings and cap "+old.apartment)
+		gs.save_game()
+		ok(gs.load_game() and gs.max_energy==old.max_energy and gs.cash==old.cash,"Migration is repeatable "+old.apartment)
 	_write(original)
 	if failures==0:print("SAVE COMPATIBILITY PASSED")

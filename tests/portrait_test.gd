@@ -36,11 +36,7 @@ func scenario() -> void:
 		ok(notices._scroll.scroll_vertical==0,"Reset credits after the license")
 		if not await press("CloseCredits",notices):return
 		if not await press("SettingsDone",panel):return
-		if not await press("Answer the call"):return
-		var intro := current_scene.get_node("Transmission")
-		await view(intro,"call")
-		await solve(intro,"")
-		if not await press("Choose your operator"):return
+		if not await press("NewGame"):return
 		await wait_n(9)
 		await view(current_scene,"coat")
 		for tab: String in ["hair", "features", "makeup", "style", "profile"]:
@@ -50,10 +46,11 @@ func scenario() -> void:
 			ok(choices.get_v_scroll_bar().max_value<=choices.size.y+1.,device+" "+tab+" fits without scrolling")
 			var rotate := button(current_scene,"TurnLeft").get_global_rect()
 			ok(not rotate.intersects(button(current_scene,"Zoom").get_global_rect()),"Distinct rotation and zoom targets "+device+" "+tab)
-		if not await press("Enter the Plaza"):return
+		if not await press("Go home"):return
 		await wait_n(12)
 		main = current_scene
 		hud = main.hud
+		if not await power_home(view):return
 		await view(hud,"street")
 		if not await press("MapButton"):return
 		await view(hud._map_modal.root,"map")
@@ -68,17 +65,24 @@ func scenario() -> void:
 		await wait_n()
 		var board := main.get_node("UILayer/Transmission")
 		await view(board,"first")
-		if not await press("FareHint",board):return
-		ok(board.rail.hint==8 and board.circuit.taps.is_empty(),"Fare hint before any edits")
-		for target in [8,9]:
-			await tap(board.rail.global_position+board.rail.center(target))
+		if not await press("Sell",board):return
 		if not await press("Hint",board):return
-		ok(board.circuit.cargo=="$" and board.rail.hint==-1 and board._guide.text.contains("Undo 2 links"),"Voice hint respects the current route")
+		ok(board._mark==2 and board.patch.steps.is_empty(),"Hint respects the fare target without making an edit")
+		for target in [2,1]:
+			if not await press("Op%d" % target,board):return
+		if not await press("RunPatch",board):return
+		ok(board._failed and "Slot" in board._guide.text,"Rejection identifies the mismatch")
+		await view(board,"rejected")
+		if not await press("Keep",board):return
+		if not await press("Hint",board):return
+		ok(board.patch.cargo=="V" and board._mark==-1 and board._guide.text.contains("Undo 2"),"Voice hint respects the current stack")
 		await view(board,"rewind")
 		for i in 2:
 			if not await press("Undo",board):return
 		if not await press("Hint",board):return
-		ok(board.rail.hint==0 and board.circuit.taps.is_empty(),"Voice hint on the other branch")
+		ok(board._mark==0 and board.patch.steps.is_empty(),"Voice hint on the other branch")
+		if not await compile_patch(board,"V"):return
+		await view(board,"verified")
 		await solve(board,"V")
 		await view(board,"reward")
 		if not await press("Back to the street"):return
@@ -132,11 +136,15 @@ func scenario() -> void:
 func view(page:Node,key:String) -> void:
 	await wait_n(9)
 	audit(page,key)
-	if key in ["call","first","deep"]:
-		var rail: Node = page.rail
-		ok(rail.spacing()>=65.,"Board touch spacing "+key+" "+str(rail.spacing()))
-		var frame: Rect2 = rail.get_global_rect()
-		ok(root.get_visible_rect().encloses(frame),"Board fits "+key)
+	if key in ["arrival","power","online","blink","reply","pix"]:
+		ok(page.scroll.get_v_scroll_bar().max_value <= page.scroll.size.y+1., "One view for 4B " + key + " " + _device)
+	if key in ["first","deep","rejected","rewind","verified"]:
+		var window: ScrollContainer = page._scroll
+		ok(window.get_h_scroll_bar().max_value<=window.size.x+1.,"No horizontal overflow "+key)
+		ok(window.get_v_scroll_bar().max_value<=window.size.y+1.,"Whole editor fits "+_device+" "+key+" "+str(window.get_v_scroll_bar().max_value)+" in "+str(window.size))
+		for k in page._keys:
+			if k.is_visible_in_tree():
+				ok(k.size.x>=240 and k.size.y>=78 and window.get_global_rect().grow(1.).encloses(k.get_global_rect()),"Readable command "+k.text)
 	if DisplayServer.get_name()!="headless":
 		await snap(_device+"_"+key)
 

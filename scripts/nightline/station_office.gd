@@ -1,5 +1,5 @@
 extends Control
-## Interface shared between the cleared relay and Quests. Wiring and payment
+## Interface shared between the cleared relay and Quests. Booting and payment
 ## are separate decisions. The receipt is shown over the actual rebuilt stop.
 signal visit(zone: String)
 signal play_arcade
@@ -63,7 +63,7 @@ func _directory() -> void:
 	var count := GameState.line_projects.size()
 	var back := _top("CITY WORKS    /    %d OF 6 OPEN" % count)
 	Print.label(_root,"REOPEN THE LINE",54,UITheme.PAPER,UITheme.DISPLAY,true)
-	Print.label(_root,"Optional repairs improve the city for good. Wire a station yourself to pay for parts only.",25,UITheme.TEXT,UITheme.BODY,true)
+	Print.label(_root,"Optional repairs improve the city for good. Debug a station yourself to pay for parts only.",25,UITheme.TEXT,UITheme.BODY,true)
 	var list := _body()
 	var preferred: Button
 	for i in Works.PROJECTS.size():
@@ -80,7 +80,7 @@ func _directory() -> void:
 		Print.label(text,p.name,26,UITheme.PAPER,UITheme.STRONG,true)
 		var status := "Open" if done else ("From $%d" % p.parts if ready else "Closed")
 		if ready and GameState.workbench_drafts.has(id):
-			status = "Wired   /   $%d" % p.parts if Works.panel(GameState,i).solved() else "In progress"
+			status = "Online   /   $%d" % p.parts if Works.panel(GameState,i).solved() else "In progress"
 		Print.label(text,status,21,tint,UITheme.BODY,true)
 		var view := Print.button(row,"Details" if done else "Plans",_plan.bind(i))
 		view.name = "Project%d" % i
@@ -130,13 +130,14 @@ func _plan(i: int, error := "") -> void:
 		Print.label(_root,why,27,UITheme.GOLD,UITheme.STRONG,true)
 		Print.label(_root,"Parts   $%d    /    With labour   $%d" % [p.parts,p.crew],24,UITheme.MUTED,UITheme.BODY,true)
 	else:
-		var wired := Works.panel(GameState,i).solved()
+		var memory := Works.panel(GameState,i)
+		var wired := memory.solved()
 		var line := Print.row(_root)
 		Print.label(line,"$%d on hand" % GameState.cash,26,UITheme.PAPER,UITheme.STRONG,true)
-		Print.label(line,"Save $%d by wiring" % (p.crew-p.parts) if not wired else "Board complete",24,UITheme.MINT,UITheme.STRONG)
+		Print.label(line,"Save $%d by debugging" % (p.crew-p.parts) if not wired else "System online",24,UITheme.MINT,UITheme.STRONG)
 		if not wired:
-			var verb := "Resume wiring" if GameState.workbench_drafts.has(id) else "Wire it myself"
-			entry_button = Print.button(_root,"%s    /    $%d parts" % [verb,p.parts],_wire,true,84)
+			var verb := "Resume repair" if GameState.workbench_drafts.has(id) else "Debug memory"
+			entry_button = Print.button(_root,"%s    /    $%d parts" % [verb,p.parts],_debug_memory,true,84)
 			entry_button.name = "WireBoard"
 		var price: int = p.parts if wired else p.crew
 		var text := ("Review parts" if wired else "Hire a crew") + "    /    $%d" % price
@@ -144,14 +145,14 @@ func _plan(i: int, error := "") -> void:
 			text += "    /    $%d short" % (price-GameState.cash)
 		var hire := Print.button(_root,text,_quote.bind(wired),wired)
 		hire.name = "ReviewBill"
-		hire.disabled = price>GameState.cash
+		hire.disabled = price>GameState.cash or (not wired and memory.ones==0)
 		if wired and not hire.disabled: entry_button = hire
 	if not _from_directory:
 		Print.button(_root,"All stations",_directory).name = "AllStations"
 	Navigation.push(self,entry_button)
 
 
-func _wire() -> void:
+func _debug_memory() -> void:
 	if _mode != "plan" or not Works.block(GameState,_station).is_empty(): return
 	_clear("board")
 	var rack := Rack.new()

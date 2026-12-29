@@ -1,5 +1,5 @@
 extends RefCounted
-## Reusable typesetting and strictly bounded artwork from the two print sheets.
+## Reusable typesetting and bounded regions of the Night Line art sheets.
 const Art := preload("res://assets/nightline/cast.png")
 const Street := preload("res://assets/nightline/street.png")
 const Locals := preload("res://assets/nightline/locals.png")
@@ -8,15 +8,36 @@ const SIDE := {"script_kid":0,"street_hacker":1,"tracker_unit":2,"contract_sentr
 const Keepsakes := preload("res://assets/nightline/keepsakes.png")
 const Trades := preload("res://assets/nightline/trades.png")
 const Places := preload("res://assets/nightline/stations.png")
+const Platform := preload("res://assets/nightline/undercity/platform.png")
+const Neighbors := preload("res://assets/nightline/undercity/neighbors.png")
+const Fittings := preload("res://assets/nightline/undercity/fittings.png")
+const Lanes := preload("res://assets/nightline/undercity/lanes.png")
+const AfterHours := preload("res://assets/nightline/undercity/afterhours.png")
+const Tiles := preload("res://assets/nightline/undercity/tiles.png")
+const Walls := preload("res://assets/nightline/undercity/walls.png")
 const FACES := {"pix": 0, "riot": 1, "r10t": 1, "r10t_final": 1, "trunk": 2,
 	"byte_bully": 3, "packet_jackal": 4, "tunnel_warden": 5, "ice_barron": 6,
 	"ghost_admin": 7, "deep_marrow": 8}
 
 static func face(id: String) -> AtlasTexture:
+	for person: Dictionary in preload("res://scripts/nightline/rail_salvage.gd").NEIGHBORS.values():
+		if person.id == id: return tile(Neighbors,person.portrait,3)
 	var who := Locals if LOCAL.has(id) else (Street if SIDE.has(id) else Art)
 	var i: int = LOCAL.get(id,SIDE.get(id, FACES.get(id,2)))
 	var w := who.get_width() / 3.0
 	return _region(who, Rect2(w * (i % 3), w * (i / 3), w, w).grow(-3))
+
+
+static func tile(sheet: Texture2D, id: int, columns: int) -> AtlasTexture:
+	var size := sheet.get_size() / columns
+	return _region(sheet, Rect2(Vector2(id%columns,id/columns)*size,size).grow(-5))
+
+
+static func surface(index: int) -> AtlasTexture:
+	# Train doors, murals and floor tiles have slightly different heights.
+	var edges := [0,342,661,1024]
+	var row := index / 2
+	return _region(Tiles,Rect2((index%2)*768,edges[row],768,edges[row+1]-edges[row]).grow(-5))
 
 
 static func keepsake(i: int) -> AtlasTexture:

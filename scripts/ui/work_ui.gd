@@ -217,21 +217,21 @@ func _draw_puzzle(job: Dictionary) -> void:
 	Print.label(body,rule,24,UITheme.TEXT,UITheme.BODY,true)
 	if n<steps.size():
 		Print.label(body,"%d / %d    %s" % [n+1,p.answer.size(),steps[n]],26,UITheme.PAPER,UITheme.STRONG,true)
-	var incorrect: bool = p.feedback.begins_with("Try")
+	var incorrect: bool = p.feedback.begins_with("Try") or p.feedback.begins_with("Dropped")
 	var reveal: bool = p.feedback.begins_with("Clue")
 	var note: String = p.feedback
 	if note=="": note = "Progress saved. You can leave and resume for free."
 	# Reserve a stable two-line readout. A wrong answer never shifts a
 	# neighbouring key underneath a player's next tap.
-	var feedback := Print.label(body,note,22,UITheme.GOLD if incorrect or reveal else UITheme.MINT,UITheme.BODY,true)
+	var feedback := Print.label(body,note,22,UITheme.CORAL if incorrect else (UITheme.GOLD if reveal else UITheme.MINT),UITheme.BODY,true)
 	feedback.name = "WorkFeedback"
 	feedback.custom_minimum_size.y = 56
 	if spec.is_empty():
 		_legacy(job,p,n)
 	else:
-		if p.kind=="signal": _strip(spec.route,n,false)
+		if p.kind=="signal": _packet_queue(spec.accepted,n)
 		if p.kind=="decrypt":
-			_strip(spec.pulls,n,true)
+			_strip(spec.pulls,n)
 			_draw_racks(spec,n)
 		var keys: Array[Button] = []
 		var row: HBoxContainer
@@ -251,7 +251,20 @@ func _draw_puzzle(job: Dictionary) -> void:
 		hint.disabled = left<=0 or reveal
 
 
-func _strip(labels: Array, current: int, all: bool) -> void:
+func _packet_queue(packets: Array, current: int) -> void:
+	var line := Print.row(Print.box(modal.rows,Color("071923"),9),7)
+	line.name = "WorkStrip"
+	Print.label(line,"> RX",23,UITheme.MINT,UITheme.mono_font())
+	for i in packets.size():
+		var ink := UITheme.GOLD if i==current else (UITheme.MINT if i<current else UITheme.MUTED)
+		var cell := Print.box(line,Color("47371c") if i==current else UITheme.GLASS,7)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var text: String = packets[i] if i<current else ("_" if i==current else "···")
+		var slot := Print.label(cell,text,22,ink,UITheme.mono_font())
+		slot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _strip(labels: Array, current: int) -> void:
 	var line := Print.row(modal.rows,6)
 	line.name = "WorkStrip"
 	for i in labels.size():
@@ -259,7 +272,7 @@ func _strip(labels: Array, current: int, all: bool) -> void:
 		var fill := Color("244752") if i!=current else Color("503e22")
 		var slot := Print.box(line,fill,8)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var text: String = labels[i] if all or i<=current or i==labels.size()-1 else "•"
+		var text: String = labels[i]
 		var l := Print.label(slot,text,25,ink,UITheme.HEAD)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if i<labels.size()-1: Print.label(line,"→",20,UITheme.MUTED,UITheme.STRONG)
@@ -335,7 +348,7 @@ func _choose(uid: String, step: int, choice: int, progress: int) -> void:
 	if job.is_empty() or int(job.step)!=step:
 		hud._close_modal(modal)
 	else:
-		Audio.sfx("link" if right else "click")
+		Audio.sfx("link" if right else ("hack_fail" if p.get("kind")=="signal" else "click"))
 		show_stage(uid)
 
 

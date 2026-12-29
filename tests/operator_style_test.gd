@@ -17,8 +17,8 @@ func scenario() -> void:
 	change_scene_to_file(TITLE)
 	await scene_changed
 	await wait_n()
-	await _call()
-	if failures: return
+	if not await press("NewGame"):return
+	await wait_n(10)
 	await _create()
 	if failures: return
 	await _edit()
@@ -78,7 +78,7 @@ func _phone(editor: Control) -> void:
 	await wait_n()
 	for id: String in editor.TABS:
 		if not await press("Tab_"+id):return
-		var bottom := button(editor,"Enter the Plaza").get_global_rect().end.y
+		var bottom := button(editor,"Go home").get_global_rect().end.y
 		ok(button(editor,"Shuffle").global_position.y>=118. and bottom<=root.get_visible_rect().end.y-73., "Phone insets "+id)
 		ok(editor._scroll.get_v_scroll_bar().max_value<=editor._scroll.size.y+1., "Visible phone choices "+id)
 		await snap("phone_"+id)
@@ -90,38 +90,6 @@ func _phone(editor: Control) -> void:
 	await snap("operator_wide")
 	root.size = initial
 	await wait_n()
-
-
-func _call() -> void:
-	if not await press("NewGame"):return
-	var call := current_scene.get_node("Transmission")
-	var rail: Control = call.rail
-	var start := rail.global_position + Vector2(rail.center(4))
-	ok(_has_copy(call,"CONNECT PIX TO TRAIN NINE") and _has_copy(call,Line.CALL), "First call goal and unchanged radio caption")
-	ok(rail.first_call and not rail.is_processing() and call._send.disabled and call._undo.disabled, "Practice is untimed and reduced motion is static")
-	await snap("first_call")
-	await tap(start)
-	ok("dot above" in call._guide.text and call.circuit.taps.is_empty(), "Touching the lit start explains the first move")
-	await tap(rail.global_position+rail.center(5))
-	await tap(rail.global_position+rail.center(9))
-	ok("Undo 1 link" in call._guide.text, "Wrong branch gives a precise rewind")
-	if not await press("Hint"):return
-	ok("Undo 1 link" in call._guide.text and rail.hint == -1, "No false next link")
-	if not await press("Undo"):return
-	if not await press("Hint"):return
-	ok(rail.hint == 1 and call.circuit.taps == [5], "Hint does not draw the wire")
-	await tap(rail.global_position+rail.center(1))
-	ok(call._count.text=="RELAY ON" and "top wire" in call._guide.text, "Power reaches the relay")
-	await snap("first_relay")
-	await _drag([rail.global_position+rail.center(1),rail.global_position+rail.center(3),rail.global_position+rail.center(7)])
-	ok(call.circuit.done() and call._send.text=="Open the line" and not call._send.disabled,"Finish on the train by dragging")
-	await snap("first_connected")
-	if not await press("Send"):return
-	ok(_has_copy(call,"LIO") and _has_copy(call,Line.SISTER) and _has_copy(call,"save a passenger") and _has_copy(call,"Plaza"),"Lio, stakes and destination on the same receipt")
-	ok(not gs.has_save() and gs.line_history.is_empty() and gs.cash==15 and gs.heat==0,"First call never sells a voice or touches the career")
-	await snap("first_reply")
-	if not await press("Continue"):return
-	await wait_n(10)
 
 
 func _create() -> void:
@@ -182,24 +150,32 @@ func _create() -> void:
 	await _phone(editor)
 	if failures:return
 	ok(not gs.has_save() and gs.appearance==Appearance.DEFAULT,"No changes to live state before Enter")
-	if not await press("Enter the Plaza"):return
+	if not await press("Go home"):return
 	await wait_n(12)
 	main=current_scene
 	hud=main.hud
 	ok(gs.appearance == TARGET and gs.peek_save().appearance==TARGET and gs.owned("hoverboard"),"Every option and the original perk persisted")
 	ok(gs.equipped.hat=="hat_cap" and gs.equipped.outfit=="raincoat","Headgear and clothing stay separate")
 	_check_live_rig()
+	ok(main.current_district_id=="home" and audio.on_air=="","The chosen operator starts at home before Pix calls")
+	await snap("operator_home")
+	if not await power_home(_story):return
+	ok(gs.line_history.is_empty() and gs.cash==15 and gs.heat==0,"Power never sells a voice or charges the operator")
 	await snap("operator_plaza")
 	if not await press("ActionButton"):return
 	var board := main.get_node("UILayer/Transmission")
-	ok("Go up to save" in board._guide.text and not board.rail.first_call,"First real choice explains the two routes")
+	ok("MARA" in board._guide.text and "Sell voice" in board._guide.text,"First choice explains both targets")
 	await snap("first_choice")
-	await tap(board.rail.global_position+board.rail.center(8))
-	ok("gold $" in board._guide.text and "cost you the voice" in board._guide.text, "Cash route explains the price before choosing")
-	if not await press("Undo"):return
-	await tap(board.rail.global_position+board.rail.center(0))
-	ok("pink wave" in board._guide.text and "until you send" in board._guide.text, "Voice route explains when the decision becomes final")
-	await solve(board,"V")
+	if not await press("Sell",board):return
+	ok("forever" in board._guide.text and "eras" in board._guide.text, "Cash explains the price before choosing")
+	if not await press("Keep",board):return
+	ok("final" in board._guide.text and board.patch.goal()=="MARA", "Voice explains when the decision becomes final")
+	var points: Array[Vector2] = []
+	for b in board._keys: points.append(b.get_global_rect().get_center())
+	await _drag(points)
+	ok(board.patch.steps.is_empty(),"A swipe across keys cannot build a program")
+	if not await compile_patch(board,"V"):return
+	if not await press("Send", board):return
 	if not await press("Back to the street"):return
 	ok(gs.line_history.plaza=="V" and gs.cash==57, "Real fare rules unchanged")
 
@@ -291,3 +267,17 @@ func _resume() -> void:
 	_check_live_rig()
 	var partial := Appearance.normalize({"hair":"bob","eyes":"retired","gender":2,"dye":["ink"],"lashes":null})
 	ok(partial.hair=="bob" and partial.eyes=="ink" and partial.gender=="unlisted" and partial.lashes=="none" and partial.dye=="ink","Unknown styling falls back independently")
+
+func _story(screen: Control, beat: String) -> void:
+	if beat=="online":
+		ok(_has_copy(screen,Line.CALL) and audio.on_air=="call", "Power brings Pix through on the original channel")
+		if not await press("Radio_call"):return
+		ok(audio.on_air.is_empty(), "Stop the call")
+		if not await press("Radio_call"):return
+		ok(audio.on_air=="call", "Replay the call")
+	elif beat=="reply":
+		ok(_has_copy(screen,"My sister") and audio.on_air.is_empty(), "Passenger answers before Pix")
+	elif beat=="pix":
+		ok(_has_copy(screen,"LIO") and _has_copy(screen,Line.SISTER) and audio.on_air=="sister", "Only Pix identifies Lio")
+		ok(_has_copy(screen,"save a voice") and _has_copy(screen,"PLAZA"),"Stakes and destination")
+	if beat!="pix":ok(not _has_copy(screen,"LIO") and not _has_copy(screen,Line.SISTER), "No reveal yet at "+beat)

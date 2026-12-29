@@ -41,7 +41,7 @@ func _build() -> void:
 	# camera needs a clean view of the final walkway.
 	var ribs := preload("res://scripts/nightline/scenery.gd").new(self)
 	for z in [9.0, 22.0]:
-		for x in [0.4, 16.2, 22.4, 38.9]:
+		for x in [0.4, 17.1, 22.4, 38.9]:
 			_wall(x, z, 0.7, 0.9, 2.65)
 			var foot := Vector3(x+.35,0,z+.45)
 			ribs.box(foot+Vector3.UP*.211,Vector3(1.05,.51,1.24),"3a5562")
@@ -92,14 +92,13 @@ func _build() -> void:
 
 	for obelisk in [Vector2(18.9, 8.6), Vector2(21.1, 8.6), Vector2(18.9, 23.0), Vector2(21.1, 23.0)]:
 		_data_obelisk(obelisk)
-	for beacon in [Vector2(13.5, 13.0), Vector2(30.2, 20.48)]:
+	for beacon in [Vector2(11.16, 13.0), Vector2(30.2, 20.48)]:
 		_warning_beacon(beacon)
 	for rat in [Vector2(19.5, 13.5), Vector2(27.0, 14.0), Vector2(32.5, 18.0), Vector2(21.0, 18.6), Vector2(35.0, 15.5)]:
 		_stray(rat, "rat", 2.6)
 
-	# Fathom — the quarter's lone keeper, standing watch on the dry central
+	# Fathom stands watch on the dry central
 	# walkway between the exit and the Trunk (off the glowing conduit line).
-	# The only named soul down here; reads the endgame in her lines.
 	# Deep Marrow's legacy pixel coords convert to (10.75, 8.25) — inside the
 	# top-left water pool, unreachable. Override onto the dry central walkway.
 	_npc_overrides = {"fathom": Vector2(24, 13), "riot": Vector2(34, 16), "deep_marrow": Vector2(12, 16)}
@@ -110,9 +109,9 @@ func _build() -> void:
 	if GameState.cafe_riot_beaten and not GameState.r10t_finale_won and not GameState.game_beaten:
 		_spawn_drowned_r10t()
 
-	_exit("Darknet Cafe", Vector2(38, 16), "darknet", "from_drowned", 90)
+	_exit("Darknet Cafe", Vector2(35.62, 12.23), "darknet", "from_drowned")
 
-	_mark("from_darknet", Vector2(35, 16))
+	_mark("from_darknet", Vector2(35.62, 14.77))
 
 
 func _on_trunk() -> void:

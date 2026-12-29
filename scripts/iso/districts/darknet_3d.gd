@@ -63,10 +63,6 @@ func _build() -> void:
 	_workstation(Vector2(43, 32), 180, Color(0.9, 0.3, 0.9), true, true, "OP1")
 	_workstation(Vector2(50, 32), 180, Color(0.9, 0.3, 0.9), false, true, "OP2")
 
-	# Drinks coolers — fuel stocked along the café walls.
-	_vending_machine(Vector2(6, 9), 90, Color(0.3, 0.85, 1.0), "COLD BYTES")
-	_vending_machine(Vector2(36, 10), -90, Color(0.9, 0.4, 0.5), "CHARGE")
-
 	# Tangles of floor cabling feeding the booths and the rig hall.
 	_cable_run(Vector2(8, 18.5), 13, 90, Color(0.2, 0.95, 0.7))
 	_cable_run(Vector2(45, 19), 22, 90, Color(0.5, 0.4, 0.95))
@@ -99,12 +95,12 @@ func _build() -> void:
 	_stray(Vector2(30, 14), "cat", 6.0)
 	_stray(Vector2(24, 16), "bird", 7.0)
 
-	_exit("Corp Row", Vector2(1, 21), "corp_row", "from_darknet", 90)
-	_exit("Drowned Quarter", Vector2(57, 21), "drowned_quarter", "from_darknet", 90)
+	_exit("Corp Row", Vector2(.94, 21), "corp_row", "from_darknet", 90)
+	_exit("Drowned Quarter", Vector2(53.3, 2.19), "drowned_quarter", "from_darknet")
 	_spawn_wanderers("darknet")
 
-	_mark("from_corp", Vector2(4, 21))
-	_mark("from_drowned", Vector2(54, 21))
+	_mark("from_corp", Vector2(3.39, 21))
+	_mark("from_drowned", Vector2(53.3, 4.65))
 
 	# Sparse, seedy late-night traffic skirting the cafe (G7).
 	_ring_road(-1.4, 4, 2.8, Color(0.32, 0.16, 0.18))

@@ -86,6 +86,12 @@ static func valid(data: Dictionary) -> bool:
 	for k in ["skills","inventory","wifi_backdoors","goods","mastery"]:
 		if data.has(k) and not _counts(data[k],data[k].keys()): return false
 	if not GameData.APARTMENTS.has(data.get("apartment","apt_4b")): return false
+	if not data.get("rail_parts",{}) is Dictionary or not data.get("platform_clean",false) is bool: return false
+	for zone in data.get("rail_parts",{}):
+		if not preload("res://scripts/nightline/rail_salvage.gd").NEIGHBORS.has(zone):
+			return false
+		if not data.rail_parts[zone] is bool or not data.rail_parts[zone]:
+			return false
 	if data.get("active_pet","")!="" and not GameData.PETS.has(data.active_pet): return false
 	var catalogs := {"owned_pets":GameData.PETS,"owned_furniture":GameData.FURNITURE,
 		"owned_cosmetics":GameData.COSMETICS,"owned_gear":GameData.GEAR}

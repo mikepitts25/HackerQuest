@@ -1,6 +1,6 @@
 extends "res://tests/route_driver.gd"
 ## Authoring/settlement contract. No character shortcuts or puzzle solver state
-## are passed through to the live transaction, only the user's ordered taps.
+## are passed through to the live transaction. Old boards cover save migration.
 const Circuit := preload("res://scripts/nightline/circuit.gd")
 const Line := preload("res://scripts/nightline/line.gd")
 
@@ -8,7 +8,7 @@ var layouts := 0
 var runs := 0
 
 func scenario() -> void:
-	_layout(Circuit.INTRO, 0)
+	_standby()
 	for layout in Circuit.STOPS:
 		_layout(layout, 0)
 	var layout_ids := []
@@ -19,12 +19,12 @@ func scenario() -> void:
 		var layout: Array = Circuit.SITES[id]
 		ok(id in GameData.TARGETS and not layout[0] in layout_ids,"A distinct layout for "+id)
 		layout_ids.append(layout[0])
-		detours += _detour(layout)
+		detours += _detour(layout,id)
 		for flip in 8:
-			_layout(layout, flip)
+			_layout(layout, flip, id)
 	ok(Circuit.SITES.size() == GameData.TARGETS.size(),"One desk layout per job")
 	ok(detours>=6,"Spare wiring avoids alarms on at least six jobs, found %d" % detours)
-	print("COOL DETOURS ",detours)
+	print("LEGACY COOL DETOURS ",detours)
 	_preview_job()
 	_laws()
 	for choice in ["V", "$"]:
@@ -32,10 +32,10 @@ func scenario() -> void:
 		_site(choice)
 	_endings()
 	if failures == 0:
-		print("NIGHT LINE PASSED • ", layouts," station and site layouts • ",runs," playable routes")
+		print("NIGHT LINE PASSED • ", layouts," legacy layouts • ",runs," original routes")
 
 
-func _layout(layout: Array, flip: int) -> void:
+func _layout(layout: Array, flip: int, id := "") -> void:
 	var board := Circuit.new()
 	board.setup(layout, flip)
 	layouts += 1
@@ -54,6 +54,13 @@ func _layout(layout: Array, flip: int) -> void:
 			ok([board.path, board.cargo, board.collected, board.alarms] == before,"Undo restores switches and tunnels")
 			ok(board.tap(i), "Can repeat move")
 		ok(board.done() and board.ready_for_exit() and board.cargo == want, "Full delivery")
+		if id!="":
+			var job := Line.site(gs,id)
+			job.flip = flip
+			var patch := Line.resume(job,route)
+			ok(patch.passed and patch.cargo==want,"Same branch after migrating "+id+str(flip)+want)
+			var part := Line.resume(job,route.slice(0,route.size()-1))
+			ok(not part.passed and not part.steps.is_empty() and not part.completion().is_empty(),"Resumable old file "+id)
 		if want:
 			var opposite := "V" if want=="$" else "$"
 			var restore_count := board.rewind_count(opposite)
@@ -68,7 +75,7 @@ func _layout(layout: Array, flip: int) -> void:
 		runs += 1
 
 
-func _detour(layout: Array) -> int:
+func _detour(layout: Array, id: String) -> int:
 	var base := Circuit.new()
 	var upgraded := Circuit.new()
 	base.setup(layout)
@@ -78,7 +85,13 @@ func _detour(layout: Array) -> int:
 		upgraded.reset()
 		base.restore(base.best_route(goal))
 		upgraded.restore(upgraded.best_route(goal))
-		if base.alarms > upgraded.alarms: return 1
+		if base.alarms > upgraded.alarms:
+			var job := Line.site(gs,id)
+			job.flip = 0
+			job.spare = 0
+			var translated := Line.resume(job,upgraded.taps)
+			ok(translated.passed and translated.cargo==goal and translated.steps.size()<=translated.limit,"Recover long old detour without granting extra slots")
+			return 1
 	return 0
 
 
@@ -100,10 +113,12 @@ func _preview_job() -> void:
 	file.close()
 	ok(gs.load_game() and gs.legacy_desk_drafts.has(id),"Identify unfinished earlier preview job")
 	var old_info := Line.site(gs,id)
-	var resume := Line.board(old_info)
-	ok(resume.cells == original.cells and resume.restore(gs.line_drafts[id]) and resume.taps.size()==3,"Resume the actual wiring")
-	ok(gs.save_game() and gs.load_game() and gs.legacy_desk_drafts.has(id),"Draft stays on old board across restarts")
-	var payment := Line.send(gs,old_info,path)
+	var resume := Line.resume(old_info,gs.line_drafts[id])
+	ok(resume.cargo=="V" and resume.steps.size()==1 and not resume.passed,"Transform the unfinished paid preview into useful progress")
+	ok(gs.save_game() and gs.load_game() and gs.legacy_desk_drafts.has(id),"Draft stays recoverable across restarts")
+	var completed := Line.resume(old_info,path)
+	ok(completed.passed,"A complete preview opens ready to confirm")
+	var payment := Line.send(gs,old_info,completed.record())
 	ok(payment.get("funds")==25 and not gs.legacy_desk_drafts.has(id),"Finishing preview job retires its old wiring")
 	gs.sleep()
 	ok(Line.site(gs,id).layout==Circuit.SITES[id],"Tomorrow uses the new board")
@@ -133,8 +148,11 @@ func _ticket(choice: String) -> void:
 	gs.new_game()
 	gs.apply_background("face")
 	var info := Line.ticket(gs,0)
-	var board := Line.board(info)
-	var path := board.best_route(choice)
+	var board := Line.program(info)
+	board.choose(choice)
+	for i in board.completion(): board.stage(i)
+	if not ok(board.run(),"Patch validated for "+choice):return
+	var path := board.record()
 	ok(Line.block(gs,1) != "" and Line.block(gs,0) == "", "No skipping stops")
 	var cash: int = gs.cash
 	var rep: int = gs.reputation
@@ -162,8 +180,11 @@ func _site(choice: String) -> void:
 	# Cross the level threshold before sending, so the refill can't hide a double cost.
 	gs.add_xp(10)
 	var info := Line.site(gs,id)
-	var board := Line.board(info)
-	var path := board.best_route(choice)
+	var board := Line.program(info)
+	board.choose(choice)
+	for i in board.completion(): board.stage(i)
+	if not ok(board.run(),"Patch validated for "+choice):return
+	var path := board.record()
 	var paid: int = gs.cash
 	var cpu: int = gs.cpu
 	var food: int = gs.energy
@@ -199,3 +220,43 @@ func _endings() -> void:
 		if n > 0 and n < 6:
 			ok(("Lio asks" in summary.text) == bool(flags & 32), "Last call changes the epilogue")
 		ok(gs.combat_stats().integrity == gs.base_integrity() + n*2,"Only voices count toward integrity")
+
+func _standby() -> void:
+	const Power := preload("res://scripts/nightline/power_signal.gd")
+	var panel := Power.new()
+	panel.submit()
+	ok(panel.draft == 4 and panel.live == 0, "The captured pulse is editable and off")
+	ok((Power.LOG["Vending"] ^ Power.LOG["Vending + radio"]) == Power.RADIO, "The first pair identifies the radio")
+	ok((Power.LOG["Clock"] ^ Power.LOG["Clock + platform"]) == Power.LAMP, "The second pair identifies the lamp")
+	var wins := 0
+	for pattern in 16:
+		panel = Power.new()
+		panel.submit()
+		for bit in [1,2,4,8]:
+			if (pattern ^ panel.draft) & bit: panel.tap(bit)
+		ok(panel.live == 0 and panel.draft == pattern, "Only Write changes power")
+		panel.submit()
+		var overload := pattern in [7,11,13,14,15]
+		ok(panel.tripped == overload and panel.live == (0 if overload else pattern),"Actual load for " + str(pattern))
+		var copy := panel.snapshot()
+		panel.restore(JSON.parse_string(JSON.stringify(copy)))
+		ok(panel.snapshot() == copy, "Reload pattern " + str(pattern))
+		if overload:
+			panel.tap(Power.RADIO)
+			ok(panel.snapshot() == copy, "Tripped switches cannot change")
+			panel.submit()
+			ok(not panel.tripped and panel.live == 0 and panel.draft == pattern, "Reset keeps the draft only")
+		if panel.stage == Power.Stage.ONLINE:
+			wins += 1
+			ok(pattern == 10, "Only the lamp and radio advance")
+			panel.submit()
+			for bit in [0,1,4,2]:
+				panel.tap(bit)
+				panel.submit()
+				ok(panel.live==10 and panel.stage==Power.Stage.BLINK and panel.missed==(bit==2),"Only the lamp acknowledges the train")
+			panel.tap(8)
+			panel.submit()
+			ok(panel.stage==Power.Stage.REPLY and panel.live==10, "Blink restores both devices before the reply")
+	ok(wins == 1, "Exactly one solution")
+	panel.restore(["bad", 94, 15, true, true, "radio"])
+	ok(panel.stage == Power.Stage.ARRIVAL and panel.live == 0, "Damaged draft can restart the opening")

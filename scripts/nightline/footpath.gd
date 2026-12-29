@@ -5,6 +5,7 @@ extends RefCounted
 const CELL := .32
 const EDGE := .37
 const SNAPS := 8
+const FOREGROUND := Vector3(.571,0,.571)
 
 var grid := AStarGrid2D.new()
 var district: Node3D
@@ -54,6 +55,53 @@ func _build() -> void:
 				var local := inv*_at(tile)
 				if absf(local.x) <= half.x + EDGE and absf(local.z) <= half.z + EDGE:
 					grid.set_point_solid(tile)
+
+
+# Only the shared pedestrian map reserves space around customers and
+# vendors. Leave the corresponding tiles walkable for the operator.
+func reserve(p: Vector3, radius: float) -> void:
+	if not grid.region.has_area(): _build()
+	var edge := ceili(radius/CELL)
+	for dx in range(-edge,edge+1):
+		for dy in range(-edge,edge+1):
+			var cell := _cell(p)+Vector2i(dx,dy)
+			if _free(cell) and _at(cell).distance_squared_to(p)<radius*radius:
+				grid.set_point_solid(cell)
+
+
+# Reuse the pedestrian grid for one short diversion. Restore only previously
+# free tiles before anyone else can request a walk. There is no frame yield.
+func pass_around(here: Vector3, there: Vector3, person: Vector3, keep_in_view := false) -> PackedVector3Array:
+	var changes: Array[Vector2i] = []
+	var center := _cell(person)
+	# In this isometric view a resident can obscure the player while
+	# physically standing a full meter away, between them and the camera.
+	var end := 6 if keep_in_view else 4
+	for x in range(-3,end):
+		for y in range(-3,end):
+			var cell := center+Vector2i(x,y)
+			if not _free(cell): continue
+			var offset := _at(cell)-person
+			if offset.length_squared()<1.07 or (keep_in_view and offset.distance_squared_to(FOREGROUND)<.675):
+				grid.set_point_solid(cell)
+				changes.append(cell)
+	var path := preview(here,there)
+	for cell in changes: grid.set_point_solid(cell,false)
+	# A fast pedestrian may already be inside the margin. Check the step
+	# back to the pavement against the real walls, including tight corners.
+	if not path.is_empty() and _cell(here) in changes:
+		var first := preview(here,path[0])
+		if first.is_empty(): return first
+		path.remove_at(0)
+		first.append_array(path)
+		return first
+	return path
+
+
+func landing(p: Vector3) -> Vector3:
+	if not grid.region.has_area(): _build()
+	var candidate := _snap(p,p)
+	return _at(candidate) if candidate.x>=0 else Vector3.INF
 
 
 func _cell(p: Vector3) -> Vector2i:
@@ -115,8 +163,13 @@ func preview(here: Vector3, there: Vector3, item: Area3D = null) -> PackedVector
 		_build()
 	here.y = 0
 	there.y = 0
-	var start := _snap(here,there)
-	var last := _snap(there,here)
+	# Doors, faceplates and counters have a public side. Route to that
+	# side even if a shorter route stops behind the object.
+	var directed := item!=null and item.has_meta("approach")
+	var goal := there
+	if directed: goal += item.get_meta("approach")
+	var start := _snap(here,goal)
+	var last := _snap(goal,here)
 	if start.x < 0 or last.x < 0:
 		return result
 	var path := grid.get_id_path(start,last)
@@ -124,10 +177,12 @@ func preview(here: Vector3, there: Vector3, item: Area3D = null) -> PackedVector
 		return result
 	if item and _at(last).distance_to(there) > 1.77:
 		return result
+	# A person has a narrower reach volume than a shop counter.
+	var reach := .785 if item and item.is_in_group("passer_by") else 1.045
 	var prev := Vector2i.ZERO
 	for index in path.size():
 		var p := _at(path[index])
-		if item and p.distance_to(there) <= 1.045:
+		if item and not directed and p.distance_to(there) <= reach:
 			result.append(p)
 			break
 		if index > 0:

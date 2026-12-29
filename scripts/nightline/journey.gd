@@ -25,7 +25,7 @@ static func _earn(state: Node, title: String) -> Dictionary:
 		for offer in Work.offers(state,source_id):
 			if offer.locked == "" and state.energy >= offer.energy_total:
 				var contact: Dictionary = Catalog.sources()[source_id]
-				return point("plaza",source_id,title,"%s  /  %s" % [contact.name,offer.kind.capitalize()])
+				return point("plaza",source_id,title,"%s  /  %s" % [contact.name,Work.Dispatch.TRADE[offer.kind]])
 	return _rest("New work and full energy tomorrow")
 
 

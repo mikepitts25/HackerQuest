@@ -4,7 +4,7 @@ const Kit := preload("res://scripts/nightline/scenery.gd")
 var paint := ShaderMaterial.new()
 
 
-func install(parent: Node3D,pos: Vector2,span: Vector2) -> void:
+func install(parent: Node3D,pos: Vector2,span: Vector2, pier := true) -> void:
 	parent.add_child(self)
 	position = Vector3(pos.x,0,pos.y)
 	var water := MeshInstance3D.new()
@@ -20,6 +20,7 @@ func install(parent: Node3D,pos: Vector2,span: Vector2) -> void:
 	water.position = Vector3(span.x*.5,-.043,span.y*.5)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
+	if not pier: return
 	var k := Kit.new(self,hash(pos))
 	# Short copper cleats with the last lamps still in service.
 	for i in 4:

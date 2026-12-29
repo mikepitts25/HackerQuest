@@ -13,9 +13,13 @@ const DESKS := {
 }
 const AMENITIES := {
 	"bed": ["Bed", "Rest at home", "Check tomorrow’s changes before you sleep."],
-	"desk": ["Desk", "Signal desk", "Draw routes, check payouts and collect income."],
-	"rentals": ["Rentals", "New apartment", "Compare prices and CPU upgrades."],
-	"furnish": ["Furniture", "Home improvements", "Decorate the apartment."],
+	"desk": ["Desk", "Signal desk", "Patch files, check payouts and collect income."],
+	"repairs": ["Repairs", "Restore Platform 4B", "Check repairs, prices and parts from around the city."],
+	"furnish": ["Furnish", "Platform fittings", "Turn salvaged equipment into comforts for your stop."],
+	"home_arcade": ["Arcade", "Platform arcade", "Play One Credit at home."],
+	"jukebox": ["Jukebox", "Ticket hall jukebox", "Choose a record to play until you leave the platform."],
+	"drinks": ["Soda", "Drinks machine", "Restore the signal workshop to restock the machine."],
+	"live_set": ["Live set", "Street guitarist", "Request Live Wire or stop the set. Free to listen."],
 	"pet_shop": ["Pet shop", "Pet shop", "Meet companions and compare their perks."],
 	"pawn": ["Pawn shop", "Pawn shop", "Buy and sell equipment or pick up supplies."],
 	"trade": ["Exchange", "Goods exchange", "Check the market for goods to buy and sell."],
@@ -46,6 +50,18 @@ static func gather(district: Node3D, zone: String) -> Dictionary:
 			var note := "Station repairs and recordings." if done else Line.block(GameState,stop)
 			if note.is_empty(): note = "An incoming call from Train Nine."
 			_add(book,"Line",entry,"relay","Station" if done else "Relay",caption,note)
+		elif place.has_meta("passage"):
+			var target: String = place.get_meta("passage")
+			var title: String = place.get_meta("destination")
+			var tag := "Home" if target=="home" else title.trim_suffix(" Quarter").trim_suffix(" Cafe")
+			_add(book,"Places",entry,marker,tag,title,entry.prompt_text)
+		elif place.has_meta("supplier"):
+			var salvage := preload("res://scripts/nightline/rail_salvage.gd")
+			var person: Dictionary = salvage.NEIGHBORS[zone]
+			var tip: String = person.role
+			if not GameState.rail_parts.has(zone) and not salvage.installed(GameState,zone):
+				tip += "  /  %s for Platform 4B" % person.part
+			_add(book,"People",entry,marker,person.name,person.name,tip,person.id)
 		elif place.has_meta("resident_id"):
 			var id: String = place.get_meta("resident_id")
 			var resident: Dictionary = GameData.NPCS[id]
@@ -72,6 +88,7 @@ static func gather(district: Node3D, zone: String) -> Dictionary:
 			var hint: String = item[2]
 			if marker=="desk" and not GameState.has_computer: hint = "Pick up a used laptop at Patch in the Plaza first."
 			if marker=="trunk": hint = entry.prompt_text
+			if marker=="drinks" and GameState.platform_stage()>=2: hint = entry.prompt_text
 			_add(book,"Line" if marker in ["rig","contracts","trunk"] else "Places",entry,marker,item[0],item[1],hint,"trunk" if marker=="trunk" else "")
 		elif (enemy in GameData.RIOT_CREW_BY_DISTRICT.values() and not GameState.crew_boss_defeated(enemy)) \
 				or (enemy=="riot" and not GameState.cafe_riot_beaten) or (enemy=="r10t_final" and not GameState.r10t_finale_won):

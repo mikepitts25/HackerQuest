@@ -4,6 +4,7 @@ extends Node
 ## Single-player for now, but kept as one serializable blob of plain data so
 ## a future multiplayer server could own this state instead of the client.
 
+const Salvage := preload("res://scripts/nightline/rail_salvage.gd")
 const Work = preload("res://scripts/work_system.gd")
 
 signal stats_changed
@@ -14,6 +15,7 @@ signal day_changed(day: int)
 signal busted
 signal quest_changed
 signal cosmetics_changed
+signal platform_changed
 signal trace_started(reason: String, seconds: float)
 signal trace_cleared(escaped: bool)
 signal jobs_changed  # active field gigs added/completed — districts re-mark
@@ -47,7 +49,7 @@ const PERSISTED := [
 	"botnet_size", "day", "has_computer", "upgrades", "xp", "level",
 	"skill_points", "status_seen", "skills", "inventory", "quest_index", "total_hacks",
 	"hacked_ever", "exploited", "botted", "trash_searched", "wired_cpu",
-	"fixer_used", "apartment", "ambient", "known_networks", "wifi_backdoors",
+	"fixer_used", "apartment", "platform_clean", "rail_parts", "ambient", "known_networks", "wifi_backdoors",
 	"active_contract", "completed_contracts", "owned_cosmetics", "equipped", "active_jobs",
 	"mastery", "favors_done", "goods", "handle", "skin_tone", "appearance", "background",
 	"scrap_bounty_done", "owned_gear", "gear", "r10t_beaten", "owned_furniture",
@@ -92,7 +94,7 @@ var owned_gear: Array[String] = []
 # rival only ambushes you once.
 var r10t_beaten := false
 var defeated_crew_bosses: Array[String] = []
-# Furniture you've bought for your apartment (Apartments v2). Drives perks +
+# Salvaged station fittings. Drives perks +
 # Style score; rendered in home_3d.
 var owned_furniture: Array[String] = []
 var owned_pets: Array[String] = []
@@ -155,7 +157,9 @@ var wired_cpu := 0
 # Marlowe the fixer can scrub Heat once per day; resets on sleep.
 var fixer_used := false
 
-# Housing: the apartment you live in (highest you own grants its perks).
+# The old apartment field now records the last completed platform project.
+var platform_clean := false
+var rail_parts := {}
 var apartment := "apt_4b"
 
 # Ambient wanderers: [{id, name, color, district}]. They roam and migrate
@@ -434,6 +438,7 @@ func load_game(slot := -1) -> bool:
 	for field in PERSISTED:
 		if parsed.has(field):
 			set(field,_coerce_loaded(field,parsed[field]))
+	if apartment != "apt_4b": platform_clean = true
 	# Preserve the wiring on jobs left open in the first Night Line preview.
 	if not parsed.has("legacy_desk_drafts"):
 		for id in GameData.TARGETS:
@@ -511,6 +516,8 @@ func _initialize_run() -> void:
 	wired_cpu = 0
 	fixer_used = false
 	apartment = "apt_4b"
+	platform_clean = false
+	rail_parts = {}
 	_seed_ambient()
 	wifi_current = {}
 	known_networks = []
@@ -642,9 +649,9 @@ func add_cash(amount: int) -> void:
 # Buy a meal at a street eatery (Big City pass): spend cash to restore energy
 # without sleeping. A handy cash sink in the bigger districts; refuses politely
 # when you're already full or short on cash.
-func buy_meal(place: String, cost: int, energy_gain: int) -> void:
+func buy_meal(place: String, cost: int, energy_gain: int, cue := "cash") -> void:
 	if energy >= max_energy:
-		notify("Not hungry — energy's already full.", COL_WARN)
+		notify("Energy is already full.", COL_WARN)
 		return
 	if cash < cost:
 		notify("Not enough cash for %s ($%d)." % [place, cost], COL_WARN)
@@ -652,7 +659,7 @@ func buy_meal(place: String, cost: int, energy_gain: int) -> void:
 	cash -= cost
 	var gain: int = mini(energy_gain, max_energy - energy)
 	energy += gain
-	Audio.sfx("cash")
+	Audio.sfx(cue)
 	notify("%s — +%d Energy (-$%d)" % [place, gain, cost], COL_GOOD)
 	stats_changed.emit()
 
@@ -1871,7 +1878,7 @@ func bribe_fixer() -> Dictionary:
 	return {"ok": true, "cost": cost, "before": before, "after": heat}
 
 
-# --- Housing -----------------------------------------------------------------
+# --- Platform 4B -----------------------------------------------------------------
 
 func apartment_perk(key: String) -> int:
 	return GameData.APARTMENTS[apartment].get(key, 0)
@@ -1881,36 +1888,76 @@ func apartment_name() -> String:
 	return GameData.APARTMENTS[apartment]["name"]
 
 
-func buy_apartment(id: String) -> bool:
-	if id == apartment:
+func platform_stage() -> int:
+	return GameData.PLATFORM_STAGES.find(apartment)
+
+
+func clean_platform() -> bool:
+	if platform_clean or platform_stage() != 0: return false
+	if not commit_reward(func(profile: Node) -> void: profile.platform_clean = true):
 		return false
-	var apt: Dictionary = GameData.APARTMENTS[id]
-	if status_index() < apt.get("status_req", 0):
-		notify("That building won't rent to a %s." % status_title(), COL_WARN)
-		return false
-	if cash < apt.price:
-		notify("Not enough cash for the deposit.", COL_WARN)
-		return false
-	# Move: swap the max-energy perk delta from old place to new.
-	var delta: int = apt.max_energy - apartment_perk("max_energy")
-	cash -= apt.price
-	apartment = id
-	max_energy += delta
-	energy += maxi(0, delta)
-	notify("Moved into %s!" % apt.name, COL_GOOD)
-	stats_changed.emit()
-	save_game()
+	platform_changed.emit()
+	notify("Junk cleared. The old work lights still run!", COL_GOOD)
 	return true
 
 
-# --- Apartments v2: furniture, Style, trophies -------------------------------
+func collect_rail_part(zone: String) -> bool:
+	if not Salvage.NEIGHBORS.has(zone) or not district_unlocked(zone):
+		return false
+	if rail_parts.has(zone) or Salvage.installed(self,zone):
+		return false
+	if not commit_reward(func(profile: Node) -> void: profile.rail_parts[zone] = true):
+		return false
+	var part: Dictionary = Salvage.NEIGHBORS[zone]
+	notify("%s delivered to Platform 4B. Save $%d." % [part.part,part.saving], COL_GOOD)
+	return true
+
+
+# Share the eligibility check and the exact bill with the workshop. Owned
+# perks carry forward. Old operators can never pay again or downgrade.
+func platform_quote(id: String) -> Dictionary:
+	if GameData.APARTMENTS.has(id) and GameData.PLATFORM_STAGES.find(id) <= platform_stage():
+		return {"error":"Already restored."}
+	if not GameData.APARTMENTS.has(id) or GameData.PLATFORM_STAGES.find(id) != platform_stage()+1:
+		return {"error":"Complete the current repair first."}
+	var apt: Dictionary = GameData.APARTMENTS[id]
+	var cost := Salvage.price(self,id)
+	var reason := ""
+	if trace_active:
+		reason = "Lose the patrol first."
+	elif status_index() < apt.status_req:
+		reason = "Reach %d REP to start." % GameData.STATUS_RANKS[apt.status_req].rep
+	elif cash < cost:
+		reason = "Save another $%d." % (cost-cash)
+	return {"error":reason, "price":cost, "energy":int(apt.max_energy)-apartment_perk("max_energy"),
+		"cool":int(apt.cool)-apartment_perk("cool"), "income":int(apt.income)-apartment_perk("income")}
+
+
+func buy_apartment(id: String) -> bool:
+	var bill := platform_quote(id)
+	if not bill.error.is_empty():
+		notify(bill.error, COL_WARN)
+		return false
+	if not commit_reward(func(profile: Node) -> void:
+		profile.cash -= bill.price
+		profile.apartment = id
+		profile.platform_clean = true
+		profile.max_energy += bill.energy
+		profile.energy += bill.energy):
+		return false
+	platform_changed.emit()
+	notify("%s ready on Platform 4B." % apartment_name(), COL_GOOD)
+	return true
+
+
+# --- Fittings, Style and trophies -------------------------------------------
 
 func owns_furniture(id: String) -> bool:
 	return id in owned_furniture
 
 
 # Sum a functional furniture effect across everything you own (cool, income).
-# max_energy is NOT summed here — it's applied once at purchase, like moving.
+# max_energy is applied once at purchase, like a platform repair.
 func furniture_perk(key: String) -> int:
 	var total := 0
 	for id in owned_furniture:
@@ -1925,13 +1972,13 @@ func style_score() -> int:
 	return total
 
 
-# A decked-out apartment pays a small daily REP trickle (you're somebody now).
+# Style pays REP after an active shift.
 func style_rep_per_day() -> int:
 	return mini(6, style_score() / 30)
 
 
 func buy_furniture(id: String) -> bool:
-	if owns_furniture(id):
+	if not GameData.FURNITURE.has(id) or owns_furniture(id):
 		return false
 	var f: Dictionary = GameData.FURNITURE[id]
 	if status_index() < f.get("status_req", 0):
@@ -1940,16 +1987,15 @@ func buy_furniture(id: String) -> bool:
 	if cash < f.price:
 		notify("Not enough cash for that.", COL_WARN)
 		return false
-	cash -= f.price
-	owned_furniture.append(id)
-	# Functional max-energy furniture bumps the cap once, here (like moving).
-	var bump: int = int(f.get("effect", {}).get("max_energy", 0))
-	if bump > 0:
-		max_energy += bump
-		energy += bump
-	notify("Bought %s. Style is up." % f.name, COL_GOOD)
-	stats_changed.emit()
-	save_game()
+	var bump := int(f.effect.get("max_energy", 0))
+	if not commit_reward(func(profile: Node) -> void:
+		profile.cash -= f.price
+		profile.owned_furniture.append(id)
+		profile.max_energy += bump
+		profile.energy += bump):
+		return false
+	platform_changed.emit()
+	notify("%s installed. +%d Style" % [f.name,f.style], COL_GOOD)
 	return true
 
 
@@ -2107,7 +2153,7 @@ func consume_botnet_flood() -> Dictionary:
 
 func _seed_ambient() -> void:
 	ambient = []
-	var open_districts := ["home", "plaza", "market", "underpass"]
+	var open_districts := ["plaza", "market", "underpass"]
 	for w in GameData.WANDERERS:
 		ambient.append({
 			"id": w.id, "name": w.name, "color": w.color,
@@ -2117,6 +2163,7 @@ func _seed_ambient() -> void:
 
 func _migrate_ambient() -> void:
 	var unlocked := unlocked_districts()
+	unlocked.erase("home")
 	for w in ambient:
 		if randf() < 0.6:  # most move on each night
 			w["district"] = unlocked.pick_random()
@@ -2490,7 +2537,7 @@ func buy_upgrade(id: String) -> bool:
 			reputation += 2
 	notify("Bought %s!" % u.name, COL_GOOD)
 	if id == "used_laptop":
-		notify("Use the desk in your apartment to open the terminal.", COL_INFO)
+		notify("Use the signal desk on Platform 4B to open the terminal.", COL_INFO)
 	stats_changed.emit()
 	save_game()
 	return true

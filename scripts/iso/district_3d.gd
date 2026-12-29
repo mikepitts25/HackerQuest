@@ -11,6 +11,7 @@ extends Node3D
 ## (searched trash, etc.) must live in GameState, not here.
 
 const Wardrobe := preload("res://scripts/nightline/wardrobe.gd")
+const Passage := preload("res://scripts/nightline/passage.gd")
 const Frontage := preload("res://scripts/nightline/frontage.gd")
 const Architecture := preload("res://scripts/nightline/architecture.gd")
 const Sightlines := preload("res://scripts/nightline/sightlines.gd")
@@ -73,6 +74,7 @@ var main: Node
 var area_size := Vector2(12, 9)  # meters
 var _streets: Array[ShaderMaterial] = []
 var _paving_sun := false
+var stair_opening := Rect2()
 var _spawns := {}                # spawn id -> Vector2 (x, z)
 var _buildings: Array = []       # {node, tall} — for botnet LEDs
 
@@ -90,7 +92,7 @@ var _crew_boss_node: Node3D
 var _crew_boss_id := ""
 
 # Where ambient wanderers may roam. Empty = the whole district (minus a
-# margin). Districts with interiors (the apartment) restrict this so
+# margin). Districts with interiors (the station) restrict this so
 # strangers stay on the street where they belong.
 var wander_zone := Rect2()
 var ambient_life_enabled := true
@@ -129,9 +131,15 @@ func build(p_main: Node) -> void:
 	_spawn_street_encounter()
 	_spawn_crew_boss()
 	var index := preload("res://scripts/nightline/line.gd").ORDER.find(main.get("current_district_id"))
+	if main.has_method("open_relay") and main.current_district_id != "home":
+		preload("res://scripts/nightline/street_corners.gd").new().install(self,main.current_district_id)
 	if index >= 0 and main.has_method("open_relay"):
 		preload("res://scripts/nightline/relay.gd").new().install(self, index)
 		preload("res://scripts/nightline/platform.gd").new().install(self, index)
+		preload("res://scripts/nightline/street_life.gd").new().install(self,main.current_district_id)
+		if ambient_life_enabled:
+			preload("res://scripts/nightline/commute.gd").assign(self,main.current_district_id)
+	if main.has_method("open_relay"):
 		Sightlines.new().install(self,main.player)
 
 
@@ -164,20 +172,18 @@ func _ground(color := GROUND_COLOR) -> void:
 	_slab(Vector2.ZERO, area_size, 0.12, -0.06, color)
 
 
-# A large dark asphalt slab extending past the walls, sitting just below the
-# base ground. Gives the ring-road traffic an actual surface to drive on (was
-# void) and removes the hard ground edge at the district boundary.
-func _ground_apron(margin := 6.0) -> void:
-	var m := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(area_size.x + margin * 2.0, 0.1, area_size.y + margin * 2.0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.04, 0.045, 0.058)
-	mat.roughness = 1.0
-	bm.material = mat
-	m.mesh = bm
-	m.position = Vector3(area_size.x / 2.0, -0.1, area_size.y / 2.0)  # top -0.05, under base ground
-	add_child(m)
+# Keep the street material outside the curb too. Four strips leave the
+# stairs and the rest of the playable floor completely open below.
+func _ground_apron(margin := 13.) -> void:
+	if main.current_district_id=="drowned_quarter":
+		var harbor := preload("res://scripts/nightline/basin.gd").new()
+		harbor.install(self,Vector2.ONE*-margin,area_size+Vector2.ONE*margin*2.,false)
+		harbor.position.y = -.21
+		return
+	for x: float in [-margin,area_size.x]:
+		_fill_slab(Vector2(x,0),Vector2(margin,area_size.y),.1,-.114,Color("141c2b"))
+	for z: float in [-margin,area_size.y]:
+		_fill_slab(Vector2(-margin,z),Vector2(area_size.x+margin*2.,margin),.1,-.114,Color("141c2b"))
 
 
 # Thin floor patch (pavers, room floors). pos is the top-left corner.
@@ -186,6 +192,20 @@ func _patch(pos: Vector2, size: Vector2, color: Color) -> void:
 
 
 func _slab(pos: Vector2, size: Vector2, thickness: float, y: float, color: Color) -> void:
+	var all := Rect2(pos,size)
+	var opening := all.intersection(stair_opening)
+	if not opening.has_area():
+		_fill_slab(pos,size,thickness,y,color)
+		return
+	# Split each pavement layer around the same hole, including the apron.
+	var a := opening.position
+	var b := opening.end
+	for rect in [Rect2(pos,Vector2(size.x,a.y-pos.y)),Rect2(pos.x,b.y,size.x,all.end.y-b.y),
+			Rect2(pos.x,a.y,a.x-pos.x,opening.size.y),Rect2(b.x,a.y,all.end.x-b.x,opening.size.y)]:
+		if rect.has_area(): _fill_slab(rect.position,rect.size,thickness,y,color)
+
+
+func _fill_slab(pos: Vector2, size: Vector2, thickness: float, y: float, color: Color) -> void:
 	var m := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(size.x, thickness, size.y)
@@ -200,7 +220,7 @@ func _slab(pos: Vector2, size: Vector2, thickness: float, y: float, color: Color
 		var line := preload("res://scripts/nightline/line.gd")
 		var n := line.ORDER.find(main.get("current_district_id"))
 		pavement.set_shader_parameter("signs", preload("res://assets/nightline/stations.png"))
-		if n in [0,1,2,3]:
+		if n in [0,1,2,3] and y>-.1:
 			var lanes := [Vector4(29,30.5,47,16.9),Vector4(25.8,19.5,47,32.4),
 				Vector4(13,13.4,32.5,21.2),Vector4(17.2,21,36.4,35.6)]
 			pavement.set_shader_parameter("avenues", lanes[n])
@@ -287,7 +307,7 @@ func _prop(path: String, pos: Vector2, yaw_deg := 0.0) -> Node3D:
 	if path.begins_with("res://assets/iso/buildings/"):
 		var tall := path.contains("tower")
 		_buildings.append({"node": p, "tall": tall})
-		Architecture.tenement(p,tall)
+		Architecture.tenement(p,tall,main.current_district_id)
 		Sightlines.mark(p,1.66 if tall else 1.43,4.52 if tall else 2.22)
 	return p
 
@@ -328,18 +348,32 @@ func _render_cryptogram_clues() -> void:
 		marker.add_to_group("cryptogram_clue")
 
 
-# The entrance stays in place when the player gains a rank nearby. Replacing
-# only the sign and turnstile keeps the current interaction and path valid.
-func _exit(label: String, pos: Vector2, target_district: String, target_spawn: String, yaw_deg := 0.0) -> void:
+# Only the scenery and prompt change when a shutter opens. Navigation
+# and input continue to refer to the same threshold.
+func _exit(label: String, pos: Vector2, target: String, spawn: String, yaw_deg := 0.0) -> void:
 	var door := Node3D.new()
 	door.position = Vector3(pos.x,0,pos.y)
 	door.rotation.y = deg_to_rad(yaw_deg)
+	door.name = "Passage_"+target
+	door.set_meta("passage",target)
+	door.set_meta("destination",label)
+	door.set_meta("waypoint","passage_"+target)
 	add_child(door)
-	var it := _interact(door, "", Vector3(1.2, 1.6, 1.0),
-			func() -> void: _try_exit(target_district, target_spawn, label))
-	var entry := {"door":door, "label":label, "target":target_district, "area":it}
+	var kind := Passage.style(main.current_district_id,target)
+	var entry := {"door":door,"label":label,"target":target,"spawn":spawn,"kind":kind}
+	entry.area = _interact(door,"",Vector3(1.86,2.1,.56),_try_exit.bind(door))
+	entry.area.set_meta("approach",door.global_basis.z*.846)
+	entry.area.tap_surfaces(door,Passage.tap_boxes(kind))
+	if kind=="down":
+		_collider(stair_opening.get_center(),Vector3(stair_opening.size.x,1.,stair_opening.size.y))
+	elif kind!="up":
+		var width: float = {"tunnel":5.77,"sluice":5.77,"bridge":3.71,"lanes":4.37,"club":5.32,"lobby":6.81}[kind]
+		var depth := .69 if kind in ["club","lobby"] else 2.01
+		var center := door.position+door.basis*Vector3(0,0,.203-depth*.5)
+		var size := Vector3(width,1.9,depth) if is_zero_approx(yaw_deg) else Vector3(depth,1.9,width)
+		_collider(Vector2(center.x,center.z),size)
 	_doors.append(entry)
-	_draw_exit(entry, GameState.district_unlocked(target_district))
+	_draw_exit(entry,GameState.district_unlocked(target))
 
 
 func _draw_exit(entry: Dictionary, unlocked: bool) -> void:
@@ -347,9 +381,14 @@ func _draw_exit(entry: Dictionary, unlocked: bool) -> void:
 		entry.art.hide()
 		entry.art.queue_free()
 	entry.unlocked = unlocked
-	entry.area.prompt_text = ("Go to %s" if unlocked else "%s — locked") % entry.label
-	entry.art = Frontage.portal(entry.door, entry.label, unlocked)
-	entry.art.rotation.y = -entry.door.rotation.y
+	if unlocked:
+		entry.area.prompt_text = Passage.action(entry.kind,entry.label)
+	else:
+		var rank: int = GameData.DISTRICTS[entry.target].status_req
+		entry.area.prompt_text = "Locked · %d REP" % GameData.STATUS_RANKS[rank].rep
+	entry.art = Passage.new()
+	entry.door.add_child(entry.art)
+	entry.art.build(entry.kind,entry.label,unlocked)
 
 
 func _refresh_exits() -> void:
@@ -365,12 +404,26 @@ func _refresh_exits() -> void:
 		main.player.refresh_prompt()
 
 
-func _try_exit(target_district: String, target_spawn: String, label: String) -> void:
-	if GameState.district_unlocked(target_district):
-		main.go_to(target_district, target_spawn)
-	else:
-		var req: int = GameData.DISTRICTS[target_district].get("status_req", 0)
-		GameState.notify("%s opens up at %s status." % [label, GameData.STATUS_RANKS[req]["title"]], GameState.COL_WARN)
+func passage_to(target: String) -> Dictionary:
+	for entry in _doors:
+		if entry.target == target: return entry
+	return {}
+
+
+func _try_exit(door: Node3D) -> void:
+	for entry in _doors:
+		if entry.door != door: continue
+		var target: String = entry.target
+		if not GameState.district_unlocked(target):
+			var req: int = GameData.DISTRICTS[target].get("status_req",0)
+			var rank: Dictionary = GameData.STATUS_RANKS[req]
+			GameState.notify("%s opens at %d REP (%s)." % [entry.label,rank.rep,rank.title],GameState.COL_WARN)
+			Audio.sfx("hack_fail")
+		elif main.has_method("cross_threshold"):
+			main.cross_threshold(entry)
+		else:
+			main.go_to(target,entry.spawn)
+		return
 
 
 # Spawns every NPC whose `district` matches, at its (converted) data position.
@@ -470,7 +523,7 @@ func _crowd_size() -> int:
 # Anonymous pedestrians (G3) — regular people who fill the streets, roam, and
 # mutter. Not from the migrating roster; respawned each visit, thinned under
 # sweeps/night like the named wanderers. Respects wander_zone (keeps strangers
-# out of the apartment).
+# out of the station).
 func _spawn_crowd(n: int) -> void:
 	var margin := 1.0
 	var zone := wander_zone
@@ -564,7 +617,7 @@ func _hoverboarder_count() -> int:
 
 # Citizens zipping by on boards — reuses the wanderer brain at high speed with
 # a glowing deck under their feet (see wanderer_3d.rider). Thinned by sweeps
-# like the rest of the crowd. Skips the apartment (tiny wander_zone districts).
+# like the rest of the crowd. Skips the station and other small interiors.
 func _spawn_hoverboarders(n: int) -> void:
 	if n <= 0:
 		return
@@ -573,7 +626,7 @@ func _spawn_hoverboarders(n: int) -> void:
 	if zone.size == Vector2.ZERO:
 		zone = Rect2(margin, margin, area_size.x - margin * 2.0, area_size.y - margin * 2.0)
 	if zone.size.x < 4.0 or zone.size.y < 4.0:
-		return  # too cramped to be worth a board (e.g. the apartment street)
+		return  # too cramped to be worth a board (e.g. the station)
 	var sweeps := GameState.heat_penalty() > 0.0
 	for i in n:
 		if sweeps and randf() < 0.6:
@@ -856,7 +909,7 @@ func _spawn_traffic() -> void:
 			var v := Node3D.new()
 			v.set_script(VehicleScript)
 			add_child(v)
-			v.setup(path, speed, color)
+			v.setup(path, speed, color, i%3==0)
 			if count > 0:
 				v.skip_ahead(loop_len * float(i) / float(count))
 
@@ -1116,17 +1169,13 @@ func _eatery(label: String, pos: Vector2, cost: int, energy_gain: int, accent :=
 	var lower := label.to_lower()
 	if "noodle" in lower or "ramen" in lower or label in ["Underpass Cart", "Zero/One Counter"]:
 		var cart := _prop("res://assets/iso/props/city/prop_noodle_cart.tscn", pos, yaw_deg)
-		cart.set_accent(accent)
+		var art := preload("res://scripts/nightline/night_cart.gd").dress(cart,label,accent)
 		cart.set_meta("meal",meal)
-		var glow := OmniLight3D.new()
-		glow.position = Vector3(0, 1.7, 0.4)
-		glow.light_color = accent
-		glow.light_energy = 1.3
-		glow.omni_range = 4.5
-		cart.add_child(glow)
-		_sign(label, pos, 2.5, 36)
-		_interact(cart, "Eat at %s ($%d)" % [label, cost], Vector3(2.6, 1.4, 1.6),
+		var buy := _interact(cart, "Eat at %s ($%d)" % [label, cost], Vector3(2.6, 1.4, 1.6),
 				func() -> void: GameState.buy_meal(label, cost, energy_gain))
+		buy.set_meta("approach",cart.global_basis.z*1.123)
+		buy.tap_surfaces(art,[AABB(Vector3(-1.32,.08,-.78),Vector3(2.64,2.073,1.51)),
+				AABB(Vector3(-.25,2.15,-.65),Vector3(1.244,.674,1.14))])
 		return
 	var holder := Frontage.shop(self,pos,label,accent.to_html(false))
 	holder.set_meta("meal",meal)
@@ -1154,59 +1203,8 @@ func _tree(pos: Vector2, scale := 1.0) -> void:
 	_collider(pos, Vector3(0.3 * scale, 1.2 * scale, 0.3 * scale))
 
 
-# A civic landmark: a stone pedestal topped with an abstract chrome figure, lit
-# from below. Pure decor with a plaque; `accent` tints the uplight. One per
-# district at most (each adds a real light).
-func _statue(pos: Vector2, plaque: String, accent := Color(0.6, 0.85, 1.0), yaw_deg := 0.0) -> void:
-	var holder := Node3D.new()
-	holder.position = Vector3(pos.x, 0, pos.y)
-	holder.rotation.y = deg_to_rad(yaw_deg)
-	add_child(holder)
-	var ped := MeshInstance3D.new()
-	var pm := BoxMesh.new()
-	pm.size = Vector3(1.6, 0.8, 1.6)
-	var pmat := StandardMaterial3D.new()
-	pmat.albedo_color = Color(0.14, 0.15, 0.18)
-	pmat.roughness = 0.9
-	pm.material = pmat
-	ped.mesh = pm
-	ped.position.y = 0.4
-	holder.add_child(ped)
-	# Chrome figure: torso, head, and a raised arm.
-	var fmat := StandardMaterial3D.new()
-	fmat.albedo_color = Color(0.45, 0.48, 0.55)
-	fmat.metallic = 0.8
-	fmat.roughness = 0.25
-	var torso := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.55, 1.3, 0.4)
-	bm.material = fmat
-	torso.mesh = bm
-	torso.position.y = 1.45
-	holder.add_child(torso)
-	var head := MeshInstance3D.new()
-	var hm := BoxMesh.new()
-	hm.size = Vector3(0.32, 0.32, 0.32)
-	hm.material = fmat
-	head.mesh = hm
-	head.position.y = 2.25
-	holder.add_child(head)
-	var arm := MeshInstance3D.new()
-	var am := BoxMesh.new()
-	am.size = Vector3(0.18, 0.9, 0.18)
-	am.material = fmat
-	arm.mesh = am
-	arm.position = Vector3(0.32, 2.05, 0)
-	arm.rotation.z = deg_to_rad(-35)
-	holder.add_child(arm)
-	var light := OmniLight3D.new()
-	light.light_color = accent
-	light.light_energy = 1.6
-	light.omni_range = 5.0
-	light.position = Vector3(0, 0.9, 0.9)
-	holder.add_child(light)
-	_collider(pos, Vector3(1.6, 2.4, 1.6))
-	_sign(plaque, pos, 3.0, 28)
+func _statue(pos: Vector2, plaque: String, accent: Color) -> void:
+	preload("res://scripts/nightline/landmarks.gd").build(self,pos,plaque,accent)
 
 
 # A small ambient animal roaming a patch around pos: a stray "cat" or a little
@@ -1242,40 +1240,6 @@ func _workstation(pos: Vector2, yaw_deg: float, glow: Color, occupied: bool, lit
 	holder.assemble(glow,occupied,lit,tag)
 	_collider(pos,Vector3(.95,1.2,.95))
 	return holder
-
-
-# A glowing drinks cooler / vending machine — a tall dark cabinet with a bright
-# emissive front, a faint spill of light, and a label. Quiet ambient decor (with
-# a small collider) that makes a café floor feel stocked and lived-in.
-func _vending_machine(pos: Vector2, yaw_deg := 0.0, color := Color(0.3, 0.85, 1.0), label := "") -> void:
-	var holder := Node3D.new()
-	holder.position = Vector3(pos.x, 0, pos.y)
-	holder.rotation.y = deg_to_rad(yaw_deg)
-	add_child(holder)
-	var body := _box(Vector3(0.9, 1.8, 0.6), Color(0.09, 0.1, 0.13))
-	body.position = Vector3(0, 0.9, 0)
-	holder.add_child(body)
-	var face := MeshInstance3D.new()
-	var fm := BoxMesh.new()
-	fm.size = Vector3(0.7, 1.45, 0.06)
-	var fmat := StandardMaterial3D.new()
-	fmat.albedo_color = color.darkened(0.3)
-	fmat.emission_enabled = true
-	fmat.emission = color
-	fmat.emission_energy_multiplier = 1.1
-	fm.material = fmat
-	face.mesh = fm
-	face.position = Vector3(0, 0.98, 0.31)
-	holder.add_child(face)
-	var light := OmniLight3D.new()
-	light.light_color = color
-	light.light_energy = 0.7
-	light.omni_range = 2.8
-	light.position = Vector3(0, 1.2, 0.6)
-	holder.add_child(light)
-	if label != "":
-		_sign(label, pos, 2.1, 26)
-	_collider(pos, Vector3(0.9, 1.8, 0.6))
 
 
 # A messy run of floor cabling — a dark conduit with a faint emissive data seam.

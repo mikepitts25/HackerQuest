@@ -84,7 +84,7 @@ static func _equipment(id: String, state: Node, future: Node) -> String:
 			rows.append(_comparison(key,base[key],equipped[key],"%" if key in ["Critical chance","Technical pay"] else ""))
 	for site in GameData.TARGETS.values():
 		if site.get("required_gear","")==id:
-			rows.append("Two extra links on matching routes.")
+			rows.append("Up to two extra patch slots on matching files.")
 			break
 	if not state.owns_gear(id) and not g.get("crew_drop",false):
 		rows.append("Buying adds this to your bag. Equip it to change these stats.")

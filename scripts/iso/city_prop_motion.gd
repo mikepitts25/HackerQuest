@@ -23,6 +23,7 @@ func _ready() -> void:
 	set_process(motion != "none")
 
 func _process(delta: float) -> void:
+	if GameState.reduced_motion: return
 	_time += delta
 	match motion:
 		"steam":

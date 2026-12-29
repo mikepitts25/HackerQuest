@@ -1,5 +1,5 @@
 extends RefCounted
-## Each station’s switchboard is a tree. A quarter turn preserves the number
+## Legacy save reader for memory_bank.gd. Each old switchboard is a tree. A quarter turn preserves the number
 ## of terminals. Every tile is live iff all pairs are joined, with no leaks.
 ## The gold generator and four-way junctions do not turn.
 const PANELS := [

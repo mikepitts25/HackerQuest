@@ -123,7 +123,7 @@ func _ask(slot: int) -> void:
 	Print.label(paper,"REPLACE SLOT %d?" % (slot+1),47,UITheme.PAPER,UITheme.DISPLAY)
 	var name_text: String = "the unreadable save"
 	if entry.valid: name_text = "the story of %s (day %d)" % [str(entry.handle).left(16),entry.day]
-	Print.label(paper,"Entering the Plaza with a new operator will permanently replace %s." % name_text,28,UITheme.TEXT,UITheme.BODY,true)
+	Print.label(paper,"Choosing “Go home” with a new operator will permanently replace %s." % name_text,28,UITheme.TEXT,UITheme.BODY,true)
 	var safe := Print.button(paper,"Keep save",_cancel,true)
 	Print.button(paper,"Start over",_start.bind(slot,true))
 	Print.space(body,true)

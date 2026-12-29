@@ -6,8 +6,19 @@ const Kit := preload("res://scripts/nightline/scenery.gd")
 const INK := "17213a"
 const GOLD := "ffbd45"
 const MINT := "64f8db"
+static var _boot: ArrayMesh
 # Coat, accent, hair and complexion from the portrait.
 const LOOK := {
+	"patron":["d44a42","f6ac51","211c41","9f4f3e"],
+	"regular":["215b6f","4cdcdc","d48858","ecae83"],
+	"rider":["286364","ffb82a","6e2459","cc8155"],
+	"player_band":["6e2352","ff5977","db3856","9f5041"],
+	"nia":["e25423","fabb23","152649","8d4c35"],
+	"bao":["f3e3bc","db342d","252138","c8784e"],
+	"bram":["2d4669","ffc650","c6bda8","995536"],
+	"fin":["e8ebe1","3be8ea","f6dbc3","f3c7b2"],
+	"tempo":["6e248c","ff52bc","532154","804032"],
+	"sula":["2b6062","eeaa42","a3a29b","a06039"],
 	"pix":["303760","ff9426","864fa9","e9a485"],
 	"riot":["191a36","fa476d","ee346d","9c543c"],
 	"r10t":["191a36","fa476d","ee346d","9c543c"],
@@ -125,6 +136,18 @@ static func dress(ch: Node3D, who := "") -> void:
 			d.pod(Vector3(dir*.097,.062,chest+.13),Vector3.ONE*.045,"ffd392")
 		d.box(Vector3(.0,-.078,chest+.121),Vector3(.23,.092,.032),"91431c")
 		d.box(Vector3(.058,-.043,chest+.14),Vector3(.024,.121,.026),MINT)
+	if who=="bao":
+		d.box(Vector3(.0,-.071,chest+.113),Vector3(.357,.434,.071),"eadfc6")
+		d.box(Vector3(.0,-.112,chest+.151),Vector3(.326,.063,.029),edge)
+		d.pod(Vector3(-.052,.034,chest+.158),Vector3(.075,.075,.026),edge)
+	elif who=="sula":
+		d.pod(Vector3(0,shoulder,.05),Vector3(.71,.182,.608),"bd7842")
+		d.pod(Vector3(0,.038,chest+.173),Vector3(.187,.187,.055),"57f886",Vector3.ZERO,true)
+	elif who=="bram":
+		d.box(Vector3(0,-.012,chest+.12),Vector3(.383,.262,.064),"405785")
+		for side in [-1,1]:
+			d.box(Vector3(side*.131,.089,chest+.112),Vector3(.071,.274,.061),"705037",Vector3(0,0,.138*side))
+			d.pod(Vector3(side*.123,.065,chest+.151),Vector3.ONE*.044,GOLD)
 	if who=="tess":
 		for side in [-1,1]:
 			d.line(Vector3(side*.177,shoulder+.017,-.114),Vector3(side*.187,.061,chest+.066),.025,"d9feee")
@@ -136,12 +159,61 @@ static func dress(ch: Node3D, who := "") -> void:
 	for signum in [-1,1]:
 		var dir: int = signum
 		h.box(Vector3(dir*.09,.05,z+.025),Vector3(.023,.026,.008),"e0dcce",Vector3.ZERO,true)
-		if who in ["pix","riot","r10t","tunnel_warden","byte_bully","tracker_unit"] or (who == "" and style in [0,4]):
+		if who in ["pix","riot","r10t","tunnel_warden","byte_bully","tracker_unit","nia","tempo"] or (who == "" and style in [0,4]):
 			h.box(Vector3(dir*(w+.025),0,0),Vector3(.088,.171,.169),INK)
 			h.box(Vector3(dir*(w+.074),0,0),Vector3(.03,.113,.11),edge,Vector3.ZERO,true)
 		else:
 			h.box(Vector3(dir*w,-.02,0),Vector3(.066,.098,.064),skin)
 	match who:
+		"nia":
+			for side in [-1,1]:
+				for i in 8:
+					var theta := TAU*i/8.
+					var p := Vector3(side*.224+sin(theta)*.095,top+.069+cos(theta)*.09,-.074+i*.009)
+					h.pod(p,Vector3(.178,.183,.21),locks if i%2 else "293759")
+				h.pod(Vector3(side*(w+.083),-.014,0),Vector3(.127,.241,.234),GOLD)
+				h.pod(Vector3(side*(w+.148),-.014,0),Vector3(.018,.138,.125),INK)
+			h.line(Vector3(.192,.211,z),Vector3(.092,.217,z+.061),.032,edge)
+		"bao":
+			for i in 7:
+				h.pod(Vector3(-.198+.068*i,top+.047+sin(i*1.98)*.045,0),Vector3(.164,.273,.377),locks,Vector3(.29,0,-.613))
+			M.block(head,Vector3(0,top-.026,.006),Vector3(.535,.11,.512),edge,.04)
+			for i in 2:
+				h.pod(Vector3(-.315,.153-.141*i,.042),Vector3(.092,.378,.087),edge,Vector3(0,0,-.76+i*.327))
+			h.box(Vector3(0,-.074,z+.035),Vector3(.124,.032,.016),"fff3cf")
+		"bram":
+			h.pod(Vector3(.0,top+.018,0),Vector3(.647,.416,.558),coat)
+			M.block(head,Vector3(.0,top-.025,.041),Vector3(.68,.069,.618),coat,.029)
+			h.pod(Vector3(.0,top+.063,.276),Vector3(.17,.17,.117),edge)
+			h.pod(Vector3(.0,top+.064,.307),Vector3(.119,.119,.078),"ffdb84",Vector3.ZERO,true)
+			for i in 9:
+				var x := -.21+.0525*i
+				h.pod(Vector3(x,-.173+absf(x)*.25,z-.013),Vector3(.112,.238-absf(x)*.321,.174),locks)
+		"fin":
+			for side in [-1,1]:
+				M.block(head,Vector3(w*side,.0,.003),Vector3(.119,.498,.473),locks,.043)
+				h.box(Vector3((w+.063)*side,-.037,.005),Vector3(.027,.385,.034),INK,Vector3(.35,0,0))
+				h.box(Vector3(.149*side,-.033,z+.019),Vector3(.094,.014,.017),edge,Vector3(0,0,.53*side),true)
+			h.pod(Vector3(-.221,.067,z+.031),Vector3(.164,.074,.042),"f7652d",Vector3(0,0,.48))
+			for j in 9:
+				h.pod(Vector3(-.21+.052*j,top-.026,z-.014),Vector3(.071,.192,.107),locks)
+		"tempo":
+			for side in [-1,1]:
+				for j in 4:
+					for k in 6:
+						h.pod(Vector3(side*(.239+.033*j+.014*sin(k)),.211-k*.122,.043-j*.076),
+								Vector3(.113,.156,.096),locks if k%3 else "892771")
+				h.pod(Vector3(w*side,.098,z),Vector3(.068,.063,.141),edge,Vector3.ZERO,true)
+			M.block(head,Vector3(0,.125,z+.052),Vector3(.539,.064,.123),edge,.025,0,1.33)
+			h.box(Vector3(.0,.177,z+.13),Vector3(.59,.032,.16),"b21f6b",Vector3(-.129,0,0))
+		"sula":
+			h.pod(Vector3(.0,.058,-.1),Vector3(.759,.764,.601),"a06128")
+			for i in 20:
+				var a := i*TAU/20.
+				h.pod(Vector3(.351*cos(a),.048+.34*sin(a),.136),Vector3.ONE*.112,edge if i%3 else "c07236")
+			for i in 5:
+				h.pod(Vector3(-.161+.074*i,.165,z-.014),Vector3(.156,.148,.13),locks,Vector3(.24,0,.396))
+			h.pod(Vector3(.002,.378,.042),Vector3(.293,.143,.322),edge)
 		"tracker_unit":
 			M.block(head,Vector3(0,.044,z+.009),Vector3(.504,.129,.072),INK,.04)
 			M.block(head,Vector3(0,.052,z+.052),Vector3(.408,.03,.021),edge,.008,0,1.52)
@@ -255,7 +327,7 @@ static func dress(ch: Node3D, who := "") -> void:
 				h.box(Vector3(-.168+i*.063,top+.066,.067),Vector3(.102,.14,.395),locks,Vector3(-.25,.25,.58))
 			h.box(Vector3(-.136,.056,z+.037),Vector3(.172,.168,.038),"273044")
 			h.box(Vector3(-.136,.056,z+.067),Vector3(.115,.108,.04),"f5ae32",Vector3.ZERO,true)
-		"riot","r10t":
+		"riot","r10t","player_band":
 			for i in 5:
 				h.box(Vector3(-.134+.056*i,top+.066,.043),Vector3(.078,.158,.36),locks,Vector3(-.41,.63,.40))
 			h.box(Vector3(-.095,.043,z+.051),Vector3(.157,.03,.021),MINT,Vector3.ZERO,true)
@@ -279,3 +351,11 @@ static func dress(ch: Node3D, who := "") -> void:
 				if hair.scale.y > 1.5:
 					h.box(Vector3(0,-.01,-z),Vector3(.50,.5,.136),locks)
 	h.finish()
+	# Only this rig has identical left and right limbs with rigid hands.
+	# Coat, skin and hair vary from person to person. The boots are common.
+	if ch.scene_file_path=="res://assets/iso/characters/char_citizen.tscn":
+		_boot = M.join_trim(ch.get_node("LegL"),_boot)
+		M.join_trim(ch.get_node("LegR"),_boot)
+		var sleeve := M.join_trim(body.get_node("ArmL"))
+		M.join_trim(body.get_node("ArmR"),sleeve)
+		M.join_trim(head)

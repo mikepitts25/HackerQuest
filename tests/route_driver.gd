@@ -92,12 +92,22 @@ func press(key:String,scope:Node=null)->bool:
 	await tap(rect.get_center())
 	return true
 
+func compile_patch(call: Node, choice := "V") -> bool:
+	await wait_n()
+	if call.patch.cargo != choice:
+		if not await press("Keep" if choice=="V" else "Sell",call): return false
+	if call.patch.passed: return true
+	var plan: Array = call.patch.completion()
+	if not ok(not plan.is_empty(), "A patch exists for "+choice): return false
+	for i in plan.slice(call.patch.steps.size()):
+		if not await press("Op%d" % i,call): return false
+	if not await press("RunPatch",call): return false
+	return ok(call.patch.passed and call.patch.cargo==choice,"Program passed on screen")
+
+
 func solve(call:Node,cargo:String="V")->void:
-	await wait_n(5)
-	for i in call.circuit.best_route(cargo):
-		await tap(call.rail.global_position+call.rail.center(i))
-	if not ok(call.circuit.done(),"route connected on screen"):return
-	await tap(call._send.get_global_rect().get_center())
+	if not await compile_patch(call,cargo): return
+	if not await press("Send",call): return
 	await wait_n(9)
 
 func follow(first:bool=false)->void:
@@ -121,21 +131,56 @@ func follow(first:bool=false)->void:
 		else:
 			await press("ActionButton",hud)
 
+func power_action(label: String) -> bool:
+	var intro := current_scene.get_node_or_null("UILayer/FirstPower")
+	if not ok(intro != null, "4B opening is active for " + label): return false
+	if not await press(label, intro):return false
+	return await settle_power(intro)
+
+
+func settle_power(intro: Node) -> bool:
+	for i in 180:
+		if not is_instance_valid(intro) or not intro._busy:
+			await wait_n()
+			return true
+		await process_frame
+	return ok(false, "Opening action timed out")
+
+
+func power_home(inspect := Callable()) -> bool:
+	var intro := current_scene.get_node_or_null("UILayer/FirstPower")
+	if not ok(intro != null and current_scene.current_district_id == "home", "Start inside 4B"):return false
+	if inspect.is_valid():await inspect.call(intro.page,"arrival")
+	if not await power_action("Read the power log"):return false
+	if inspect.is_valid():await inspect.call(intro.page,"power")
+	for bit in ["Bit1", "Bit2", "Bit3"]:
+		if not await press(bit, intro):return false
+	if not await power_action("Write signal"):return false
+	if inspect.is_valid():await inspect.call(intro.page,"online")
+	if not await power_action("Listen to Train 09"):return false
+	if inspect.is_valid():await inspect.call(intro.page,"blink")
+	if not await press("Bit1",intro):return false
+	if not await power_action("Send blink"):return false
+	if inspect.is_valid():await inspect.call(intro.page,"reply")
+	if not await power_action("Let Pix hear the reply"):return false
+	if inspect.is_valid():await inspect.call(intro.page,"pix")
+	if not await power_action("Take the stairs to the Plaza"):return false
+	return ok(current_scene.current_district_id == "plaza" and not gs.is_ui_locked() and gs.line_history.is_empty(), "A free relay choice waits at the Plaza")
+
+
 func scenario()->void:
 	change_scene_to_file("res://scenes/ui/title_screen.tscn")
 	await scene_changed
 	await wait_n()
-	if not await press("Answer the call"):return
-	var call := current_scene.get_node("Transmission")
-	await solve(call,"")
-	if not await press("Choose your operator"):return
+	if not await press("NewGame"):return
 	await wait_n(8)
 	if backstory != "coder" and not await press(backstory.capitalize()):return
-	if not await press("Enter the Plaza"):return
+	if not await press("Go home"):return
 	await wait_n()
 	ok(gs.background==backstory,"Character setup chooses "+backstory)
 	main=current_scene
 	hud=main.hud
+	if not await power_home():return
 	await snap("arrive")
 	await press("MapButton")
 	await snap("map")
@@ -153,9 +198,11 @@ func scenario()->void:
 	await snap("journal")
 	await press("Back to city")
 	if gs.cash < 100:
+		ok("Packet recovery" in hud._task.detail,"Guide names the first packet job")
 		await follow(true)
 		await snap("patch")
 		if not await press("ACCEPT"):return
+		ok(gs.active_jobs[0].prompt=="Start packet recovery","Field marker names the same puzzle")
 		await follow()
 		await snap("signal_job")
 		if not await press("START"):return
@@ -175,7 +222,7 @@ func scenario()->void:
 	await follow()
 	if main.terminal.visible:
 		await snap("desk")
-		if not await press("DrawRoute"):return
+		if not await press("HackFile"):return
 		await snap("line1")
 		await solve(main.terminal.desk._story)
 		await snap("line1sent")

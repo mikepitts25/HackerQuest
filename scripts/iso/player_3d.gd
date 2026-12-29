@@ -19,6 +19,7 @@ const SCREEN_DOWN := Vector3(0.707107, 0, 0.707107)
 var route := preload("res://scripts/nightline/footpath.gd").new()
 var _tap := Vector2.ZERO
 var _can_tap := false
+var crossing := false
 var _manual := false
 var _near: Array = []          # Interactable3Ds currently in reach
 var _current: Area3D = null
@@ -50,7 +51,20 @@ func _ready() -> void:
 	_update_pet()
 
 
+func approach_door(facing: Vector3) -> void:
+	crossing = true
+	_can_tap = false
+	route.stop()
+	velocity = Vector3.ZERO
+	_visual.rotation.y = atan2(facing.x,facing.z)
+	_anim.play("walk")
+	_anim.speed_scale = 1.49
+	if _focus_ring: _focus_ring.hide()
+	if _board: _board.hide()
+
+
 func _physics_process(delta: float) -> void:
+	if crossing: return
 	var dir := Vector2.ZERO
 	if not GameState.is_ui_locked() and not Navigation.browsing:
 		dir = Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -79,6 +93,13 @@ func _physics_process(delta: float) -> void:
 	var moving := world.length() > 0.05
 	if moving:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(world.x, world.z), minf(1, delta*19.0))
+	elif is_instance_valid(route.focus) and route.focus in _near and not GameState.is_ui_locked():
+		# A final sidestep along a counter can leave us facing past the
+		# shopkeeper. Turn to the chosen speaker once the path is complete.
+		var face := route.focus.global_position-global_position
+		if face.length_squared()>.01:
+			var amount := 1. if GameState.reduced_motion else minf(1.,delta*16.)
+			_visual.rotation.y = lerp_angle(_visual.rotation.y,atan2(face.x,face.z),amount)
 	_update_board(moving)
 	# On a board you glide (legs still) instead of walking.
 	if moving and not _on_board():
@@ -164,17 +185,30 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _walk_tap(point: Vector2) -> void:
 	var camera := $Camera3D as Camera3D
-	var aim: Variant = Plane(Vector3.UP, 0).intersects_ray(camera.project_ray_origin(point), camera.project_ray_normal(point))
+	var eye := camera.project_ray_origin(point)
+	var ray := camera.project_ray_normal(point)
+	var aim: Variant = Plane(Vector3.UP,0).intersects_ray(eye,ray)
 	if aim == null:
 		return
 	var preferred: Area3D
 	var nearest := 67.0
+	var depth := INF
+	var end := eye+ray*camera.far
 	for candidate: Area3D in get_tree().get_nodes_in_group("interactable"):
 		if not candidate.is_visible_in_tree() or not route.district.is_ancestor_of(candidate):
 			continue
+		# Pick the visible face of overlapping props (e.g. the drinks
+		# machine in front of the bottom step), independent of build order.
+		if candidate is InteractableScript:
+			var hit: float = candidate.tap_depth(eye,end)
+			if hit < depth:
+				preferred = candidate
+				depth = hit
+		if is_finite(depth): continue
 		var loc := candidate.global_position
 		var foot := camera.unproject_position(loc)
 		var height := 2.45 if candidate.get_parent().is_in_group("night_relay") else 1.34
+		if candidate.get_parent().has_meta("passage"): height = 2.66
 		if candidate.get_parent().get_meta("waypoint","") == "trunk" and not GameState.game_beaten:
 			height = 4.65
 		var top := camera.unproject_position(loc + Vector3.UP*height)
@@ -195,7 +229,11 @@ func in_reach(area: Area3D) -> bool:
 func walk_to(area: Area3D) -> bool:
 	if not is_instance_valid(area):
 		return false
-	if in_reach(area):
+	# A large reach volume may extend round the back of a machine. A
+	# deliberate tap should still bring its controls into view.
+	var goal := area.global_position
+	if area.has_meta("approach"): goal += area.get_meta("approach")
+	if in_reach(area) and (not area.has_meta("approach") or global_position.distance_to(goal)<.865):
 		route.stop()
 		route.focus = area
 		_update_nearest()
@@ -292,6 +330,6 @@ func _update_focus_ring() -> void:
 		_focus_ring.mesh = mesh
 		add_child(_focus_ring)
 		_focus_ring.top_level = true
-	_focus_ring.visible = is_instance_valid(_current) and not GameState.is_ui_locked()
+	_focus_ring.visible = is_instance_valid(_current) and not GameState.is_ui_locked() and not _current.get_parent().has_meta("passage")
 	if _focus_ring.visible:
 		_focus_ring.global_position = Vector3(_current.global_position.x, 0.065, _current.global_position.z)

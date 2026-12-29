@@ -1,82 +1,65 @@
 extends Button
-## Live switches have a filled hub. Unpowered switches have a hollow hub.
-## The source has a fixed brass surround and a lightning bolt.
-const Board := preload("res://scripts/nightline/switchboard.gd")
-
-var board: Board
+## An addressed bit. Holding a key previews exactly which cells will change.
+const Bank := preload("res://scripts/nightline/memory_bank.gd")
+var board: Bank
 var index: int
 var highlight := false
-var _angle := 0.0
-var _turn: Tween
+var affected := false
+var fault := false
 
 
-func setup(source: Board, i: int, handle: Callable) -> void:
+func setup(source: Bank, i: int, handle: Callable) -> void:
 	board = source
 	index = i
 	name = "Switch%d" % index
 	size_flags_horizontal = SIZE_EXPAND_FILL
 	size_flags_vertical = SIZE_EXPAND_FILL
 	custom_minimum_size = Vector2(78,78)
-	disabled = not board.turns(i)
-	focus_mode = FOCUS_NONE if disabled else FOCUS_ALL
+	focus_mode = FOCUS_ALL
 	pressed.connect(handle.bind(i))
 	for kind: String in ["normal","disabled","hover","pressed"]:
 		var fill := Color("102b38")
-		if kind == "pressed": fill = Color("376064")
+		if kind == "pressed": fill = Color("355e68")
 		if kind == "hover": fill = Color("1d434e")
-		var s := UITheme.surface(9,fill)
+		var s := UITheme.surface(8,fill)
 		s.set_content_margin_all(0)
 		s.shadow_size = 0
 		add_theme_stylebox_override(kind,s)
 
 
-func refresh(hint: int, turned := false) -> void:
+func refresh(hint: int, failure: int) -> void:
 	highlight = index == hint
+	fault = index == failure
+	disabled = board.solved()
 	accessibility_name = ("Hint. " if highlight else "") + board.describe(index)
-	if turned:
-		if _turn and _turn.is_valid(): _turn.kill()
-		_angle = 0.0
-		if not GameState.reduced_motion:
-			_angle = -PI*.5
-			_turn = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			_turn.tween_method(_tilt,_angle,0.0,.15)
 	queue_redraw()
 
 
-func _tilt(angle: float) -> void:
-	_angle = angle
+func preview(on: bool) -> void:
+	if on == affected: return
+	affected = on
 	queue_redraw()
 
 
 func _draw() -> void:
 	if not board: return
 	var hub := size*.5
-	var radius := minf(size.x,size.y)*.5
-	var active := board.live.has(index)
-	var generator := index == board.source
-	var ink := UITheme.MINT if active else Color("8ba3af")
-	var rim := UITheme.GOLD if generator else ink
-	if highlight:
-		draw_rect(Rect2(Vector2(8,8),size-Vector2(16,16)),UITheme.GOLD,false,5,true)
-	if active:
-		draw_circle(hub,radius*.79,Color(rim,.077),true,-1,true)
-	draw_set_transform(hub,_angle)
-	for d in 4:
-		if board.tiles[index] & (1<<d):
-			var edge := Vector2(Board.STEPS[d]) * (hub-Vector2.ONE*1.5)
-			draw_line(Vector2.ZERO,edge,UITheme.INK,radius*.306,true)
-			draw_line(Vector2.ZERO,edge,ink,radius*.168,true)
-			if not active:
-				draw_line(edge*.82,edge*.92,UITheme.PAPER,radius*.207,true)
-	draw_set_transform(Vector2.ZERO)
-	var scale := .54 if generator else (.34 if board.turns(index) else .23)
-	draw_circle(hub,radius*scale,UITheme.INK,true,-1,true)
-	draw_circle(hub,radius*scale,rim,false,radius*.08,true)
-	if generator:
-		var bolt := PackedVector2Array()
-		for p: Vector2 in [Vector2(.11,-.39), Vector2(-.26,.04), Vector2(-.04,.04),
-				Vector2(-.11,.39),Vector2(.26,-.04),Vector2(.04,-.04)]:
-			bolt.append(hub+p*radius)
-		draw_colored_polygon(bolt,rim)
-	elif active:
-		draw_circle(hub,radius*scale*.57,rim,true,-1,true)
+	var span := minf(size.x,size.y)
+	var active := board.tiles[index] == 1
+	var ink := UITheme.CORAL if active else (UITheme.MINT if board.solved() else UITheme.MUTED)
+	var lit := highlight or affected
+	var face := Rect2(Vector2(5,5),size-Vector2(10,10))
+	if active or lit or board.solved():
+		draw_rect(face, Color(UITheme.GOLD if lit else ink,.16))
+	if lit or fault:
+		draw_rect(face, UITheme.GOLD if lit else UITheme.CORAL, false, 4 if highlight or fault else 2)
+	var mark := UITheme.GOLD if lit else ink
+	draw_string(UITheme.HEAD,Vector2(12,26),board.address(index),HORIZONTAL_ALIGNMENT_LEFT,-1,20,mark)
+	var radius := clampi(roundi(span*.42),32,56)
+	var mono := UITheme.mono_font()
+	var dy := (mono.get_ascent(radius)-mono.get_descent(radius))*.5
+	draw_string(mono,Vector2(0,hub.y+dy+5),str(board.tiles[index]),HORIZONTAL_ALIGNMENT_CENTER,size.x,radius,mark)
+	if active or board.solved():
+		draw_rect(Rect2(size.x-22,13,10,10),ink)
+	elif affected:
+		draw_rect(Rect2(size.x-22,13,10,10),UITheme.GOLD,false,2)

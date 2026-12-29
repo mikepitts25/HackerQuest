@@ -229,32 +229,6 @@ static func route_marker(holder: Node3D, label: String, tint: Color, still: bool
 	motion.tween_property(icon,"position:y",0.0,1.15)
 
 
-static func portal(parent: Node3D, dest: String, is_open: bool) -> Node3D:
-	var base := _stand(parent,Vector2.ZERO,0)
-	var unit := _stand(base,Vector2.ZERO)
-	var k := Kit.new(unit)
-	var tone := MINT if is_open else "ff9477"
-	k.box(Vector3(0,.061,0),Vector3(1.923,.066,1.211),INK)
-	for signum in [-1,1]:
-		var x: float = signum*.796
-		k.box(Vector3(x,1.017,0),Vector3(.192,1.968,.16),FRAME)
-		k.box(Vector3(x,.186,0),Vector3(.349,.321,.421),INK)
-		k.box(Vector3(x,.977,.099),Vector3(.049,1.132,.033),tone,Vector3.ZERO,true)
-		k.box(Vector3(x,.668,.164),Vector3(.257,.473,.306),INK)
-		k.box(Vector3(x,.752,.333),Vector3(.174,.169,.034),tone,Vector3.ZERO,true)
-	k.box(Vector3(0,1.953,.0),Vector3(2.066,.143,.428),FRAME)
-	k.box(Vector3(0,1.871,.032),Vector3(1.658,.05,.288),tone,Vector3.ZERO,true)
-	_nameplate(k,dest.to_upper() if is_open else "×  " + dest.to_upper(),Vector3(0,2.185,.146),2.011,tone)
-	if is_open:
-		for n in 3:
-			for dir in [-1,1]:
-				k.line(Vector3(.325*dir,.114,.473-n*.351),Vector3(0,.114,.304-n*.351),.054,tone,true)
-	else:
-		k.box(Vector3(0,.692,0),Vector3(1.526,.06,.076),tone,Vector3.ZERO,true)
-	k.finish()
-	return base
-
-
 # Stalls for the three smaller side activities, plus the collectible clues.
 static func cache_or_stall(parent: Node3D, pos: Vector2, text: String, tint: Color) -> Node3D:
 	var stand := _stand(parent,pos,0)

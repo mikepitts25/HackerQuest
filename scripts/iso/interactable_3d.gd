@@ -7,6 +7,8 @@ extends Area3D
 
 var prompt_text := "Interact"
 var action := Callable()
+var _tap_frame: Node3D
+var _surfaces: Array[AABB] = []
 
 
 func configure(p_prompt: String, p_action: Callable, p_size: Vector3 = Vector3.ONE) -> void:
@@ -21,6 +23,24 @@ func configure(p_prompt: String, p_action: Callable, p_size: Vector3 = Vector3.O
 	add_child(cs)
 
 	add_to_group("interactable")
+
+
+# A sign, an awning or a recessed stair can be much wider than the
+# approach point. Picking it must not increase the player's physical reach.
+func tap_surfaces(frame: Node3D, boxes: Array) -> void:
+	_tap_frame = frame
+	_surfaces.assign(boxes)
+
+
+func tap_depth(eye: Vector3, end: Vector3) -> float:
+	if not is_instance_valid(_tap_frame) or not _tap_frame.is_visible_in_tree(): return INF
+	var a := _tap_frame.to_local(eye)
+	var b := _tap_frame.to_local(end)
+	var nearest := INF
+	for surface in _surfaces:
+		var hit: Variant = surface.intersects_segment(a,b)
+		if hit != null: nearest = minf(nearest,eye.distance_to(_tap_frame.to_global(hit)))
+	return nearest
 
 
 func interact() -> void:

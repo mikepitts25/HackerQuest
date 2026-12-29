@@ -106,7 +106,7 @@ func _ready() -> void:
 	_picker(_pages.style, "headphones", "HEADPHONES")
 	_error = Print.label(stack,"",23,UITheme.CORAL,UITheme.STRONG,true)
 	_error.hide()
-	Print.button(stack, "Save changes" if editing else "Enter the Plaza", _on_begin, true, 86)
+	Print.button(stack, "Save changes" if editing else "Go home", _on_begin, true, 86)
 	_show_page("profile")
 	_refresh_preview()
 	stack.resized.connect(_fit_choices)
@@ -373,8 +373,7 @@ func _on_begin() -> void:
 			GameState.owned_cosmetics.append(id)
 		GameState.equipped[slot] = id
 	GameState.apply_background(_choice.background)
-	GameState.line_started = true
-	GameState.last_district = "plaza"
+	preload("res://scripts/nightline/power_signal.gd").begin(GameState)
 	if not GameState.commit_operator():
 		_failed("Couldn’t save this operator. Check free space or go back to select a slot again.")
 		return

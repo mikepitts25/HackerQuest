@@ -211,10 +211,10 @@ static func pix_lines() -> Array:
 	if not GameState.line_history.has("plaza"):
 		return ["Pix: The bell by the red train is still ringing. Answer it with me?"]
 	if not GameState.has_computer:
-		return ["Pix: The Patch counter will sell you a laptop for $100. They’ve got a signal job if you’re short.",
+		return ["Pix: The Patch counter will sell you a laptop for $100. They’ve got a router job if you’re short.",
 			"Pix: You can find it by following the gold ticket at the top."]
 	if not GameState.crew_boss_defeated("byte_bully"):
-		return ["Pix: Take the Script Deck from Loadout. Get to 3 REP by drawing routes at your desk.",
+		return ["Pix: Take the Script Deck from Loadout. Get to 3 REP by patching files at your desk.",
 			"Pix: Byte hates it when you catch a flood. It gives you two charge. One good hit and you can Surge."]
 	if GameState.line_history.has("corp_row"):
 		return ["Pix: Mum still gets the bill for my sister every month. She won’t let me cancel it.",
@@ -314,7 +314,7 @@ static func vex_lines() -> Array:
 	if result.count <= 0:
 		return [
 			"Vex: \"You bring me Stolen Data, I make it rain. Today? You got nothing.\"",
-			"Vex: A route at your desk can turn up a packet. Bring it here for a price.",
+			"Vex: A desk hack can turn up a packet. Bring it here for a price.",
 			"Vex: \"I fenced implant schematics once. Buyer signed R10T. Delivery address was below sea level.\"",
 		]
 	return [

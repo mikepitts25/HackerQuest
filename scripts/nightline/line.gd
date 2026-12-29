@@ -1,6 +1,7 @@
 extends RefCounted
 ## The six stations, their consequences, and the laptop's optional skill route.
 ## Works only on the local, fictional game economy. No external I/O.
+const Patch := preload("res://scripts/nightline/patch_program.gd")
 const Circuit = preload("res://scripts/nightline/circuit.gd")
 const ORDER := ["plaza", "market", "underpass", "corp_row", "darknet", "drowned_quarter"]
 const TAPES := ["mara","jun","inez","sol","ren","lio"]
@@ -109,16 +110,45 @@ static func site(state: Node, id: String) -> Dictionary:
 		"flip": (state.day + GameData.TARGETS.keys().find(id)) % 8, "spare": assist, "day": state.day}
 
 
-static func board(info: Dictionary) -> Circuit:
-	var b := Circuit.new()
-	b.setup(info.layout, info.flip, info.spare)
-	return b
+static func program(info: Dictionary) -> Patch:
+	return Patch.new(info.key,info.flip,info.spare)
 
 
-static func quote(state: Node, info: Dictionary, b: Circuit) -> Dictionary:
+# Old saves contain numeric taps on a station, desk or early preview layout.
+# Only translate on opening that job. Validate the original path before
+# carrying its branch and proportion of useful work into the new editor.
+static func resume(info: Dictionary, draft: Array) -> Patch:
+	var patch := program(info)
+	if draft.is_empty(): return patch
+	if draft[0] is String:
+		patch.restore(draft)
+		return patch
+	var old := Circuit.new()
+	# The original rig may have been taken off. A desk file could have
+	# one extra link locally and two from gear. Only the old path can use
+	# that ceiling. The new program must fit the current equipment.
+	var ceiling := 0
+	if info.key in GameData.TARGETS:
+		ceiling = 3 if GameData.TARGETS[info.key].has("required_gear") else 1
+	old.setup(info.layout,info.flip,ceiling)
+	if not old.restore(draft): return patch
+	if old.cargo != "": patch.choose(old.cargo)
+	var best := patch.completion()
+	if old.done():
+		for i in best: patch.stage(i)
+		patch.run()
+	else:
+		var path := old.best_route(patch.cargo)
+		var total := path.size() if not path.is_empty() else old.budget
+		var credit := clampi(roundi(float(best.size()) * old.taps.size() / total),1,best.size()-1)
+		for j in credit: patch.stage(best[j])
+	return patch
+
+
+static func quote(state: Node, info: Dictionary, b: Patch) -> Dictionary:
 	var is_story: bool = info.key in ORDER
 	var paid := b.cargo == "$"
-	var raw := b.alarms * 8
+	var raw := 0
 	var funds: int
 	var bonus: int
 	var xp: int
@@ -139,13 +169,17 @@ static func quote(state: Node, info: Dictionary, b: Circuit) -> Dictionary:
 		rep = 1 if state.hacked_ever.has(info.key) else 2 + int(t.difficulty) / 2
 		xp = int(t.difficulty) * 10
 		cpu = t.cpu_cost
-	return {"funds": funds + (bonus if paid else 0), "bonus": bonus, "heat": state.heat_gain(raw),
-		"rep": rep + int(state.background == "face"), "base_rep": rep, "xp": xp, "cpu": cpu}
+	# Apply status, perks and rounding to the whole amount, including the
+	# marked command. Quote its marginal cost in the player's actual Heat.
+	var heat: int = state.heat_gain(raw)
+	var penalty: int = state.heat_gain(raw+8)-heat if b.hot>=0 else 0
+	return {"funds": funds + (bonus if paid else 0), "bonus": bonus, "heat": heat + b.alarms * penalty,
+		"penalty": penalty, "rep": rep + int(state.background == "face"), "base_rep": rep, "xp": xp, "cpu": cpu}
 
 
-# Rebuild from authoritative content and replay the line. Never trust a stale
+# Rebuild from authoritative content and replay the program. Never trust a stale
 # button, serialized quote or the display's mutable counters when settling.
-static func send(state: Node, info: Dictionary, steps: Array) -> Dictionary:
+static func send(state: Node, info: Dictionary, draft: Array) -> Dictionary:
 	if state.trace_active or state.day != info.day:
 		return {"error": "The signal changed. Reopen this line."}
 	var key: String = info.key
@@ -155,9 +189,9 @@ static func send(state: Node, info: Dictionary, steps: Array) -> Dictionary:
 	if reason != "":
 		return {"error": reason}
 	var live := ticket(state, i) if story else site(state, key)
-	var b := board(live)
-	if not b.restore(steps) or not b.done():
-		return {"error": "Reconnect the line before sending."}
+	var b := program(live)
+	if not b.restore(draft) or not b.passed:
+		return {"error": "Run a matching patch before sending."}
 	var q := quote(state, live, b)
 	var before_cash: int = state.cash
 	var before_level: int = state.level
@@ -186,7 +220,7 @@ static func send(state: Node, info: Dictionary, steps: Array) -> Dictionary:
 		next.add_rep(q.base_rep)
 		next.add_heat(q.heat,true))
 	if not committed:
-		return {"error":"Couldn’t save. Your route is still here. Free some space and try Send again."}
+		return {"error":"Couldn’t save. Your patch is still here. Free some space and try Send again."}
 	# Milestones, contract and rank bonuses may all trigger inside one send.
 	# Show what reached the account in addition to the agreed amount.
 	var gained_xp: int = state.xp - before_xp

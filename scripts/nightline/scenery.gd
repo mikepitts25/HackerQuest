@@ -148,34 +148,45 @@ func tree(p: Vector3, h: float, autumn := false) -> void:
 		box(p2, Vector3(.11,.009,.05), colors[j%5], Vector3(0,j*7,0))
 
 
+# Every batch uses one of four shapes. The transforms and colors stay
+# local to the individual MultiMesh, including the animated meters.
+static var _primitives: Array[PrimitiveMesh] = [null,null,null,null]
+
+
+static func _primitive(i: int) -> PrimitiveMesh:
+	if _primitives[i]: return _primitives[i]
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = .62
+	if i % 2:
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.emission_enabled = true
+		mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		mat.emission = Color.WHITE
+		mat.emission_energy_multiplier = .75
+	var mesh: PrimitiveMesh
+	if i >= 2:
+		var fruit := SphereMesh.new()
+		fruit.radial_segments = 8
+		fruit.rings = 4
+		mesh = fruit
+	else:
+		mesh = BoxMesh.new()
+	mesh.material = mat
+	_primitives[i] = mesh
+	return mesh
+
+
 func finish() -> void:
 	for i in _groups.size():
 		var parts: Array = _groups[i]
 		if parts.is_empty():
 			continue
-		var mat := StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo = true
-		mat.vertex_color_is_srgb = true
-		mat.roughness = .62
-		if i % 2:
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			mat.emission_enabled = true
-			mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-			mat.emission = Color.WHITE
-			mat.emission_energy_multiplier = .75
-		var mesh: PrimitiveMesh
-		if i >= 2:
-			var fruit := SphereMesh.new()
-			fruit.radial_segments = 8
-			fruit.rings = 4
-			mesh = fruit
-		else:
-			mesh = BoxMesh.new()
-		mesh.material = mat
 		var batch := MultiMesh.new()
 		batch.transform_format = MultiMesh.TRANSFORM_3D
 		batch.use_colors = true
-		batch.mesh = mesh
+		batch.mesh = _primitive(i)
 		batch.instance_count = parts.size()
 		for j in parts.size():
 			batch.set_instance_transform(j, parts[j][0])

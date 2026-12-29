@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/terminal.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/ui/shop.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/ui/combat.tscn" id="7"]
+[ext_resource type="Script" uid="uid://dg73frhbe1djb" path="res://scripts/nightline/first_power.gd" id="8"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -68,3 +69,12 @@ omni_range = 9.0
 [node name="Shop" parent="UILayer" unique_id=866930922 instance=ExtResource("6")]
 
 [node name="Combat" parent="UILayer" instance=ExtResource("7")]
+
+[node name="FirstPower" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("8")

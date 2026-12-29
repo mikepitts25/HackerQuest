@@ -1,5 +1,7 @@
 # Art and sound sources
 
+The [Platform 4B recording and artwork notes](undercity/sources.md) cover the seven new art sheets, five songs, three ambient loops and ten sound effects for the subway and surrounding streets. [Explore the city and play the records](undercity/index.html).
+
 ## Illustration
 
 The twelve raster sources below were made for this game with the built-in ImageGen tool. The new in-game art served as the reference for subsequent images. [Print](../../scripts/nightline/print.gd) maps the portraits, objects and environments to bounded regions. The endings use a separate three-panel atlas. Keep the existing row order and gutters when revising a sheet.
@@ -224,4 +226,4 @@ empty   [voice breaking] Did you hear anything? [pause] Leave the radio on. Plea
 
 ## Foley
 
-[render_nightline_fx.py](../../tools/render_nightline_fx.py) makes seven deterministic nonmusical recordings at 24 kHz. A spring-loaded switch clicks on button release. The glass tick confirms a placed link. The metal catch and electric discharge distinguish defensive and charged turns. The rain loop fills outdoor space. A small brass collar distinguishes a successful Listen from a transmission edit. The carriage doors hiss open and hit their rubber bumpers. The game retains the project's existing music and event sounds. No new music was generated.
+[render_nightline_fx.py](../../tools/render_nightline_fx.py) makes seven deterministic nonmusical recordings at 24 kHz. A spring-loaded switch clicks on button release. The glass tick confirms a placed link. The metal catch and electric discharge distinguish defensive and charged turns. The rain loop fills outdoor space. A small brass collar distinguishes a successful Listen from a transmission edit. The carriage doors hiss open and hit their rubber bumpers. The original release kept the existing music and event sounds. [Platform 4B](undercity/sources.md) adds seven illustrated sheets, five original tracks, three ambient loops and ten short effects.

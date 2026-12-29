@@ -10,28 +10,23 @@ var scope: Control
 var mutations := 0
 
 
-func _paths(wires: Array, at: String, goal: String, so_far: Array, answers: Array) -> void:
-	# Four-key grids advertise three hops and larger ones allow four.
-	if so_far.size()>(3 if wires.size()==4 else 4):return
-	if at==goal:
-		answers.append(so_far)
-		return
-	for i in wires.size():
-		if wires[i][0]==at and i not in so_far:
-			_paths(wires,wires[i][1],goal,so_far+[i],answers)
-
-
 func _valid(p: Dictionary) -> bool:
 	var d: Dictionary = p.instrument
 	var result := []
 	match p.kind:
 		"signal":
-			var answers := []
-			_paths(d.cables,d.route[0],d.route.back(),[],answers)
-			if answers.size()!=1:return false
-			result = answers[0]
-			for i in d.cables.size():
-				if p.labels[i]!="%s    →    %s" % d.cables[i]: return false
+			var lane: String = d.lane
+			var number: int = d.first
+			for i in d.packets.size():
+				if p.labels[i]!="%s  #%02d  %s" % d.packets[i]: return false
+			for j in (3 if d.packets.size()==4 else 4):
+				var candidates := []
+				for i in d.packets.size():
+					if d.packets[i]==[lane,number,"LIVE"]: candidates.append(i)
+				if candidates.size()!=1 or d.accepted[j]!="%s #%02d" % [lane,number]: return false
+				result.append(candidates[0])
+				number = (number+int(d.stride))%100
+				if d.alternate:lane = "B" if lane=="A" else "A"
 		"repair":
 			var low := []
 			var high := []
@@ -63,6 +58,64 @@ func _check_parts() -> void:
 	for id in jobs:
 		ok(Mail.message(id)!="" and Mail.message(id,true)!="",id+" request and response")
 	print("INSTRUMENTS • 2304 independently solved layouts")
+
+
+func _paid_cable_job() -> void:
+	# A started v3 signal job persisted the cable labels and used clues.
+	# Simulate a reload and ensure the new console picks up at the same step.
+	gs.new_game()
+	var offer: Dictionary = Work.offers(gs,"plaza_repair")[0]
+	if not ok(Work.accept(gs,offer.uid) and Work.start(gs,offer.uid,1),"Start a paid field job"):return
+	var original: Dictionary = gs.active_jobs[0]
+	var cost: int = gs.energy
+	original.puzzle = {"version":3,"kind":"signal","clues":2,"hints_used":1,"progress":1,"attempts":2,
+		"labels":["Bell to Pier","Pier to Rail","Rail to Kite","Fog to Lake"],"answer":[0,1,2],
+		"prompts":["A","B","C"],"rule":"Old patch cables","feedback":"Clue: choose Pier to Rail next."}
+	if not ok(gs.save_game() and gs.load_game(),"Load an old paid cable board"):return
+	var migrated := Work.find(gs,offer.uid)
+	var p: Dictionary = migrated.puzzle
+	ok(p.version==Catalog.Workbench.PACKETS and p.progress==1 and p.hints_used==1 and p.attempts==2,"Clues, paid steps and attempts kept")
+	ok(p.feedback.ends_with(p.labels[p.answer[1]]+" next.") and "LIVE" in p.feedback,"A purchased clue still points to a packet")
+	ok(Work.submit(gs,offer.uid,1,p.answer[1],1) and gs.energy==cost,"Next packet never charges again")
+	ok(gs.load_game() and gs.active_jobs[0].puzzle.progress==2,"Updated job survives a second reload")
+
+
+func _numbered_relay() -> void:
+	# The first release predates instrument versions and used three taps
+	# throughout the game. Do not silently add a fourth at the flooded relay.
+	gs.new_game()
+	gs.reputation=120
+	gs.status_seen=gs.status_index()
+	gs.has_computer=true
+	# A level-up refills both resources and would hide a repeat charge.
+	gs.level=5
+	gs.max_cpu=12
+	gs.cpu=12
+	var offer: Dictionary = Work.offers(gs,"drowned_relay")[0]
+	if not ok(Work.accept(gs,offer.uid) and Work.start(gs,offer.uid,1),"Paid final-district call"):return
+	gs.active_jobs[0].puzzle={"kind":"signal","clues":2,"hints_used":1,"progress":2,"attempts":3,
+		"labels":["Relay 4","Relay 6","Relay 5","Relay 7"],"answer":[0,2,1],
+		"rule":"Connect three relays in order", "feedback":"Clue: choose Relay 6 next."}
+	var balance: Array = [gs.energy,gs.cpu,gs.cash]
+	if not ok(gs.save_game() and gs.load_game(),"Load original numbered relays"):return
+	var resumed := Work.find(gs,offer.uid)
+	var p: Dictionary = resumed.puzzle
+	if not ok(p.get("version")==Catalog.Workbench.PACKETS and p.progress==2 and p.answer.size()==3,"Exactly one packet remains"):return
+	ok(p.hints_used==1 and p.feedback.contains(p.labels[p.answer[2]]),"Keep the last revealed clue")
+	ok(not gs.active_jobs[0].puzzle.has("version"),"Inspection does not rewrite a job")
+	var missed := -1
+	for i in p.labels.size():
+		if p.labels[i].ends_with("ECHO"): missed=i
+	if not ok(missed>=0 and not Work.submit(gs,offer.uid,1,missed,2) and gs.load_game(),"Checkpoint a missed packet"):return
+	var again := Work.find(gs,offer.uid)
+	ok([gs.energy,gs.cpu,gs.cash]==balance,"Retry and reload leave paid balances alone")
+	ok(again.puzzle.progress==2 and again.puzzle.attempts==4 and not Catalog.Workbench.instrument(again,5).is_empty(),"Three-packet monitor survives reload")
+	ok(Work.submit(gs,offer.uid,1,p.answer[2],2) and gs.active_jobs.is_empty(),"Finish the original job")
+	var actual := [gs.energy,gs.cpu,gs.cash]
+	var expected := [balance[0],balance[1],balance[2]+offer.cash]
+	ok(actual==expected,"Just one payout for the numbered call, got %s expected %s" % [actual,expected])
+	ok(gs.load_game() and gs.active_jobs.is_empty() and [gs.energy,gs.cpu,gs.cash]==expected,"One settlement on disk")
+	gs.new_game()
 
 
 func _fingerprint() -> Dictionary:
@@ -134,19 +187,19 @@ func _first_job() -> void:
 	await snap("work_quote")
 	if not await _blocked("START"):return
 	if not await press("START",scope):return
-	await _check_board("cable")
+	await _check_board("packets")
 	ok(gs.energy==start-2,"One charge for a paid step")
 	var initial: Dictionary = Work.find(gs,id)
 	if not ok(initial.started,"Accepted job opens a board"):return
-	ok(root.gui_get_focus_owner()==button(scope,"Part0"),"First cable focused")
+	ok(root.gui_get_focus_owner()==button(scope,"Part0"),"First packet focused")
 	await _press_key(KEY_RIGHT)
-	ok(root.gui_get_focus_owner()==button(scope,"Part1"),"Right cable")
+	ok(root.gui_get_focus_owner()==button(scope,"Part1"),"Right packet")
 	await _press_key(KEY_DOWN)
-	ok(root.gui_get_focus_owner()==button(scope,"Part3"),"Lower cable")
+	ok(root.gui_get_focus_owner()==button(scope,"Part3"),"Lower packet")
 	var wrong: int = (int(initial.puzzle.answer[0])+1)%4
 	if not await press("Part%d" % wrong,scope):return
-	ok(_focused(),"Wrong cable does not lose focus")
-	ok(Work.find(gs,id).puzzle.feedback.contains("starts"),"Mismatch tells which port to check")
+	ok(_focused(),"Wrong packet does not lose focus")
+	ok(Work.find(gs,id).puzzle.feedback.begins_with("Dropped."),"Packet mismatch is visible")
 	await snap("work_miss")
 	if not await _blocked("REVEAL"):return
 	if not await press("REVEAL",scope):return
@@ -154,7 +207,7 @@ func _first_job() -> void:
 	ok(button(scope,"REVEAL")==null and button(scope,first).highlight,"Clue lights one real control and cannot be wasted twice")
 	if not await _blocked(first):return
 	if not await press(first,scope):return
-	ok(_focused(),"Next cable has focus")
+	ok(_focused(),"Next packet has focus")
 	await _press_key(KEY_ESCAPE)
 	ok(not scope.visible and not gs.is_ui_locked(),"Cancel releases street input")
 	if not ok(gs.load_game(),"Resume job from disk"):return
@@ -162,7 +215,7 @@ func _first_job() -> void:
 	await wait_n(7)
 	var job := Work.find(gs,id)
 	if not ok(job.puzzle.progress==1 and gs.energy==start-2 and job.puzzle.hints_used==1,"Paid turn and clue survived reload"):return
-	if not ok(scope.find_child(first,true,false) is KeyPart and scope.find_child(first,true,false).disabled,"Applied cable remains connected"):return
+	if not ok(scope.find_child(first,true,false) is KeyPart and scope.find_child(first,true,false).disabled,"Applied packet remains buffered"):return
 	await snap("work_resume")
 	var next := "Part%d" % initial.puzzle.answer[1]
 	if not await press(next,scope):return
@@ -195,7 +248,7 @@ func _late_jobs() -> void:
 	gs.reduced_motion=true
 	gs.day=12345
 	gs.cash=12345678
-	for info in [["darknet_counter",1,"dial"],["drowned_relay",0,"fork"],["drowned_relay",1,"rack"]]:
+	for info in [["darknet_counter",1,"dial"],["drowned_relay",0,"rollover"],["drowned_relay",1,"rack"]]:
 		root.size = Vector2i(360,640)
 		await wait_n()
 		var offer: Dictionary = Work.offers(gs,info[0])[info[1]]
@@ -206,7 +259,7 @@ func _late_jobs() -> void:
 		var initial := Work.find(gs,offer.uid)
 		if not ok(initial.puzzle.labels.size()==6,"Six tools at tier 4+"):return
 		await _check_board(info[2])
-		if info[2]=="rack":
+		if info[2] in ["rollover","rack"]:
 			for size in [Vector2i(392,852),Vector2i(600,800)]:
 				root.size=size
 				await _check_board(info[2]+str(size.x))
@@ -217,6 +270,9 @@ func _late_jobs() -> void:
 
 func scenario() -> void:
 	_check_parts()
+	_paid_cable_job()
+	_numbered_relay()
+	if failures: return
 	root.size=Vector2i(360,640)
 	gs.line_started=true
 	gs.last_district="plaza"

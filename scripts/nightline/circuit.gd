@@ -1,10 +1,10 @@
 extends RefCounted
-## A single-use rail puzzle. All interaction is a reversible preview until Send.
+## Compatibility model for validating numeric tap arrays from older saves.
+## Current relays and desk files use patch_program.gd exclusively.
 ## Store each tap (including the entry, never the exit, of a pair of tunnels).
 ## This makes undo, hints and re-validation of a saved line identical.
 
 const ARROWS := {">": Vector2i.RIGHT, "<": Vector2i.LEFT, "^": Vector2i.UP, "v": Vector2i.DOWN}
-const INTRO := [[".D..", "S.#E", "#..."], 5]
 const STOPS := [
 	[[".V.#", "S#DE", ".$.#"], 5],
 	[["$...V", "..DDE", "#S..#", "#.!##"], 9],

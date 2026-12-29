@@ -48,7 +48,10 @@ func _arrival(parent: Node) -> void:
 	print_tools.space(card,true)
 	print_tools.label(card,"TRAIN  09     /     NIGHT  LINE",26,UITheme.GOLD,UITheme.HEAD)
 	var at := preload("res://scripts/nightline/line.gd").ORDER.find(GameState.last_district)
-	print_tools.image(card,print_tools.scene(maxi(0,at)),Vector2(0,352))
+	var art := print_tools.scene(maxi(0,at))
+	if GameState.last_district=="home":
+		art = print_tools.tile(print_tools.Platform,GameState.platform_stage(),2)
+	print_tools.image(card,art,Vector2(0,352))
 	print_tools.label(card,"ARRIVING",60,UITheme.PAPER,UITheme.DISPLAY)
 	print_tools.space(card,true)
 	await get_tree().process_frame

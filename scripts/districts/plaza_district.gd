@@ -19,7 +19,7 @@ func _build() -> void:
 
 	_spawn_npcs("plaza")
 
-	_exit("Home", Vector2(120, 820), Vector2(90, 40), "home", "from_plaza")
+	_exit("Platform 4B", Vector2(120, 820), Vector2(128, 40), "home", "from_plaza")
 	_exit("Market", Vector2(1080, 460), Vector2(46, 110), "market", "from_plaza")
 	_exit("Underpass", Vector2(60, 460), Vector2(46, 110), "underpass", "from_plaza")
 	_spawn_wanderers("plaza")

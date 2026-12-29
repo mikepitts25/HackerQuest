@@ -1,5 +1,5 @@
 extends Button
-## Working parts of the telephone exchange, test bench and tape rack. Draw
+## Working parts of the packet monitor, test bench and tape rack. Draw
 ## on a real focusable Button so the same control serves pointer and pad.
 const TRIM := Color("70939d")
 const TRAY := Color("071923")
@@ -54,7 +54,7 @@ func _draw() -> void:
 	var y := 2. if is_pressed() else 0.
 	draw_set_transform(Vector2(0,y))
 	match kind:
-		"signal": _wire()
+		"signal": _packet()
 		"repair": _dial()
 		"decrypt": _tape()
 	if done:
@@ -74,28 +74,24 @@ func _check(at: Vector2) -> void:
 	draw_polyline(PackedVector2Array([at+Vector2(-7,0),at+Vector2(-2,5),at+Vector2(7,-6)]),TRAY,3.8,true)
 
 
-func _wire() -> void:
-	var ink: Color = WIRE[index]
-	var pins: Array = spec.cables[index]
-	var left := size.x*.175
-	var right := size.x-left
-	var y := 65.
+func _packet() -> void:
+	var frame: Array = spec.packets[index]
+	var number: int = frame[1]
+	var ink := UITheme.CORAL if frame[2]=="ECHO" else UITheme.MINT
 	var mid := size.x*.5
-	_type(pins[0],left,36,26,UITheme.PAPER)
-	_type(pins[1],right,36,26,UITheme.PAPER)
-	var path := PackedVector2Array()
-	for i in 25:
-		var t := float(i)/24.
-		path.append(Vector2(lerpf(left,right,t),y+14.*sin(t*PI)))
-	for x in [left,right]:
-		draw_circle(Vector2(x,y),19,TRAY,true,-1,true)
-		draw_arc(Vector2(x,y),15,0.,TAU,32,TRIM,3,true)
-		draw_circle(Vector2(x,y),10,ink.darkened(.3),true,-1,true)
-	draw_polyline(path,Color("051319"),15,true)
-	draw_polyline(path,ink.darkened(.34),11,true)
-	draw_polyline(path,ink,7,true)
-	draw_polyline(PackedVector2Array([Vector2(mid-26,33),Vector2(mid+26,33)]),UITheme.MUTED,3,true)
-	draw_polyline(PackedVector2Array([Vector2(mid+16,24),Vector2(mid+26,33),Vector2(mid+16,42)]),UITheme.PAPER,3,true)
+	var mono := UITheme.mono_font()
+	var channel := UITheme.GOLD if frame[0]=="A" else UITheme.MAGENTA
+	draw_rect(Rect2(15,13,44,41),TRAY)
+	_type(frame[0],37,44,30,channel,mono)
+	_type("#%02d" % number,mid-15,44,31,UITheme.PAPER,mono)
+	_type(frame[2],size.x-64,42,22,ink,UITheme.HEAD)
+	# The miniature packet view follows the captured number and channel.
+	var span := (size.x-34)/16.
+	for i in 16:
+		var high := (number & (1 << (i%7))) != 0
+		if i>=8 and frame[0]=="B": high = not high
+		var h := 22. if high else 9.
+		draw_rect(Rect2(17+i*span,76-h*.5,span-3,h),ink if high else TRIM)
 
 
 func _dial() -> void:

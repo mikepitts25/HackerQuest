@@ -17,7 +17,7 @@ func _ready() -> void:
 	go_to("home", "start")
 	if GameState.is_new_game:
 		hud.show_dialog([
-			"Another overdue rent notice. You're broke — but you've got a plan: become the best hacker this city has ever seen.",
+			"Nobody’s caught a train at Platform 4B in twelve years. Down here you’ve got a bedroll, a desk and a leak to fix.",
 			"Step 1: cash. Head out to the PLAZA — there's a job board and people who can help.",
 			"The MARKET past the plaza scraps e-waste and sells a (mostly working) laptop for $100.",
 		])

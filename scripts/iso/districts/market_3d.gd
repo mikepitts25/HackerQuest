@@ -60,7 +60,7 @@ func _build() -> void:
 	_trash_pile("market_trash_4", Vector2(48, 30))
 
 	# Lit billboards over the market.
-	_billboard(Vector2(28, 2), 0)
+	_billboard(Vector2(34, 2), 0)
 	_billboard(Vector2(8, 22), 90)
 	_billboard(Vector2(50, 24), 180)
 
@@ -82,12 +82,12 @@ func _build() -> void:
 	_stray(Vector2(44, 33), "cat", 7.0)
 	_stray(Vector2(16, 31), "bird", 6.0)
 
-	_exit("Plaza", Vector2(63, 14), "plaza", "from_market", 90)
-	_exit("Corp Row", Vector2(63, 32), "corp_row", "from_market", 90)
+	_exit("Plaza", Vector2(2.19, 14), "plaza", "from_market", 90)
+	_exit("Corp Row", Vector2(25.8, 2.19), "corp_row", "from_market")
 	_spawn_wanderers("market")
 
-	_mark("from_plaza", Vector2(60, 14))
-	_mark("from_corp", Vector2(60, 32))
+	_mark("from_plaza", Vector2(4.65, 14))
+	_mark("from_corp", Vector2(25.8, 4.65))
 
 	# Tenements ringing the market — chunk-kit skyline on all four sides.
 	_skyline_row(Vector2(8, -3.5), Vector2(6.0, 0), 9, ["shop", "tower"])       # north

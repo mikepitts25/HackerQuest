@@ -83,7 +83,11 @@ static func accept(state: Node, uid: String) -> bool:
 
 static func find(state: Node, uid: String) -> Dictionary:
 	for j in state.active_jobs:
-		if j.get("uid", "") == uid and j.get("local_work", false): return j.duplicate(true)
+		if j.get("uid", "") == uid and j.get("local_work", false):
+			var job: Dictionary = j.duplicate(true)
+			if job.puzzle.get("kind")=="signal" and job.puzzle.get("version")!=Catalog.Workbench.PACKETS:
+				Catalog.Workbench.resume_signal(job,int(Catalog.sources().get(job.source,{"tier":0}).tier))
+			return job
 	return {}
 
 static func _put(state: Node, job: Dictionary) -> void:
@@ -97,7 +101,8 @@ static func _set_stage(job: Dictionary) -> void:
 	job.district = stage.district
 	job.pos = stage.pos.duplicate()
 	job.objective = stage.objective
-	job.prompt = ("Resume " if job.get("started", false) else "Start ") + str(stage.objective).to_lower()
+	var task: String = Dispatch.TRADE["signal"].to_lower() if stage.kind=="signal" else str(stage.objective).to_lower()
+	job.prompt = ("Resume " if job.get("started", false) else "Start ") + task
 	job.energy = int(stage.energy)
 	job.cpu = int(stage.cpu)
 
@@ -135,10 +140,10 @@ static func submit(state: Node, uid: String, expected_step: int, choice: int, ex
 	var correct: bool = choice == int(p.answer[int(p.progress)])
 	if correct:
 		p.progress = int(p.progress) + 1
-		var verb: String = {"signal":"Connected","repair":"Isolated","decrypt":"Filed"}.get(p.get("kind"),"Done")
+		var verb: String = {"signal":"Buffered","repair":"Isolated","decrypt":"Filed"}.get(p.get("kind"),"Done")
 		p.feedback = "%s    /    %s" % [verb,p.labels[choice]]
 	else:
-		p.feedback = "Try again. " + Catalog.Workbench.correction(p,choice)
+		p.feedback = ("Dropped. " if p.get("kind")=="signal" else "Try again. ") + Catalog.Workbench.correction(p,choice)
 	_put(state, job)
 	if int(p.progress) == p.answer.size():
 		_finish_stage(state, uid, expected_step)
@@ -271,7 +276,7 @@ static func equipment_text(id: String, state: Node) -> String:
 		rows.append(_compare("Technical pay",PAY.get(id,0),PAY.get(now,0),comparing,"%"))
 		for site in GameData.TARGETS.values():
 			if site.get("required_gear","") == id:
-				rows.append("+2 links on matching routes")
+				rows.append("Up to +2 patch slots on matching files")
 				break
 	elif candidate.slot == "firewall":
 		rows.append(_compare("Job Heat blocked",PROTECTION.get(id,0),PROTECTION.get(now,0),comparing))

@@ -3,6 +3,7 @@ extends Node3D
 ## shadow-casting lights, or gameplay RNG consumption.
 
 const Cache := preload("res://scripts/street_cache.gd")
+const Kit := preload("res://scripts/nightline/scenery.gd")
 const PALETTES := {
 	"plaza": [Color("58e5d0"), Color("ffbe70")],
 	"market": [Color("ff78bd"), Color("ffc36a")],
@@ -15,21 +16,27 @@ func build(district: Node3D, district_id: String, bounds: Vector2) -> void:
 	if not PALETTES.has(district_id):
 		return
 	var colors: Array = PALETTES[district_id]
+	var k := Kit.new(self)
 	# Inset perimeter channels give each district a recognizable color signature.
 	for x in [2.0, bounds.x - 2.0]:
-		box(Vector3(x, 0.045, bounds.y / 2), Vector3(0.06, 0.025, bounds.y - 5), colors[0], true)
+		k.box(Vector3(x, 0.045, bounds.y / 2), Vector3(0.06, 0.025, bounds.y - 5), colors[0].to_html(false), Vector3.ZERO, true)
 	for z in [2.0, bounds.y - 2.0]:
-		box(Vector3(bounds.x / 2, 0.045, z), Vector3(bounds.x - 5, 0.025, 0.06), colors[1], true)
+		k.box(Vector3(bounds.x / 2, 0.045, z), Vector3(bounds.x - 5, 0.025, 0.06), colors[1].to_html(false), Vector3.ZERO, true)
 	# Pavement seams and maintenance plates break up the large flat ground.
 	for i in range(1, int(bounds.x / 4)):
-		box(Vector3(i * 4, 0.027, bounds.y / 2), Vector3(0.018, 0.008, bounds.y - 4), Color("141c29"))
+		if district.stair_opening.intersects(Rect2(i*4,2,.02,bounds.y-4)): continue
+		k.box(Vector3(i * 4, 0.027, bounds.y / 2), Vector3(0.018, 0.008, bounds.y - 4), "141c29")
 	for i in range(1, int(bounds.y / 4)):
-		box(Vector3(bounds.x / 2, 0.028, i * 4), Vector3(bounds.x - 4, 0.008, 0.018), Color("141c29"))
+		if district.stair_opening.intersects(Rect2(2,i*4,bounds.x-4,.02)): continue
+		k.box(Vector3(bounds.x / 2, 0.028, i * 4), Vector3(bounds.x - 4, 0.008, 0.018), "141c29")
 	for i in 8:
 		var p := Vector3(4 + fmod(i * 11.7, bounds.x - 8), 0.04, 4 + fmod(i * 7.3, bounds.y - 8))
-		box(p, Vector3(1.1, 0.015, 0.65), Color("252e40"))
+		k.box(p, Vector3(1.1, 0.015, 0.65), "252e40")
 		for j in 4:
-			box(p + Vector3(-0.35 + j * 0.23, 0.015, 0), Vector3(0.07, 0.01, 0.45), Color("101522"))
+			k.box(p + Vector3(-0.35 + j * 0.23, 0.015, 0), Vector3(0.07, 0.01, 0.45), "101522")
+	if not district.traffic_lanes.is_empty():
+		_road_paint(k,bounds,colors[0].to_html(false))
+	k.finish()
 	# Four small pools of colored light; no shadows, tightly limited range.
 	for i in 4:
 		var light := OmniLight3D.new()
@@ -40,6 +47,31 @@ func build(district: Node3D, district_id: String, bounds: Vector2) -> void:
 		add_child(light)
 	if Cache.LOCATIONS.has(district_id):
 		_add_cache(district, district_id, colors[0])
+
+
+func _road_paint(k: Kit, bounds: Vector2, tint: String) -> void:
+	# Traffic runs clockwise on a single lane, 1.4 metres beyond the wall.
+	var corners := [Vector3.ZERO, Vector3.RIGHT*bounds.x, Vector3(bounds.x,0,bounds.y), Vector3.BACK*bounds.y]
+	for i in 4:
+		var start: Vector3 = corners[i]
+		var road: Vector3 = corners[(i+1)%4]-start
+		var forward := road.normalized()
+		var outside := Vector3.UP.cross(forward)
+		for offset in [.45,2.262]:
+			var a: Vector3 = start+outside*offset-Vector3.UP*.053
+			k.line(a,a+road,.035,"cf8952" if offset<1. else "7896a7")
+		for j in floori(road.length()/4.4):
+			var p := start+forward*(2.+j*4.4)
+			var stud := p-outside*.13+Vector3.UP*.722
+			k.line(stud,stud+forward*.47,.053,tint,true)
+			var d := p+outside*2.08-Vector3.UP*.053
+			k.line(d,d+forward*.97,.044,"a79d72")
+			if j%3!=1: continue
+			var tip := p+outside*1.39-Vector3.UP*.05
+			k.line(tip-forward*.987,tip,.074,"a4b8bc")
+			for side in [-1,1]:
+				k.line(tip,tip-forward*.361+outside*.275*side,.074,"a4b8bc")
+
 
 func box(pos: Vector3, dimensions: Vector3, color: Color, glow := false) -> MeshInstance3D:
 	var node := MeshInstance3D.new()

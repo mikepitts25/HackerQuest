@@ -20,7 +20,7 @@ static func sources() -> Dictionary:
 		"darknet_broker": {"name": "Alley broker", "district": "darknet", "pos": [28,37], "category": "Retrieval contracts", "tier": 4},
 		"drowned_fathom": {"name": "Fathom recovery station", "district": "drowned_quarter", "pos": [26,19], "category": "Recovery orders", "tier": 5},
 		"drowned_relay": {"name": "Spine relay terminal", "district": "drowned_quarter", "pos": [30,13], "category": "Relay restoration", "tier": 5},
-		"drowned_drop": {"name": "Deep salvage dead drop", "district": "drowned_quarter", "pos": [37,13.2], "category": "Dangerous retrievals", "tier": 5},
+		"drowned_drop": {"name": "Deep salvage dead drop", "district": "drowned_quarter", "pos": [37.14,19.72], "category": "Dangerous retrievals", "tier": 5},
 	}
 
 # Entries: source, title, kind, route points, objective text. No travel padding.

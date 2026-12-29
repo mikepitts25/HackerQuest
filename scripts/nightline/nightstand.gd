@@ -39,12 +39,12 @@ func open(hud: Control) -> void:
 		Print.label(sheet,income,24,UITheme.MINT,UITheme.STRONG,true)
 	elif not plan.active:
 		Print.label(sheet,"Work a shift to earn overnight income and style rewards.",23,UITheme.MUTED,UITheme.BODY,true)
-	var reset := "Sites and daily offers reset. Accepted jobs and station routes stay saved."
+	var reset := "Sites and daily offers reset. Accepted jobs and station patches stay saved."
 	var warnings: Array[String] = []
 	if GameState.wired_cpu>0: warnings.append("Temporary CPU expires.")
 	for id in GameData.TARGETS:
 		if not GameState.line_drafts.get(id,[]).is_empty():
-			warnings.append("Unsent desk routes will be cleared.")
+			warnings.append("Unsent desk patches will be cleared.")
 			break
 	if GameState.cafe_rig_rented and not GameState.cafe_riot_beaten:
 		warnings.append("The café rental ends. Echoes reset.")

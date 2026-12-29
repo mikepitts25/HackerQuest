@@ -141,7 +141,7 @@ func fight() -> void:
 func link() -> void:
 	var desk: Node = main.terminal.desk
 	var key: String = desk.selected
-	if not await press("DrawRoute"):return
+	if not await press("HackFile"):return
 	await wait_n()
 	if not ok(is_instance_valid(desk._story),"Route available for "+key):return
 	sites += 1

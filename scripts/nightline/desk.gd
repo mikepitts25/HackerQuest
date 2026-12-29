@@ -1,6 +1,6 @@
 extends Control
 ## A visual front end for the existing simulated laptop. The optional roll and
-## the classic shell share one resolution path. A drawn route uses Line.send.
+## the classic shell share one resolution path. Verified patches use Line.send.
 const Line := preload("res://scripts/nightline/line.gd")
 const Print := preload("res://scripts/nightline/print.gd")
 const Journey := preload("res://scripts/nightline/journey.gd")
@@ -105,7 +105,7 @@ func refresh() -> void:
 		var note := "%d CPU   /   $%d – %d" % [t.cpu_cost,t.payout_min,t.payout_max]
 		if linked: note = "Connected  /  Income linked" if GameState.botted.has(id) else "Connected  /  Income available"
 		elif not ready: note = Line.site_block(GameState,id)
-		elif GameState.line_drafts.has(id) and not GameState.line_drafts[id].is_empty(): note = "Route in progress  /  " + note
+		elif GameState.line_drafts.has(id) and not GameState.line_drafts[id].is_empty(): note = "Patch in progress  /  " + note
 		Print.label(copy,note,20,UITheme.MINT if linked else UITheme.MUTED,UITheme.BODY,true)
 		var choose := Print.button(row,"Selected" if id == selected else "Inspect",_select.bind(id),false,68)
 		choose.name = "Select_" + id
@@ -115,15 +115,17 @@ func refresh() -> void:
 
 func _preview(t: Dictionary, site: Dictionary) -> void:
 	var reason := Line.site_block(GameState,selected)
-	var q := Line.quote(GameState,site,Line.board(site))
-	var boost := "   /   +%d spare links" % site.spare if site.spare > 0 else ""
+	var patch := Line.program(site)
+	var q := Line.quote(GameState,site,patch)
+	var extra := patch.limit - int(patch.file.limit)
+	var boost := "   /   +%d patch slot%s" % [extra,"" if extra==1 else "s"] if extra>0 else ""
 	Print.label(_detail,t.desc,21,UITheme.TEXT,UITheme.BODY,true)
 	if reason != "":
 		Print.label(_detail,reason,24,UITheme.CORAL,UITheme.STRONG,true)
 		Print.label(_detail,"1 energy  /  %d CPU  /  $%d – %d" % [t.cpu_cost,t.payout_min,t.payout_max],21,UITheme.MUTED,UITheme.BODY,true)
 		return
 	Print.label(_detail,"1 energy   /   %d CPU   /   $%d – %d%s" % [t.cpu_cost,t.payout_min,t.payout_max,boost],23,UITheme.GOLD,UITheme.STRONG,true)
-	Print.label(_detail,"Draw a route for +%d REP. A finished route always pays. Choose low heat or full cash." % q.rep,22,UITheme.TEXT,UITheme.BODY,true)
+	Print.label(_detail,"Choose low Heat or full pay. Run free tests before sending for +%d REP." % q.rep,22,UITheme.TEXT,UITheme.BODY,true)
 	var success := GameState.heat_gain(t.heat)
 	var failure := GameState.heat_gain(ceili(float(t.heat)*.5))
 	var risk := "a trace" if int(t.heat) >= GameState.high_risk_hack_heat_threshold() or failure+GameState.heat>=100 else "+%d heat" % failure
@@ -132,8 +134,8 @@ func _preview(t: Dictionary, site: Dictionary) -> void:
 	Print.label(_detail,text,20,UITheme.CORAL if risk=="a trace" or success+GameState.heat>=100 else UITheme.MUTED,UITheme.BODY,true)
 	var bar := Print.row(_detail)
 	var resume: bool = not GameState.line_drafts.get(selected,[]).is_empty()
-	var draw := Print.button(bar,"Resume route" if resume else "Draw route",_draw_route.bind(selected),true,79)
-	draw.name = "DrawRoute"
+	var draw := Print.button(bar,"Resume patch" if resume else "Hack file",_patch_file.bind(selected),true,79)
+	draw.name = "HackFile"
 	draw.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var roll := Print.button(bar,"Roll    %d%%" % chance,_roll.bind(selected),false,79)
 	roll.name = "Roll"
@@ -165,9 +167,18 @@ func _select(id: String) -> void:
 	_post = ""
 	Audio.sfx("click")
 	refresh()
+	_focus_patch()
 
 
-func _draw_route(id: String) -> void:
+func _focus_patch() -> void:
+	# The detail row was rebuilt. Returning to the selected file must not
+	# put a resource-spending roll or income link under a second press.
+	if Navigation.page()!=console or not is_visible_in_tree() or GameState.trace_active: return
+	var entry := _detail.find_child("HackFile",true,false) as Button
+	if entry: entry.grab_focus()
+
+
+func _patch_file(id: String) -> void:
 	if id != selected or _taking or GameState.trace_active or Line.site_block(GameState,id) != "":
 		return
 	_taking = true
@@ -177,10 +188,11 @@ func _draw_route(id: String) -> void:
 	_story.open(Line.site(GameState,id))
 
 
-func _returned(_complete: bool) -> void:
+func _returned(complete: bool) -> void:
 	_story = null
 	_taking = false
-	refresh.call_deferred()
+	refresh()
+	if not complete: _focus_patch()
 
 
 func _roll(id: String) -> void:

@@ -76,6 +76,9 @@ static func bevel(size: Vector3, radius: float) -> Mesh:
 	arrays[Mesh.ARRAY_NORMAL] = normal
 	arrays[Mesh.ARRAY_INDEX] = index
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	# Keep the tiny source arrays with the shared bevel. Reading each
+	# uploaded buffer back while assembling the crowd stalls mobile draws.
+	mesh.set_meta("bevel_arrays",arrays)
 	_forms[key] = mesh
 	return mesh
 
@@ -83,6 +86,7 @@ static func bevel(size: Vector3, radius: float) -> Mesh:
 # These keys only describe built-in costume variants and permanent props.
 # Never add a user handle, instance ID or random color to the cache.
 static var _rigid := {}
+static var _paint: StandardMaterial3D
 
 
 ## Bake the opaque, rigid children of one animation pivot to one surface.
@@ -109,21 +113,45 @@ static func combine(holder: Node3D, key := "") -> void:
 	holder.add_child(result)
 
 
-static func _combine_mesh(pieces: Array[MeshInstance3D]) -> ArrayMesh:
+## Keep animated limbs and their original pivots. A hand and its sleeve
+## can share a draw, as can the eyes and hair of a rigid head.
+static func join_trim(joint: MeshInstance3D, shared: ArrayMesh = null) -> ArrayMesh:
+	var pieces: Array[MeshInstance3D] = [joint]
+	for part in joint.get_children():
+		if not part is MeshInstance3D or not part.visible or part.get_child_count()!=0: continue
+		if not part.mesh is ArrayMesh: continue
+		var material := part.material_override as StandardMaterial3D
+		if not material or material.emission_enabled: continue
+		pieces.append(part)
+		part.hide()
+	var combined := shared if shared else _combine_mesh(pieces,joint)
+	joint.material_override = null
+	joint.mesh = combined
+	return combined
+
+
+static func _combine_mesh(pieces: Array[MeshInstance3D], joint: MeshInstance3D = null) -> ArrayMesh:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 	for piece in pieces:
-		var data := piece.mesh.surface_get_arrays(0)
+		var data: Array = piece.mesh.get_meta("bevel_arrays") if piece.mesh.has_meta("bevel_arrays") else piece.mesh.surface_get_arrays(0)
 		var offset := vertices.size()
 		var tint: Color = piece.material_override.albedo_color
-		var normal_frame := piece.transform.basis.inverse().transposed()
-		for position: Vector3 in data[Mesh.ARRAY_VERTEX]:
-			vertices.append(piece.transform * position)
-			colors.append(tint)
-		for vec: Vector3 in data[Mesh.ARRAY_NORMAL]:
-			normals.append((normal_frame * vec).normalized())
+		var local := Transform3D.IDENTITY if piece==joint else piece.transform
+		var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		vertices.append_array(local*points)
+		var fill := PackedColorArray()
+		fill.resize(points.size())
+		fill.fill(tint)
+		colors.append_array(fill)
+		if local.basis==Basis.IDENTITY:
+			normals.append_array(data[Mesh.ARRAY_NORMAL])
+		else:
+			var normal_frame := local.basis.inverse().transposed()
+			for vec: Vector3 in data[Mesh.ARRAY_NORMAL]:
+				normals.append((normal_frame * vec).normalized())
 		for i: int in data[Mesh.ARRAY_INDEX]:
 			indices.append(offset+i)
 	var result := ArrayMesh.new()
@@ -134,9 +162,10 @@ static func _combine_mesh(pieces: Array[MeshInstance3D]) -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = indices
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = .68
-	result.surface_set_material(0,mat)
+	if _paint==null:
+		_paint = StandardMaterial3D.new()
+		_paint.vertex_color_use_as_albedo = true
+		_paint.vertex_color_is_srgb = true
+		_paint.roughness = .68
+	result.surface_set_material(0,_paint)
 	return result

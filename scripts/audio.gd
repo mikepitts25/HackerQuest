@@ -6,6 +6,10 @@ extends Node
 const SFX_DIR := "res://assets/audio/sfx/"
 const MUSIC_DIR := "res://assets/audio/music/"
 const POOL := 8
+# Jukebox order and measured beats per minute. Street performers and the
+# station meter follow the same playback clock, including after a loop.
+const SCORES := {"third_rail":84., "orchid":90., "sticker_bomb":112., "conduit":96., "live_wire":120.}
+const AMBIENCE := {"seep":-4., "rectifier":-12., "bazaar":-14.}
 # Source levels differ by over 50 dB. Give alarms and rival entrances room
 # to overlap rewards, radio or dialogue without drowning the rest of the mix.
 const EFFECT_DB := {
@@ -13,15 +17,19 @@ const EFFECT_DB := {
 	"collar": -5., "crew_down": -11., "crew_sting": -14., "escape": -7.,
 	"gig": -9., "hack_fail": -11., "hack_ok": 9., "hit": -11., "levelup": -4.,
 	"link": -6., "lose": -16., "parry": -8., "riot_down": -14., "riot_sting": -17.,
-	"search": -2., "sleep": -6., "surge": -11., "travel": -9., "ui_open": -7., "win": -9.
+	"search": -2., "sleep": -6., "surge": -11., "travel": -9., "ui_open": -7., "win": -9.,
+	"flyby":-13., "turnstile":-3., "treads":-1., "shutter":-3., "breaker":-3.,
+	"sweep":2., "pump":2.5, "bloom":-4., "dispense":0., "trolley":-10.
 }
-const FOLEY := ["link","parry","surge","collar","carriage","switch"]
+const FOLEY := ["link","parry","surge","collar","carriage","switch","flyby","turnstile",
+		"treads","shutter","breaker","sweep","pump","bloom","dispense","trolley"]
 var _click_after := 0
 # Measured on 24 kHz mono decodes. Bring the quiet recordings close to
 # -22 dBFS RMS while preserving headroom on their loudest syllables.
 const TRIM_DB := {"mara":-3.5,"jun":6.7,"inez":5.5,"sol":11.5,"ren":.2,"lio":.3,
 		"call":-.6,"sister":.7,"doors":-1.6,"waiting":.4,"empty":-.5}
 signal radio_changed(clip: String)
+signal track_changed(track: String, requested: bool)
 var on_air := ""
 
 var _sfx_players: Array[AudioStreamPlayer] = []
@@ -32,6 +40,12 @@ var _sound_rng := RandomNumberGenerator.new()
 var _voice: AudioStreamPlayer
 var _duck: Tween
 var _music: AudioStreamPlayer
+var _outgoing: AudioStreamPlayer
+var _fade: Tween
+var _room: AudioStreamPlayer
+var _room_name := ""
+var _room_fade: Tween
+var _vehicle_after := 0
 var _music_track := ""
 var _cache := {}  # path -> AudioStream (null = known-missing)
 
@@ -63,6 +77,12 @@ func _ready() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.bus = "Music"
 	add_child(_music)
+	_outgoing = AudioStreamPlayer.new()
+	_outgoing.bus = "Music"
+	add_child(_outgoing)
+	_room = AudioStreamPlayer.new()
+	_room.bus = "SFX"
+	add_child(_room)
 	apply_volumes()
 
 	# Centralized event SFX, so gameplay code stays clean of audio calls.
@@ -132,20 +152,69 @@ func current_track() -> String:
 	return _music_track
 
 
+func record_beat() -> float:
+	var seconds := _music.get_playback_position()+AudioServer.get_time_since_last_mix()
+	return seconds*float(SCORES.get(_music_track,0.))/60.
+
+
 # Switch the looping background track (no-op if it's already playing).
-func music(track: String) -> void:
+func music(track: String, requested := false) -> void:
 	if _closing: return
-	if track == "":
-		_weather.stop()
+	if track in ["","title"]: ambience("")
+	if track == "": _weather.stop()
 	if track == _music_track:
 		return
 	_music_track = track
-	var stream := _load(MUSIC_DIR + track + ".mp3")
+	if _fade and _fade.is_valid(): _fade.kill()
+	if _duck and _duck.is_valid(): _duck.kill()
+	_outgoing.stop()
+	var stream := _load(MUSIC_DIR + track + (".ogg" if track in SCORES else ".mp3")) if track != "" else null
 	if stream == null:
 		_music.stop()
+		track_changed.emit("",false)
 		return
+	var blending := _music.playing
+	if blending:
+		var previous := _music
+		_music = _outgoing
+		_outgoing = previous
+		_fade = create_tween()
+		_fade.tween_property(_outgoing,"volume_db",-58.,.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_fade.tween_callback(_outgoing.stop)
+	var level := -6. if on_air.is_empty() else -18.
+	_music.volume_db = -36. if blending else level
 	_music.stream = stream
 	_music.play()
+	track_changed.emit(track,requested)
+	if blending: _duck_to(level,.32)
+
+
+func ambience(sound: String) -> void:
+	if _closing or sound == _room_name: return
+	_room_name = sound
+	if _room_fade and _room_fade.is_valid(): _room_fade.kill()
+	_room.stop()
+	if sound.is_empty(): return
+	_room.stream = _load("res://assets/audio/ambience/"+sound+".ogg")
+	_room.volume_db = -60.
+	_room.play()
+	_room_level(.46)
+
+
+func _room_level(seconds: float) -> void:
+	if _room_name.is_empty(): return
+	if _room_fade and _room_fade.is_valid(): _room_fade.kill()
+	var db: float = AMBIENCE[_room_name] - (0. if on_air.is_empty() else 9.)
+	_room_fade = create_tween()
+	_room_fade.tween_property(_room,"volume_db",db,seconds)
+
+
+func passing_vehicle(on_rails := false) -> void:
+	var now := Time.get_ticks_msec()
+	if now < _vehicle_after or GameState.is_ui_locked() or not on_air.is_empty(): return
+	_vehicle_after = now + 8300
+	if on_rails: sfx("trolley",.018)
+	else: sfx("flyby",.11)
 
 
 func rainfall(outside: bool) -> void:
@@ -158,10 +227,16 @@ func rainfall(outside: bool) -> void:
 
 func stop_all() -> void:
 	if _duck and _duck.is_valid(): _duck.kill()
+	if _fade and _fade.is_valid(): _fade.kill()
+	if _room_fade and _room_fade.is_valid(): _room_fade.kill()
 	for p in _sfx_players:
 		p.stop()
 	_music_track = ""
+	track_changed.emit("",false)
 	_music.stop()
+	_outgoing.stop()
+	_room.stop()
+	_room_name = ""
 	_voice.stop()
 	on_air = ""
 	radio_changed.emit("")
@@ -181,6 +256,7 @@ func radio(clip: String) -> void:
 	on_air = clip
 	radio_changed.emit(clip)
 	_duck_to(-18.0, 0.1)
+	_room_level(.1)
 
 
 ## Negative for a silent radio or a different speaker. Use the channel's
@@ -197,6 +273,7 @@ func stop_radio() -> void:
 	radio_changed.emit("")
 	if not _closing:
 		_duck_to(-6.0, 0.4)
+		_room_level(.4)
 
 
 func _duck_to(db: float, seconds: float) -> void:
@@ -227,5 +304,7 @@ func _load(path: String) -> AudioStream:
 		# Music loops; one-shot SFX don't.
 		if stream is AudioStreamMP3:
 			stream.loop = path.begins_with(MUSIC_DIR)
+		elif stream is AudioStreamOggVorbis:
+			stream.loop = path.begins_with(MUSIC_DIR) or path.begins_with("res://assets/audio/ambience/")
 	_cache[path] = stream
 	return stream

@@ -37,13 +37,13 @@ static func _glitch() -> String:
 		return "Heat’s at %d. A trace starts at 100. Sleep at home to drop it to %d." % [GameState.heat,GameState.overnight().heat]
 	if not GameState.has_computer:
 		if GameState.cash<100:
-			return "Patch has a used laptop for $100. If you’re $%d short, ask about the signal job." % (100-GameState.cash)
+			return "Patch has a used laptop for $100. If you’re $%d short, ask about the router job." % (100-GameState.cash)
 		return "You’ve got the $100. Head to Patch in the Plaza for that laptop."
 	if not GameState.crew_boss_defeated("byte_bully"):
-		if GameState.reputation<3: return "Your desk at home can get you to 3 REP. Try drawing the Parking Meter route."
+		if GameState.reputation<3: return "Your desk at home can get you to 3 REP. Try patching the Parking Meter file."
 		return "Watch Byte’s next move. Catch a flood for two charge. Surge at three to cancel his hit."
 	if GameState.line_projects.is_empty() and GameState.line_history.has("plaza"):
-		return "The Plaza crew want to put a roof over the platform. Look for Reopen the line in Quests. Wiring it yourself cuts the price."
+		return "The Plaza crew want to put a roof over the platform. Look for Reopen the line in Quests. Debug the memory yourself to save on labour."
 	if GameState.night_bells.size()<6 and not GameState.line_history.is_empty():
 		return "That cat was at a mailbox again. Try Null’s trail in Quests. You can follow the bells with the sound off."
 	if GameState.line_projects.size()==6:

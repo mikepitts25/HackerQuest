@@ -26,6 +26,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if GameState.reduced_motion: return
 	_t += delta
 	if kind == "bird":
 		_body.position.y = BIRD_HOVER + sin(_t * 5.0) * 0.08  # hover bob

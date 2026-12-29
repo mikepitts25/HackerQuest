@@ -8,7 +8,7 @@ const TRIM := "344b60"
 const LIGHTS := ["ffb452","70c9d6","f39372","8bdac8","df8991","7eaadd"]
 
 
-static func tenement(host: Node3D, tower: bool) -> void:
+static func tenement(host: Node3D, tower: bool, district: String) -> void:
 	var k := Kit.new(host, hash(host.position))
 	var roof := 4.0 if tower else 1.8
 	var r := 1.2 if tower else 1.0
@@ -17,13 +17,25 @@ static func tenement(host: Node3D, tower: bool) -> void:
 	for part in host.get_children():
 		if part.name != "Body" and part is MeshInstance3D:
 			part.hide()
+	var elevation: int = {"corp_row":7,"underpass":8,"darknet":8,"market":6}.get(district,6)
+	var printed := posmod(hash(host.position),5) if tower else 5
+	var front := posmod(roundi(-host.rotation.y/(PI*.5))+printed%2,4)
 	for face in 4:
 		var rot := Vector3(0,face*PI*.5,0)
 		var d := Vector3(sin(rot.y),0,cos(rot.y))
 		var tangent := Vector3(d.z,0,-d.x)
 		k.box(d*(r-.031)+Vector3.UP*(roof+.057),Vector3(r*2+.054,.145,.12),TRIM,rot)
 		k.box(d*(r+.062)+Vector3.UP*(roof-.226),Vector3(r*2,.056,.079),tint,rot,true)
-		var rows := 4 if tower else 1
+		var mural := face==front and printed<4
+		if mural:
+			var region := Print.tile(Print.AfterHours,elevation,3)
+			k.print_quad(region,d*(r+.006)+Vector3.UP*1.936,Vector2(2*r-.046,3.713),rot.y,.916)
+			for side in [-1,1]:
+				var corner: Vector3 = d*(r+.073)+tangent*side*(r-.033)
+				k.box(corner+Vector3.UP*1.949,Vector3(.099,3.896,.128),INK,rot)
+				k.box(corner+Vector3.UP*1.23+d*.068,Vector3(.036,2.14,.026),tint,rot,true)
+			k.box(d*(r+.136)+Vector3.UP*.176,Vector3(2*r-.012,.216,.302),TRIM,rot)
+		var rows := 0 if mural else (4 if tower else 1)
 		for row in rows:
 			var base := d*r + Vector3.UP*(roof-.725-row*.881)
 			k.box(base,Vector3(2*r-.21,.561,.097),INK,rot)
@@ -83,7 +95,8 @@ static func advert(parent: Node3D, pos: Vector2, ad: Dictionary) -> Node3D:
 	k.box(Vector3(0,3.591,.012),Vector3(3.91,2.175,.247),INK)
 	k.box(Vector3(0,3.591,.139),Vector3(3.77,2.024,.055),ink,Vector3.ZERO,true)
 	k.box(Vector3(0,3.591,.199),Vector3(3.704,1.957,.08),INK)
-	k.print_quad(Print.keepsake(k.rng.randi_range(0,8)),Vector3(-1.06,3.61,.251),Vector2(1.47,1.799),0,.91)
+	var print_id := 3+posmod(hash(pos),3)
+	k.print_quad(Print.tile(Print.AfterHours,print_id,3),Vector3(-1.06,3.61,.251),Vector2(1.329,1.838),0,.972)
 	var lines: PackedStringArray = ad.slogan.split("\n",false)
 	k.banner(lines[0],Vector3(.755,3.879,.252),minf(.404,3.79/maxi(1,lines[0].length())),ink)
 	k.box(Vector3(.753,3.646,.245),Vector3(1.823,.038,.033),TRIM)

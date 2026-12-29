@@ -76,6 +76,7 @@ func _ready() -> void:
 	GameState.trace_started.connect(_on_trace_started)
 	GameState.trace_cleared.connect(_on_trace_cleared)
 	GameState.jobs_changed.connect(_on_jobs_changed)
+	GameState.platform_changed.connect(_refit_platform)
 	GameState.stats_changed.connect(_update_daylight)
 	GameState.stats_changed.connect(_check_morning_news)
 	combat.closed.connect(_on_combat_closed)
@@ -102,6 +103,9 @@ static func _software_renderer() -> bool:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(player) and player.crossing:
+		player.crossing = false
+		GameState.unlock_ui()
 	var view := get_viewport()
 	if view:
 		view.disable_3d = false
@@ -204,9 +208,41 @@ func _check_ending(replay := false) -> void:
 
 
 # Swap the active district, repositioning the player at the named spawn.
-# Districts are rebuilt fresh each visit. The camera rides the player, so no
-# camera work is needed here (unlike the 2D shell's limit clamping).
-func go_to(district_id: String, spawn_id: String) -> void:
+# Physical passages require the same explicit action as other fixtures.
+# Let the existing router handle challenges and time-critical escapes immediately.
+func cross_threshold(entry: Dictionary, arrival := "") -> void:
+	if GameState.is_ui_locked() or player.crossing: return
+	var origin := current_district_id
+	var target: String = entry.target
+	var spawn: String = entry.spawn if arrival.is_empty() else arrival
+	if not GameState.district_unlocked(target) or crew_boss_blocks_transit(current_district_id,target,GameState.defeated_crew_bosses):
+		go_to(target,spawn)
+		return
+	Audio.sfx(entry.art.cue(),0.)
+	if GameState.reduced_motion or GameState.trace_active:
+		go_to(target,spawn,true)
+		return
+	GameState.lock_ui()
+	var veil := ColorRect.new()
+	veil.name = "Doorway"
+	veil.color = Color("071525")
+	veil.modulate.a = 0.
+	$UILayer.add_child(veil)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await entry.art.enter(player,veil)
+	player.crossing = false
+	go_to(target,spawn,true)
+	var destination := world_container.get_child(0)
+	var back: Dictionary = destination.passage_to(origin)
+	if not back.is_empty():
+		await back.art.emerge(player,veil,destination.spawn_point(entry.spawn))
+	player.crossing = false
+	veil.queue_free()
+	GameState.unlock_ui()
+
+
+func go_to(district_id: String, spawn_id: String, on_foot := false) -> void:
+	if player.crossing: return
 	if not DISTRICT_SCENES.has(district_id):
 		push_warning("Unknown district: %s" % district_id)
 		return
@@ -222,9 +258,27 @@ func go_to(district_id: String, spawn_id: String) -> void:
 	var escaped_trace := GameState.trace_active and current_district_id != "" and district_id != current_district_id
 	if escaped_trace:
 		GameState.escape_trace()
-	if current_district_id != "" and current_district_id != district_id:
+	if not on_foot and current_district_id != "" and current_district_id != district_id:
 		Audio.sfx("travel")
+	_load_world(district_id,spawn_id)
+	GameState.last_district = "corp_row" if district_id == "corp_datacenter" else district_id
+	GameState.quest_changed.emit()
+	if GameState.has_save():
+		GameState.save_game()
+
+
+func _refit_platform() -> void:
+	# The purchase already committed the profile. Reassemble the new bay
+	# around the operator without travelling, spending time or saving twice.
+	if current_district_id == "home":
+		_load_world("home","",true)
+
+
+func _load_world(district_id: String, spawn_id: String, refit := false) -> void:
+	var keep_record := false
 	for child in world_container.get_children():
+		if refit and district_id=="home" and child.restored==GameState.platform_stage():
+			keep_record = Audio.current_track() in Audio.SCORES
 		world_container.remove_child(child)
 		child.queue_free()
 
@@ -233,10 +287,13 @@ func go_to(district_id: String, spawn_id: String) -> void:
 	world_container.add_child(district)
 	district.build(self)
 
-	player.global_position = district.spawn_point(spawn_id)
+	if not refit: player.global_position = district.spawn_point(spawn_id)
 	_terminus = district.get_node_or_null("TheTrunk")
 	if _terminus:
 		_frame_terminus()
+	elif district_id == "home":
+		_street_camera.size = 11.8
+		_street_camera.v_offset = .54
 	else:
 		_street_camera.size = _street_width
 		_street_camera.v_offset = 0.
@@ -244,12 +301,17 @@ func go_to(district_id: String, spawn_id: String) -> void:
 	player.route.reset(district)
 	trail.enter(district,district_id)
 	GameState.touch_vector = Vector2.ZERO
-	Audio.music(DISTRICT_MUSIC.get(district_id, "city"))
-	_weather()
-	GameState.last_district = "corp_row" if district_id == "corp_datacenter" else district_id
-	GameState.quest_changed.emit()
-	if GameState.has_save():
-		GameState.save_game()
+	var score: String = DISTRICT_MUSIC.get(district_id,"city")
+	var room: String = DISTRICT_AMBIENCE.get(district_id,"")
+	if district_id == "home":
+		if GameState.platform_stage() >= 1: room = "rectifier"
+		if GameState.platform_stage() >= 2: score = "orchid"
+		if keep_record: score = Audio.current_track()
+		if district.deck: district.deck.display(score)
+	Audio.music(score)
+	Audio.ambience(room)
+	_day_t = -1.
+	_update_daylight()
 
 
 func follow(task: Dictionary) -> void:
@@ -426,9 +488,15 @@ const ENCOUNTER_COOLDOWN := 2  # safe travels after any fight
 
 # Background music per district (track files in assets/audio/music/).
 const DISTRICT_MUSIC := {
-	"home": "city", "plaza": "city", "market": "city", "underpass": "city",
+	"home": "third_rail", "plaza": "city", "market": "sticker_bomb", "underpass": "conduit",
 	"corp_row": "corp", "darknet": "darknet", "drowned_quarter": "drowned",
 	"corp_datacenter": "corp",
+}
+
+const DISTRICT_AMBIENCE := {
+	"home":"seep", "plaza":"bazaar", "market":"bazaar", "underpass":"seep",
+	"corp_row":"rectifier", "darknet":"bazaar", "drowned_quarter":"seep",
+	"corp_datacenter":"rectifier",
 }
 
 var _enc_rng := RandomNumberGenerator.new()
@@ -562,6 +630,7 @@ func _update_daylight() -> void:
 	if absf(t - _day_t)<.01 and _sunrise == GameState.daybreak:
 		if _sunrise: _weather()
 		return
+	var arriving := _day_t < 0.
 	_day_t = t
 	_sunrise = GameState.daybreak
 	_weather()
@@ -571,8 +640,16 @@ func _update_daylight() -> void:
 	var sun: DirectionalLight3D = $Sun
 	if _day_tween and _day_tween.is_valid():
 		_day_tween.kill()
+	if current_district_id == "home":
+		var tier := GameState.platform_stage()
+		env.background_color = Color("050e1d")
+		env.ambient_light_color = Color("538299") if not tier else Color("8ba3bf")
+		env.ambient_light_energy = 1.18 if not tier else 1.42
+		sun.light_color = Color("90caea") if not tier else Color("ffce94")
+		sun.light_energy = .84 if not tier else 1.18
+		return
 	_day_tween = create_tween().set_parallel(true)
-	var duration := 0. if GameState.reduced_motion else 1.2
+	var duration := 0. if GameState.reduced_motion or arriving else 1.2
 	_day_tween.tween_property(env, "ambient_light_color", start.amb.lerp(NIGHT.amb, t), duration)
 	_day_tween.tween_property(env, "ambient_light_energy", lerpf(start.amb_e, NIGHT.amb_e, t), duration)
 	_day_tween.tween_property(env, "background_color", start.bg.lerp(NIGHT.bg, t), duration)

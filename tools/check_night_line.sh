@@ -142,11 +142,15 @@ check_script storefront "MARKET PASSED" market_test
 check_script arcade "ARCADE PASSED" arcade_test
 check_script rewards "REWARD CHECKPOINTS PASSED" reward_checkpoint_test
 check_script rules "NIGHT LINE PASSED" night_line_test
+check_script patches "PATCH CHECKS PASSED" patch_checks
 check_script balance "DUELS PASSED" duel_test
 check_script bay "TERMINUS PASSED" terminus_test
 check_script practice "FIRST DUEL PASSED" first_duel_test
 check_script routes "CITY ROUTES PASSED" city_routes_test
 check_script neighborhoods "WALKING MAP PASSED" neighborhood_test
+check_script undercity "UNDERCITY PASSED" undercity_test
+check_script platform "PLATFORM REPAIRS PASSED" platform_repairs_test
+check_script street_life "STREET LIFE PASSED" street_life_test
 check_script bells "BELL TRAIL PASSED" bells_test
 check_script rest "NIGHTSTAND PASSED" nightstand_test
 check_script repairs "STATION PROJECTS PASSED" projects_test
@@ -166,6 +170,7 @@ check_script scrapper "CAMPAIGN ROUTE COMPLETE" campaign_test -- --scrapper --fa
 if [[ "${1:-}" == "--preview" ]]; then
   mode=(--audio-driver Dummy --rendering-method mobile)
   check_script screens "PORTRAIT LAYOUTS PASSED" portrait_test
+  check_script patch_views "PATCH CHECKS PASSED" patch_checks
   check_script print "READABILITY PASSED" readability_test
   check_script portraits "CAST PREVIEW PASSED" cast_preview
   check_script walking "WALKING MAP PASSED" neighborhood_test
@@ -183,6 +188,9 @@ if [[ "${1:-}" == "--preview" ]]; then
   check_script style_images "OPERATOR STYLE PASSED" operator_style_test
   check_script letters "BELL TRAIL PASSED" bells_test
   check_script overnight "NIGHTSTAND PASSED" nightstand_test
+  check_script passages "UNDERCITY PASSED" undercity_test
+  check_script platform_views "PLATFORM REPAIRS PASSED" platform_repairs_test
+  check_script residents "STREET LIFE PASSED" street_life_test
   check_script stations "STATION PROJECTS PASSED" projects_test
   check_script pursuit "TRACE CHOICES PASSED" trace_test
   check_script weather "WEATHER PASSED" weather_test

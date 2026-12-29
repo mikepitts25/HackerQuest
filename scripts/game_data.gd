@@ -146,7 +146,7 @@ const UPGRADES := {
 	},
 	"server_rack": {
 		"name": "Closet Server Rack",
-		"desc": "Your apartment runs hot now. +12 max CPU.",
+		"desc": "The switch room runs hot now. +12 max CPU.",
 		"price": 1600, "req": "workstation",
 	},
 	"quantum_rig": {
@@ -216,7 +216,7 @@ const CRYPTOGRAM_CLUES := [
 
 # Travelable districts. status_req indexes STATUS_RANKS; 0 = always open.
 const DISTRICTS := {
-	"home": {"name": "Home", "scene": "res://scenes/districts/home.tscn", "status_req": 0},
+	"home": {"name": "Platform 4B", "scene": "res://scenes/districts/home.tscn", "status_req": 0},
 	"plaza": {"name": "Plaza", "scene": "res://scenes/districts/plaza.tscn", "status_req": 0},
 	"market": {"name": "Market", "scene": "res://scenes/districts/market.tscn", "status_req": 0},
 	"underpass": {"name": "The Underpass", "scene": "res://scenes/districts/underpass.tscn", "status_req": 0},
@@ -728,43 +728,47 @@ const WIFI_SSIDS := [
 	"Loading...", "HideYoKids_HideYoWiFi", "404_Network_Unfound", "Pretty_Paranoid",
 ]
 
-# Rentable apartments. Each is a one-time purchase granting permanent perks;
-# you "live" in the highest you own. status_req indexes STATUS_RANKS.
+# One derelict platform, repaired in order. Keep the four shipped save IDs.
+# The values are totals at that stage, not bonuses to stack a second time.
+const PLATFORM_STAGES := ["apt_4b", "studio_loft", "safehouse", "penthouse"]
 const APARTMENTS := {
-	"apt_4b": {"name": "Apt 4B", "desc": "Your dump. Roaches included, rent overdue.", "price": 0, "status_req": 0, "max_energy": 0, "cool": 0, "income": 0},
-	"studio_loft": {"name": "Studio Loft", "desc": "Actual windows. +2 max Energy, cools Heat a little faster.", "price": 900, "status_req": 2, "max_energy": 2, "cool": 2, "income": 0},
-	"safehouse": {"name": "The Safehouse", "desc": "Off the grid. +3 max Energy, +4 Heat cooldown, $10/day.", "price": 3000, "status_req": 3, "max_energy": 3, "cool": 4, "income": 10},
-	"penthouse": {"name": "Sky Penthouse", "desc": "You made it. +5 max Energy, +6 Heat cooldown, $45/day.", "price": 9000, "status_req": 6, "max_energy": 5, "cool": 6, "income": 45},
+	"apt_4b": {"name":"Abandoned stop", "action":"Clear the platform",
+		"desc":"The last subway left twelve years ago. A bedroll and a signal desk survived the flood.",
+		"price":0, "status_req":0, "max_energy":0, "cool":0, "income":0},
+	"studio_loft": {"name":"Dry platform", "action":"Drain the platform",
+		"desc":"Seal the leaks, lay fresh tiles and build a bunk. Get the jukebox playing again.",
+		"price":900, "status_req":2, "max_energy":2, "cool":2, "income":0},
+	"safehouse": {"name":"Signal workshop", "action":"Restore power",
+		"desc":"Power the drinks machine and sell spare power to the night stalls.",
+		"price":3000, "status_req":3, "max_energy":3, "cool":4, "income":10},
+	"penthouse": {"name":"Night garden", "action":"Plant the garden",
+		"desc":"Grow herbs under pink lamps. The night cooks pay for every harvest.",
+		"price":9000, "status_req":6, "max_energy":5, "cool":6, "income":45},
 }
 
-# Apartments v2 (G/LAST) — furniture you buy for your place, the cosmetic money
-# sink. `category` is "functional" (carries an `effect`) or "cosmetic" (pure
-# `style`). Every piece adds to your Style score, which pays a small daily REP
-# trickle. Effects stack on top of the apartment-tier perks: max_energy is
-# applied once at purchase (like moving), cool/income are summed live. Visual
-# placement lives in home_3d.FURNITURE_VISUALS.
+# Salvaged fittings. The map, offer cards and installed art share these IDs.
 const FURNITURE := {
 	# --- functional ---
-	"smart_bed": {"name": "Memory-Foam Bed", "desc": "Sleep like the rich. +3 max Energy.",
+	"smart_bed": {"name": "Sleeper bunk", "desc": "Upholstered berth with a reading light. +3 max energy.",
 		"price": 450, "status_req": 0, "category": "functional", "style": 6, "effect": {"max_energy": 3}},
-	"espresso": {"name": "Espresso Machine", "desc": "Wake up wired. +2 max Energy.",
+	"espresso": {"name": "Conductor’s coffee pot", "desc": "Hot coffee for the first train. +2 max energy.",
 		"price": 600, "status_req": 0, "category": "functional", "style": 7, "effect": {"max_energy": 2}},
-	"vpn_rack": {"name": "VPN Rack", "desc": "Bounce your traffic. +4 Heat cooldown/day.",
+	"vpn_rack": {"name": "Signal scrambler", "desc": "Lose 4 more Heat overnight.",
 		"price": 1100, "status_req": 2, "category": "functional", "style": 5, "effect": {"cool": 4}},
-	"server_closet": {"name": "Server Closet", "desc": "Rent out spare compute. +$20/day.",
+	"server_closet": {"name": "Relay cabinet", "desc": "Sell signal time. +$20 per active shift.",
 		"price": 1600, "status_req": 2, "category": "functional", "style": 8, "effect": {"income": 20}},
 	# --- cosmetic (pure Style) ---
-	"potted_palm": {"name": "Potted Palm", "desc": "A small living thing. It's a start.",
+	"potted_palm": {"name": "Bucket palm", "desc": "A palm in a retired fire bucket.",
 		"price": 90, "status_req": 0, "category": "cosmetic", "style": 5, "effect": {}},
-	"band_posters": {"name": "Band Posters", "desc": "Cover the water stains.",
+	"band_posters": {"name": "Tunnel gig posters", "desc": "A souvenir from the last show on the line.",
 		"price": 140, "status_req": 0, "category": "cosmetic", "style": 7, "effect": {}},
-	"shag_rug": {"name": "Shag Rug", "desc": "Ties the room together.",
+	"shag_rug": {"name": "Carriage runner", "desc": "A strip of first-class carpet for cold tiles.",
 		"price": 280, "status_req": 0, "category": "cosmetic", "style": 9, "effect": {}},
-	"neon_sign": {"name": "Neon Wall Sign", "desc": "Your handle in glowing tubes.",
+	"neon_sign": {"name": "Neon nameplate", "desc": "Put your handle up in lights.",
 		"price": 650, "status_req": 1, "category": "cosmetic", "style": 14, "effect": {}},
-	"jelly_tank": {"name": "Jellyfish Tank", "desc": "Hypnotic. Low maintenance. Pricey.",
+	"jelly_tank": {"name": "Tide tank", "desc": "A little piece of the bay behind glass.",
 		"price": 1800, "status_req": 3, "category": "cosmetic", "style": 18, "effect": {}},
-	"arcade_cab": {"name": "Arcade Cabinet", "desc": "A whole machine, just to flex.",
+	"arcade_cab": {"name": "Platform arcade", "desc": "A rescued cabinet. Play after reopening the café arcade.",
 		"price": 2600, "status_req": 4, "category": "cosmetic", "style": 22, "effect": {}},
 }
 
