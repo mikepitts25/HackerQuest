@@ -1,0 +1,692 @@
+{
+  "sourceRevision": "919421daa4cc67afc6fb167562b4034b8207fb4c",
+  "engine": "4.7.2.stable.official.ed1daf0bf",
+  "legacyScripts": {
+    "fun_pass": [
+      "SMOKE TEST PASSED",
+      "STREET CACHE TEST PASSED",
+      "MODERN UI TEST PASSED",
+      "FUN PASS PREVIEW PASSED",
+      "MODERN UI PREVIEW PASSED"
+    ],
+    "local_work": [
+      "LOCAL WORK TEST PASSED",
+      "LOCAL WORK PREVIEW PASSED"
+    ]
+  },
+  "preview": {
+    "stageCount": 69,
+    "failureCount": 0,
+    "assertionCount": 67079,
+    "countedStages": 61,
+    "captureCount": 535,
+    "captureSizes": {
+      "720x1280": 307,
+      "392x852": 55,
+      "360x640": 109,
+      "600x800": 52,
+      "800x450": 1,
+      "1080x1440": 6,
+      "588x1280": 5
+    },
+    "stages": {
+      "import": {
+        "passMarker": true
+      },
+      "smoke": {
+        "passMarker": true
+      },
+      "cache": {
+        "passMarker": true
+      },
+      "ui": {
+        "passMarker": true
+      },
+      "keyboard": {
+        "passMarker": true,
+        "checks": 134
+      },
+      "aspect": {
+        "passMarker": true,
+        "checks": 4339
+      },
+      "type": {
+        "passMarker": true,
+        "checks": 1649
+      },
+      "work": {
+        "passMarker": true
+      },
+      "bench": {
+        "passMarker": true,
+        "checks": 2604
+      },
+      "storefront": {
+        "passMarker": true,
+        "checks": 1579
+      },
+      "arcade": {
+        "passMarker": true,
+        "checks": 2621
+      },
+      "rewards": {
+        "passMarker": true,
+        "checks": 68
+      },
+      "rules": {
+        "passMarker": true,
+        "checks": 9745
+      },
+      "patches": {
+        "passMarker": true,
+        "checks": 5622
+      },
+      "balance": {
+        "passMarker": true,
+        "checks": 482
+      },
+      "bay": {
+        "passMarker": true,
+        "checks": 14
+      },
+      "practice": {
+        "passMarker": true,
+        "checks": 67
+      },
+      "routes": {
+        "passMarker": true,
+        "checks": 202
+      },
+      "neighborhoods": {
+        "passMarker": true,
+        "checks": 1033
+      },
+      "undercity": {
+        "passMarker": true,
+        "checks": 263
+      },
+      "platform": {
+        "passMarker": true,
+        "checks": 494
+      },
+      "street_life": {
+        "passMarker": true,
+        "checks": 469
+      },
+      "bells": {
+        "passMarker": true,
+        "checks": 156
+      },
+      "rest": {
+        "passMarker": true,
+        "checks": 77
+      },
+      "repairs": {
+        "passMarker": true,
+        "checks": 3638
+      },
+      "risk": {
+        "passMarker": true,
+        "checks": 80
+      },
+      "atmosphere": {
+        "passMarker": true,
+        "checks": 7
+      },
+      "audio": {
+        "passMarker": true,
+        "checks": 307
+      },
+      "windowrules": {
+        "passMarker": true,
+        "checks": 351
+      },
+      "services": {
+        "passMarker": true,
+        "checks": 187
+      },
+      "saves": {
+        "passMarker": true,
+        "checks": 155
+      },
+      "operators": {
+        "passMarker": true,
+        "checks": 529
+      },
+      "style": {
+        "passMarker": true,
+        "checks": 292
+      },
+      "voices": {
+        "passMarker": true,
+        "checks": 671,
+        "route": "VVVVVV",
+        "background": "coder",
+        "day": 2,
+        "fights": 8,
+        "losses": 0
+      },
+      "fares": {
+        "passMarker": true,
+        "checks": 690,
+        "route": "$$$$$$",
+        "background": "coder",
+        "day": 2,
+        "fights": 8,
+        "losses": 0
+      },
+      "runner": {
+        "passMarker": true,
+        "checks": 718,
+        "route": "V$$V$V",
+        "background": "runner",
+        "day": 2,
+        "fights": 8,
+        "losses": 0
+      },
+      "face": {
+        "passMarker": true,
+        "checks": 629,
+        "route": "$VV$V$",
+        "background": "face",
+        "day": 1,
+        "fights": 8,
+        "losses": 0
+      },
+      "scrapper": {
+        "passMarker": true,
+        "checks": 713,
+        "route": "$$$$$$",
+        "background": "scrapper",
+        "day": 2,
+        "fights": 8,
+        "losses": 0
+      },
+      "screens": {
+        "passMarker": true,
+        "checks": 4438
+      },
+      "patch_views": {
+        "passMarker": true,
+        "checks": 5657
+      },
+      "print": {
+        "passMarker": true,
+        "checks": 1674
+      },
+      "portraits": {
+        "passMarker": true,
+        "checks": 39
+      },
+      "walking": {
+        "passMarker": true,
+        "checks": 1153
+      },
+      "scenes": {
+        "passMarker": true
+      },
+      "controls": {
+        "passMarker": true
+      },
+      "focus": {
+        "passMarker": true,
+        "checks": 142
+      },
+      "gigs": {
+        "passMarker": true
+      },
+      "instruments": {
+        "passMarker": true,
+        "checks": 2619
+      },
+      "merchandise": {
+        "passMarker": true,
+        "checks": 1594
+      },
+      "cabinet": {
+        "passMarker": true,
+        "checks": 1016
+      },
+      "encounters": {
+        "passMarker": true,
+        "checks": 193
+      },
+      "legacy": {
+        "passMarker": true,
+        "checks": 159
+      },
+      "profiles": {
+        "passMarker": true,
+        "checks": 536
+      },
+      "looks": {
+        "passMarker": true,
+        "checks": 78
+      },
+      "style_images": {
+        "passMarker": true,
+        "checks": 311
+      },
+      "letters": {
+        "passMarker": true,
+        "checks": 168
+      },
+      "overnight": {
+        "passMarker": true,
+        "checks": 78
+      },
+      "passages": {
+        "passMarker": true,
+        "checks": 293
+      },
+      "platform_views": {
+        "passMarker": true,
+        "checks": 513
+      },
+      "residents": {
+        "passMarker": true,
+        "checks": 506
+      },
+      "stations": {
+        "passMarker": true,
+        "checks": 3668
+      },
+      "pursuit": {
+        "passMarker": true,
+        "checks": 81
+      },
+      "weather": {
+        "passMarker": true,
+        "checks": 10
+      },
+      "storage": {
+        "passMarker": true,
+        "checks": 69
+      },
+      "radio": {
+        "passMarker": true,
+        "checks": 314
+      },
+      "windows": {
+        "passMarker": true,
+        "checks": 363
+      },
+      "sightlines": {
+        "passMarker": true,
+        "checks": 17
+      },
+      "rematch": {
+        "passMarker": true,
+        "checks": 70
+      },
+      "campaign": {
+        "passMarker": true,
+        "checks": 735,
+        "route": "VVVVVV",
+        "background": "coder",
+        "day": 2,
+        "fights": 8,
+        "losses": 0
+      }
+    },
+    "execution": {
+      "headlessIncludingImport": 38,
+      "renderedMetal": 31,
+      "temporarySaveProfiles": true,
+      "nativeHostInputIsolatedDuringRendering": true,
+      "testInput": "Godot viewport events and simulated touch, keyboard and controller input",
+      "physicalDevice": false
+    }
+  },
+  "productionPack": {
+    "sha256": "0b3e32ecf8bff58a6948a626f7565af33b98d8a9b7d06fe680adce0d8c30b0dc",
+    "passed": true,
+    "checks": 4270,
+    "stages": {
+      "boot": {
+        "passMarker": true
+      },
+      "style": {
+        "passMarker": true,
+        "checks": 292
+      },
+      "voices": {
+        "passMarker": true,
+        "checks": 669,
+        "route": "VVVVVV",
+        "background": "coder",
+        "day": 2,
+        "fights": 8,
+        "losses": 0
+      },
+      "fares": {
+        "passMarker": true,
+        "checks": 688,
+        "route": "$$$$$$",
+        "background": "coder",
+        "day": 2,
+        "fights": 8,
+        "losses": 0
+      },
+      "arcade": {
+        "passMarker": true,
+        "checks": 2621
+      }
+    },
+    "renderedChecks": 12993,
+    "renderedCaptures": 108,
+    "matchingSourceCaptures": 58,
+    "rendered": {
+      "operators_test": {
+        "passMarker": true,
+        "checks": 536,
+        "captures": 7,
+        "matchingSourceCaptures": 7,
+        "differentCaptures": [],
+        "screenDigests": {
+          "operators_360.png": "fbb444c1e26969b6850f4760941e080cc6441b3457ca70ae62a3fc2d3d6c9a3d",
+          "operators_393.png": "04b18b011b4973518e26980ed26fe9e6c1801cf28288b6279a51ddf90f9d21f6",
+          "operators_600.png": "cfffc787b84ada5a8fb530a57d8b1bcd8aad320decd9a6ee2d98f7beaffba644",
+          "operators_bad.png": "6c2a2a8f9e181e577710ad98e1064dfaaa1f74f760032a16c0955ee4644ae78a",
+          "power_missed.png": "9008cb561b36ad996df934c594e30aece257d6feff36abc1d10b023ff19a1d34",
+          "power_partial.png": "5bb4351a6b7d436f7d4a40e71784b3e7334e928dbbf3e02bc78593e848ab81e7",
+          "power_trip.png": "5db81acddaf91ca36491a1e37a905efd64a7a19dfca2df30179bcff9d32fb879"
+        }
+      },
+      "patch_checks": {
+        "passMarker": true,
+        "checks": 5657,
+        "captures": 37,
+        "matchingSourceCaptures": 36,
+        "differentCaptures": [
+          "patch_rescued.png"
+        ],
+        "screenDigests": {
+          "ai_datacenter tall_deep.png": "348209a6b13e34b0021528af6a4d3898edac23c93e73ed92e43879149052e7f9",
+          "bank_core tall_deep.png": "e5819e14e9e94026bab12d45757100f5254823b6c37794f11e75667c7ee0a189",
+          "city_power_grid compact_deep.png": "c228b93a1a5a027efecd90b47dcec0cdb4e07b71a4d375e07bb3cbbaeeaf4d67",
+          "coffee_shop_router tall_deep.png": "07484aba97922b6a3b8f1e0b260c903ff5e899185df0e661730ab79104672a90",
+          "corp_mail_relay tablet_deep.png": "befa6472b1559f05b4a5607d57d419fc34df0415966636bb7d98621acca8aa89",
+          "crypto_kiosk tall_deep.png": "d61fe78ba474fbe491826c6c9f267c1792285259bd3f6fb05afb541b8d0f38c5",
+          "darknet_market compact_deep.png": "18641a0fb104dda57c8e470391278e51708ba49dbe91a08b8997b7a79f4a58f8",
+          "motherlode_vault tablet_deep.png": "1e9af4cfa15cbc93af7598ff298555c2f6948207b5d9158bed6b6108eb7986e6",
+          "old_nas_box tablet_deep.png": "74dcc45d790e03c7d134c98a06923948aa332819ac725ef2e5aaa60bc60301db",
+          "parking_meter_node compact_deep.png": "240711493b7f5ed9158b433b44884ffc13b7032611787d456dbbafd3ad47a36e",
+          "patch_ai_datacenter.png": "09a39efedde1df27c7971307844a842eafa50ca6658151893b38ca08b63f91bb",
+          "patch_bank_core.png": "0a1f1a6f3f321f086f0a7c8b0e8725cfb844b97f38910bc214bbe15835a3b3df",
+          "patch_coffee_shop_router.png": "16725c3b10674ad6825d77e26ffb86de1166fe3892ef83a6e624f7840d895cbd",
+          "patch_corp_row.png": "d5740043dd14051a4654f98d65d8f5238d43b15ee6949a7a5cbd423467046d06",
+          "patch_crypto_kiosk.png": "d5481ce41d55f5789ed26ae4fce36cc6527d5aadf8e616d9225877ba27722691",
+          "patch_darknet.png": "00f27f305e5262d84bc758082c0370940f5f21ed0e6fd04145f59f727b11a257",
+          "patch_darknet_market.png": "5757e109eb2dab271a12e799b435f32b4f055411b54e41fba03ad6b1d0055d10",
+          "patch_desk.png": "412cbb3379a0193fb9633a7c3b2f415e797be212d7bccd4fd5a4adba33401078",
+          "patch_drowned_quarter.png": "a3ee72b16aba66dae105d8a99d5a43ed46008e6176b37e1d374e4f5690506b96",
+          "patch_expanded.png": "253c2541fc4a5486e89fbad95c1dc54c108aa00d8babf82d6f65653533b9884e",
+          "patch_hold_alarm.png": "7a28251ad9f248730ed71a82cc4732d72a73b52676ee2cb07db1a08cdfdfcfc0",
+          "patch_hold_ticket.png": "ac14bfddd0728c9d15b460b0d821f69fab8752b515b6fef36211abd7a6baff47",
+          "patch_idle.png": "39408687541efa0b81c030456888086d8e1f0bcdf2a60d32cce84beb9e248896",
+          "patch_market.png": "8669c908c2f0c733c10adf02a56ca237a412387ff81874f6208d3d3d963f8fa8",
+          "patch_motherlode_vault.png": "31c5949cca2ac601643f77b8bdc8ce5aa92ec30bcc71896dfa55ab69dbcc5e16",
+          "patch_plaza.png": "e13cb3b1663c078aeeb01bf40b565f4689a2d50f9b65812aaf4470e8b4dd2d59",
+          "patch_reject.png": "cea3eed4d5f5769b573da03da6381724114f5d02075e81c84659599922c323c4",
+          "patch_rescued.png": "1a9ea5b542e583cdef0442bf30ef33f3e13cef78689b9ff8b29605b1947a9b99",
+          "patch_review.png": "26ea7b1dbc6c54a45bab0f58ee4112eef0938f973a9a0cdbe018b95e15d145cf",
+          "patch_smart_billboard.png": "3b99e1efcf2dcbd7261a4a1245ea4d25895afa1378446fe5c8e25bee3a3c467b",
+          "patch_station2.png": "c2877e6ed1d640862d502ddf79db51c6707fb0cb3b48f12812697d44e13ba53d",
+          "patch_station4.png": "f55a3253196edfd397d11001e545c56aab9a099a413b682b6f565ebd6f9cb39f",
+          "patch_station6.png": "9585b4240c516d875a28cc4f9963102d0942030b94fba783a14ed401d8123662",
+          "patch_underpass.png": "9663c061983f0fda957e1e073ae8ec7eb97cebcb192e77af1d59a00a794de6a1",
+          "patch_write.png": "e9ec21bfa9010f85397ad538205efef2f5d6cbb2fd14cc297afe1487e2306290",
+          "satellite_uplink tablet_deep.png": "ca28d552106d5561ca80aa132eb5fe4aecd370fc7f70affbf79b3d657e9c9d30",
+          "smart_billboard compact_deep.png": "39b008bd0a3f32374fd3009dbda702384790c47987bc2b88473f0abd0a1ad435"
+        }
+      },
+      "workbench_test": {
+        "passMarker": true,
+        "checks": 2619,
+        "captures": 15,
+        "matchingSourceCaptures": 0,
+        "differentCaptures": [
+          "work_customer.png",
+          "work_dial.png",
+          "work_miss.png",
+          "work_packets.png",
+          "work_quote.png",
+          "work_rack.png",
+          "work_rack392.png",
+          "work_rack600.png",
+          "work_reply.png",
+          "work_resume.png",
+          "work_retry.png",
+          "work_rollover.png",
+          "work_rollover392.png",
+          "work_rollover600.png",
+          "work_shop.png"
+        ],
+        "screenDigests": {
+          "work_customer.png": "1a2a793a441c36ab134f1ba9ed5d86ce2ee1f60d2b5641c06485fcf4849d57da",
+          "work_dial.png": "e43aa6f5e8e8683942492846eba20eec0f619056ccebc09e011716d30293f364",
+          "work_miss.png": "57ef08ee7edfc7ddc280b5262eb8ec0b693c2ce196237b8dfd36877d1db936d9",
+          "work_packets.png": "87631aaa761ac5bec10801ca3bb1df53825e15fc0467b1ada0780e2721c5c476",
+          "work_quote.png": "663604d5ee5a95e75a6ef5f2d6554b826ea73d36e44df6cf1a7da099157087bb",
+          "work_rack.png": "3cd8ae71b2ca0e9944cc009fdc1a517b321cf9341d7b7813213bbefa5398c98c",
+          "work_rack392.png": "84b4edb109d64372ea596c9b63fe7e096a1ed211cd9badb19c246f8c911186b1",
+          "work_rack600.png": "7cebe276d2076724afb57e3f7980380933b01d738f4e87a8c4979c8165b55ef7",
+          "work_reply.png": "070b6ea5f14bcf1b553c4bd241c6af4b7f750057bee52bd309885d1f045a0f07",
+          "work_resume.png": "1575b1e80425d277334a937f453bfb9b9133d352b3940a9b880bb42c647239bb",
+          "work_retry.png": "c042d8caa9c16b11d8c3a1f5479a220c0ef5ca0d90ae078e8875f8a7480da10e",
+          "work_rollover.png": "b6a45d62959a25e4c7b7062123f1242c12a8f3f4fb96ae87b16ecaa3255e0389",
+          "work_rollover392.png": "10b6da551e799ae2e8276886b24303fcd6a34717fee6f9c6dceff1e1c775a87f",
+          "work_rollover600.png": "ea2b82affe9586307372e1b876a0701036bb1ed6129edd6916c5be15add9fb3f",
+          "work_shop.png": "cf5b7aae7bf27026213f80383921f3dbcb2a6c9b8c4c00fdd913ec8be18879d9"
+        }
+      },
+      "platform_repairs_test": {
+        "passMarker": true,
+        "checks": 513,
+        "captures": 19,
+        "matchingSourceCaptures": 0,
+        "differentCaptures": [
+          "bill.png",
+          "compact_fittings.png",
+          "compact_repairs.png",
+          "fittings.png",
+          "offer.png",
+          "platform_1.png",
+          "platform_2.png",
+          "platform_3.png",
+          "seed_jar.png",
+          "shop_corp_row.png",
+          "shop_darknet.png",
+          "shop_drowned_quarter.png",
+          "shop_market.png",
+          "shop_plaza.png",
+          "shop_underpass.png",
+          "tablet_fittings.png",
+          "tablet_repairs.png",
+          "tall_fittings.png",
+          "tall_repairs.png"
+        ],
+        "screenDigests": {
+          "bill.png": "f6d21d62bd21812b021fb89e6cd9b6a4f62bc2e78292c925b7c76af343d7eab6",
+          "compact_fittings.png": "c1888e31a8b448e22de7325f1faf50cd84e4d148cbcf8e4fe65fbd971a921494",
+          "compact_repairs.png": "c654f49abc863b01b220761889b018e2865633a448e43d8e4c8c2be6255485ed",
+          "fittings.png": "37a4d56879542b683a3bbc3623044177cf45aa3d021373b0bc3cbbafecf53a66",
+          "offer.png": "a28f188882fbdf2229fdb6e382c56fa3b3a0db0c7a0b52ca64ff1879fda03dbc",
+          "platform_1.png": "5a9f7f70d9e1f626781d258eb871de21f57b0320db6a90b591786c2a37e2a2e8",
+          "platform_2.png": "c55cf760fe8305aa2c3921111a8e842919afd5398443d346b2e741b14bd4539c",
+          "platform_3.png": "0a836018c4593b312a140ffae93135efe5ff2d35c34b07d751bd605db6db310f",
+          "seed_jar.png": "e36cdc44f92abf7ad802eb17b968b55ee9c3b65838536596e58ee2a2d1acd0d0",
+          "shop_corp_row.png": "16b98b8856b5ab14ac83bab5f7934c8f30831a6e7ce11a173a73981a5cd8cf8f",
+          "shop_darknet.png": "73af3da2ef58d8ab3786678688a12619f09fc81faf1ccd60316e8bf167af0294",
+          "shop_drowned_quarter.png": "620784a24eace3130870fc7a566c4341ff8548cd5ae9d7b4ded15f9f83518f56",
+          "shop_market.png": "883f15e05736935d18fa8cde20e4f612b5f121f461351bf6111c75785558af89",
+          "shop_plaza.png": "138eb5c6f505b840c4f9a048a2beaac2c019754d353ee8f3217eff26eea26101",
+          "shop_underpass.png": "2cb6a89a6d7654b4192c968d9eba0bbc1eedd65ddf7bb6e8d605bda47521def0",
+          "tablet_fittings.png": "da8ff4d2a7ef0b034501fe9885e51204c008493f7c590f07a260c40995b8442f",
+          "tablet_repairs.png": "7a4edd0dee549f25d7ede16fdd49ee169df96c65860f6b6e32ee4607686e84c9",
+          "tall_fittings.png": "808de5141c5f65c7cd865857e75834d96514328a7c8e974c4b649e82bd3ff337",
+          "tall_repairs.png": "f1ea97e3f9e6baa30fb03a4c738c9dc8e76c765da13f73f70c03954ff3975f8c"
+        }
+      },
+      "projects_test": {
+        "passMarker": true,
+        "checks": 3668,
+        "captures": 30,
+        "matchingSourceCaptures": 15,
+        "differentCaptures": [
+          "after_project0.png",
+          "after_project1.png",
+          "after_project2.png",
+          "after_project3.png",
+          "after_project4.png",
+          "after_project5.png",
+          "before_project0.png",
+          "before_project1.png",
+          "before_project2.png",
+          "before_project3.png",
+          "before_project4.png",
+          "before_project5.png",
+          "firstlight.png",
+          "morning_plaza.png",
+          "restored_at_night.png"
+        ],
+        "screenDigests": {
+          "after_project0.png": "f91abfb7d19802526294f22728e75d482a14cca6f2fae07044b0054e3e375924",
+          "after_project1.png": "0288ae108e3d8466e841de571d5fe00ab8aba4b1aafaca7fb6e3abb8fd285998",
+          "after_project2.png": "cfd99199cbd64b035de27ca5503e64fd69983ea052bc4c685dc5d13afbc7dad0",
+          "after_project3.png": "596e8382ccdacc233ce5eebb272c0ae92520f74bc795e045c6c7d032f82f15c6",
+          "after_project4.png": "bbd3af6dd462d7e02bf7b8ee9f12d74089e9fc5ec0a523117f80a7e64321a4f9",
+          "after_project5.png": "71032012b03340f95590089abb4b6de4f0f2402c5d9f816197e13b4974076365",
+          "before_project0.png": "ffca543d97a42bda1ae7d45590ab66ea0df93fc9240cbe816bf4c02669d93c4d",
+          "before_project1.png": "8f88184e4b36a9e02ebcbfc82f717fb2fd04ec8eb1350ef4cbb90fe594922750",
+          "before_project2.png": "1e1bd58316bba6e5eb2567f4177c90e7492e773c0ea6c20005e228d22c3cd95b",
+          "before_project3.png": "014efc83a4a3a7887ce541a07be661c2002adb049db1a65e14bcc4866b2fb3e5",
+          "before_project4.png": "3d64013ae1ec731871a07e350149c5117404fa2e06e2eafe9935320b7f05c671",
+          "before_project5.png": "6f4c2ac9efaed791499bd2ce1a40888a81cd0d097e6e523d5df03a0884059079",
+          "boot_failed.png": "c57ec1af1e618923e1a8bc51f56176959cf2a14dd5efcb243d9de64242d48198",
+          "boot_preview.png": "5d9e37377a5c132e5b0bbd80e76a45afe8ecc6adb60015a862ed9606651ea21b",
+          "city_works.png": "40beb7eb53eda34cd40251df49502421d9cd8e1d160bc245eb7a85a21b8d2a32",
+          "firstlight.png": "2397c27c600daba67a5b58240b875f1d9b08afeb5414267c94d5dcfeab2e1800",
+          "fully_lit.png": "a145f4ae7b9275abf7761097a322d85691596b0bb7708efed107a6aaf6612ba6",
+          "morning_plaza.png": "30f08cda85cc48cbbece008d3fce64604a6b7651f4e0ad2901bc8055ecb11f22",
+          "panel0.png": "57645955f386161d166f0434bac9e40401f182a0786e27f6f0e167bbac43ff17",
+          "panel1.png": "b0ccc0129511a6a4a79d7ef17b715d180881d08cbdf0cf5ad4b03c7fe143364e",
+          "panel2.png": "b69e8ad5dbc9fbc673ad168501050278e1c4ac2ac546d86bab3433997fae7c28",
+          "panel3.png": "3d81b7b5ee67f5223871a5c417102c203179e427a7aeb4880544f9fe0babc99b",
+          "panel4.png": "3879a4b0dc2762bd1d53d87e8002ca3df583e244de24561a30226e6511c820d2",
+          "panel5.png": "e6e4111650d9c328e76d96a8463cc183ee77303475c06520c844aace7eaf3fba",
+          "project_confirm.png": "164e68deacd3c3aaf598fbac9c3e2eb9d86ffb905cd0b91f3a9739e7630a199e",
+          "ram_360.png": "dc4e05553014d7bba890d622407d0f64a35c8250a05622da6460a7d4af0f621c",
+          "ram_393.png": "fadcb9b2994045a3d3f92a4813da90809ee7f3c8b78899867078e51e23a49985",
+          "ram_600.png": "642032d8d392c3b5608ef5780967988e9d8a0dacf89d8308be905b52f08e1b39",
+          "restored_at_night.png": "d2ec2fcbef2ff858387a7932f0f2876de1288290cbd6ac7f23f4ae4a58eaa5ef",
+          "station_office.png": "0879dbb0185c88ed50e906700b69302fb75a4c96470ca4f338c3a649553fb426"
+        }
+      }
+    },
+    "exportInventory": {
+      "recordedFiles": 601,
+      "changedRuntimeScripts": 82,
+      "compiledWithPathRemaps": true,
+      "addedMediaImports": 25,
+      "mediaPayloadsPresent": true,
+      "newAudio": 18,
+      "newAtlases": 7,
+      "standbyShader": true,
+      "developmentPaths": []
+    }
+  },
+  "releaseHarness": {
+    "pack": "Extracted from the signed IPA, run with Godot 4.7.2 on macOS. No changes to the game pack.",
+    "profiles": "Private, disposable user data directories. External test scripts assert the path before writing.",
+    "source": "A Git archive of the release revision. Native macOS events excluded for rendered automation.",
+    "runtimeChanges": false
+  },
+  "crossVersion": {
+    "passMarker": true,
+    "checks": 61,
+    "environment": "Two successive launches of game packs extracted from the retained signed IPAs in a private macOS Godot data directory. Three test profiles, including a late-game fixture with seeded resources.",
+    "stepsByBuild": {
+      "build3": {
+        "passMarker": true,
+        "checks": 25,
+        "steps": [
+          "Empty slot 0",
+          "Reserve 0",
+          "Create Rain",
+          "Found a legacy route",
+          "Restore legacy taps",
+          "Checkpoint 0",
+          "Empty slot 1",
+          "Reserve 1",
+          "Create Sky",
+          "Found a legacy route",
+          "Restore legacy taps",
+          "Checkpoint 1",
+          "Empty slot 2",
+          "Reserve 2",
+          "Create Octopus",
+          "Found a legacy route",
+          "Save the conductor's voice",
+          "Buy old housing, a bed and a laptop",
+          "Solve the old City Works board",
+          "Earn parts price in build 3",
+          "Prepare completed desk route",
+          "Pay for a legacy field job",
+          "Finish first cable step",
+          "Reveal an implant clue",
+          "Checkpoint 2"
+        ],
+        "version": "1.0.0",
+        "build": "3",
+        "packSha256": "dcb92167fd0841f173498d0b095b965a81332c6a1b4e9dfc3ee7b9ceafa0e7e4"
+      },
+      "build4": {
+        "passMarker": true,
+        "checks": 36,
+        "steps": [
+          "All three build 3 slots are visible",
+          "Load operator 0",
+          "Keep money, resources, day and reputation",
+          "Keep equipment, preferences, appearance and furniture",
+          "Returning player can skip opening",
+          "No change to completed decisions",
+          "Partial and verified decisions restore separately",
+          "Reopen converted draft",
+          "Reject unfinished claim",
+          "Other slot bytes untouched",
+          "Load operator 1",
+          "Keep money, resources, day and reputation",
+          "Keep equipment, preferences, appearance and furniture",
+          "Returning player can skip opening",
+          "No change to completed decisions",
+          "Partial and verified decisions restore separately",
+          "Reopen converted draft",
+          "Collect chosen fare",
+          "No duplicate fare",
+          "Other slot bytes untouched",
+          "Load operator 2",
+          "Keep money, resources, day and reputation",
+          "Keep equipment, preferences, appearance and furniture",
+          "Returning player can skip opening",
+          "No change to completed decisions",
+          "Penthouse becomes Night garden with fittings intact",
+          "Saved voice, rig and implant survive",
+          "Parts discount remains available",
+          "Completed desk route ready to review with full pay",
+          "Paid cable job resumes at second packet with revealed clue",
+          "Retry and save converted job",
+          "No second energy or cash charge",
+          "Recover packet 2",
+          "Recover packet 3",
+          "Receive the original job payment",
+          "Single payout and saved station discount across reload"
+        ],
+        "version": "1.0.0",
+        "build": "4",
+        "packSha256": "0b3e32ecf8bff58a6948a626f7565af33b98d8a9b7d06fe680adce0d8c30b0dc"
+      }
+    }
+  }
+}

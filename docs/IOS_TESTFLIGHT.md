@@ -6,9 +6,10 @@ Apple team: Colibri Code LLC (`33YM89B48D`)
 Distribution profile: `HackerQuest App Store Colibri`
 Internal audience: `Internal iPhone Testing`
 
-[Night Line 1.0.0, build 3](qa/testflight-1.0.0-3/README.md) reached internal
-TestFlight with the revised first call and operator creator. Earlier receipts
-remain in [build 2](qa/testflight-1.0.0-2/README.md) and
+[Night Line 1.0.0, build 4](qa/testflight-1.0.0-4/README.md) reached internal
+TestFlight with the Platform 4B opening, subway home and new hacking puzzles.
+Earlier receipts remain in [build 3](qa/testflight-1.0.0-3/README.md),
+[build 2](qa/testflight-1.0.0-2/README.md) and
 [build 1](qa/testflight-1.0.0-1/README.md). Local release files live
 under the ignored `build/ios/` directory. Keep the latest signed archive and
 IPA, with compressed symbols for earlier releases.
@@ -46,7 +47,10 @@ IPA, with compressed symbols for earlier releases.
    Record the IPA SHA-256. Use `tools/check_night_line_pack.sh` on the extracted
    pack to boot, finish both campaign extremes, and play One Credit in a
    temporary profile. Keep all private keys outside the repository.
-8. Validate with Apple, upload once, retain the delivery receipt, and poll that
+8. Check for an existing delivery before uploading. Xcode export can reserve
+   an `AWAITING_UPLOAD` record. Match its ID to the export log and inspect the
+   uploaded files. If the IPA has already arrived, follow that delivery.
+9. Validate with Apple, upload once, retain the delivery receipt, and poll that
    exact build until processing is `VALID`. Read back its internal-group
    membership, tester count, beta state and exact What to Test notes.
    Check eligible internal accounts against the live team list. Verify

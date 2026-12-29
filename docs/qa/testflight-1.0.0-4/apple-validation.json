@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "build": "4",
+  "ipaSHA256": "397304d0fcc03842277963cf11effd38c9892e656ae606d42347cb2f615c6bea",
+  "completed": "2026-12-29T10:50:24.237Z",
+  "operation": "validate",
+  "success": true,
+  "exitCode": 0,
+  "resumeFileWarning": false,
+  "toolVersion": "27.30.2 (2.1)"
+}

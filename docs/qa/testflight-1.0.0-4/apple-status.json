@@ -1,0 +1,42 @@
+{
+  "recordedAt": "2026-12-29T11:02:33.673Z",
+  "appId": "6830754925",
+  "bundleId": "com.colibricodellc.hackerquest",
+  "version": "1.0.0",
+  "build": "4",
+  "buildId": "bde298ae-f219-440b-8778-7e86b6efe2e9",
+  "deliveryId": "bde298ae-f219-440b-8778-7e86b6efe2e9",
+  "uploadedDate": "2026-12-29T03:00:28-08:00",
+  "expirationDate": "2027-03-29T04:00:28-07:00",
+  "processingState": "VALID",
+  "expired": false,
+  "buildAudienceType": "INTERNAL_ONLY",
+  "usesNonExemptEncryption": false,
+  "testerNotesVerified": true,
+  "testerNotesSha256": "56d00bef7dc252f04201fc037d413af6f79deddc544a74d51a922822468233eb",
+  "internalGroup": {
+    "id": "69c08bb1-f1ae-405c-afee-9cfc646a1bde",
+    "name": "Internal iPhone Testing",
+    "publicLinkEnabled": null,
+    "hasAccessToAllBuilds": true,
+    "isInternalGroup": true,
+    "testerCount": 3,
+    "buildAssigned": true
+  },
+  "beta": {
+    "autoNotifyEnabled": true,
+    "internalBuildState": "IN_BETA_TESTING",
+    "externalBuildState": "NOT_APPLICABLE"
+  },
+  "ready": true,
+  "testerStates": {
+    "INVITED": 2,
+    "INSTALLED": 1
+  },
+  "accountsWithAppAccess": 3,
+  "groupMatches": 3,
+  "uploadState": "COMPLETE",
+  "uploadErrors": 0,
+  "uploadWarnings": 0,
+  "lastReadback": "2026-12-29T11:02:44.243Z"
+}
