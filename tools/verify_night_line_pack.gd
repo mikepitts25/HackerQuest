@@ -46,6 +46,18 @@ func _check() -> void:
 			"assets/audio/music/red_envelopes.ogg","assets/audio/music/undertow.ogg",
 			"assets/audio/music/carbon_copy.ogg","assets/audio/music/cold_storage.ogg",
 			"assets/audio/music/phosphor.ogg","assets/audio/music/float_lights.ogg",
+			"assets/audio/music/night_bus.ogg","scripts/nightline/bus/stop.gd","scripts/nightline/bus/timetable.gd",
+			"scripts/nightline/bus/salon.gd","scripts/nightline/bus/punch_desk.gd","scripts/nightline/bus/casebook.gd",
+			"scripts/nightline/shore/crew_calls.gd","scripts/combat/reinforcements.gd",
+			"assets/nightline/bus/riders.png","assets/nightline/bus/runs.png","assets/nightline/bus/weather.png",
+			"assets/nightline/bus/couplet.gdshader","assets/nightline/bus/window.gdshader",
+			"assets/audio/voice/shelter_oona.mp3","assets/audio/voice/shelter_kit.mp3",
+			"assets/audio/voice/shelter_del.mp3","assets/audio/voice/shelter_yuzu.mp3",
+			"assets/audio/voice/shelter_nils.mp3","assets/audio/voice/shelter_saff.mp3",
+			"assets/audio/voice/shelter_remy.mp3","assets/audio/voice/shelter_han.mp3",
+			"assets/audio/voice/shelter_zia.mp3","assets/audio/voice/shelter_walt.mp3",
+			"assets/audio/voice/shelter_fern.mp3","assets/audio/voice/shelter_dot.mp3",
+			"assets/audio/voice/shelter_dex.mp3","assets/audio/voice/shelter_punch.mp3",
 			"assets/audio/voice/bea_find.mp3","assets/audio/voice/min_find.mp3",
 			"assets/audio/voice/rafi_find.mp3","assets/audio/voice/vera_find.mp3",
 			"assets/audio/voice/kiko_find.mp3","assets/audio/voice/alma_find.mp3",
@@ -72,7 +84,7 @@ func _check() -> void:
 			printerr("ERROR: Missing resource ",entry)
 			quit(1)
 			return
-	if not FileAccess.file_exists("res://assets/fonts/OFL.txt") or ResourceLoader.exists("res://tests/campaign_test.gd"):
+	if not FileAccess.file_exists("res://assets/fonts/OFL.txt") or ResourceLoader.exists("res://tests/campaign_test.gd") or ResourceLoader.exists("res://tests/bus_driver.gd"):
 		printerr("ERROR: Export filters failed.")
 		quit(1)
 		return

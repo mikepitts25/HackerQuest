@@ -173,7 +173,7 @@ static func plan(state: Node, here: String) -> Dictionary:
 static func opens_menu(key: String, dest: Area3D) -> bool:
 	if not is_instance_valid(dest): return false
 	var host := dest.get_parent()
-	return key.begins_with("post_") or key.begins_with("tide_") or key in ["relay","desk","contracts","pawn","rig","riot","r10t_final","trunk","bed","postscript"] \
+	return dest.has_meta("bus_rider") or key.begins_with("post_") or key.begins_with("tide_") or key in ["night_bus","relay","desk","contracts","pawn","rig","riot","r10t_final","trunk","bed","postscript"] \
 		or key in GameData.RIOT_CREW_BY_DISTRICT.values() or host.is_in_group("work_source") \
 		or host.get_meta("local_work",false)==true or (dest is CityInteraction and key in dest.job_ids)
 

@@ -133,6 +133,7 @@ func _machines() -> void:
 
 func _rounds() -> void:
 	_fresh()
+	gs.tide.together = false # Isolate the card from Paz’s new walking bonus.
 	var titles := {}
 	for zone: String in Book.ZONES:
 		for scene: Array in Rounds.Scenes[zone]:
@@ -186,6 +187,7 @@ func _rounds() -> void:
 
 func _all_gifts() -> void:
 	_fresh()
+	gs.tide.together = false
 	var totals := {}
 	var milestones := 0
 	for zone: String in Book.ZONES:

@@ -30,7 +30,7 @@ func build(_base: Kit) -> void:
 	var k := Kit.new(shell)
 	var a := Kit.new(part)
 	var b := Kit.new(hand)
-	if side!=-1: trim = MINT if side==0 else PINK
+	if side!=-1: trim = [MINT,PINK,LILAC][side]
 	assemble(k,a,b)
 	for group: Kit in [k,a,b]:
 		group.finish()

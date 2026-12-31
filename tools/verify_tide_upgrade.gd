@@ -19,7 +19,7 @@ func _initialize() -> void:
 	var sub := "Godot/app_userdata/HackerQuest"
 	if stage!="create" and ProjectSettings.get_setting("application/config/use_custom_user_dir",false):
 		sub = "HackerQuest-Night-Line-Preview"
-	if release not in [5,6] or not home.is_absolute_path() or not home.get_file().begins_with("hq-operator-") or OS.get_user_data_dir()!=home.path_join("Library/Application Support/"+sub) or stage not in ["create","resume","reopen"]:
+	if release not in [5,6,7] or not home.is_absolute_path() or not home.get_file().begins_with("hq-operator-") or OS.get_user_data_dir()!=home.path_join("Library/Application Support/"+sub) or stage not in ["create","resume","reopen"]:
 		printerr("ERROR: Run through tools/check_tide_upgrade.py with a fresh temporary profile.")
 		quit(2)
 		return
@@ -61,6 +61,17 @@ func _club(i: int) -> Dictionary:
 	return {}
 
 
+func _letters(i: int) -> Dictionary:
+	if i==1:
+		var hands: Script = load("res://scripts/nightline/shore/hands.gd")
+		var tray: Array = hands.turn("plaza",hands.fresh("plaza",1),1,0)
+		return {"plaza":{"step":2,"lead":1,"draft":tray}}
+	if i==2:
+		return {"plaza":{"step":4,"lead":0,"end":1},"photos":{"low_tide":1},
+			"visits":{"market":{"day":2,"choice":1}},"team_day":2}
+	return {}
+
+
 func _create(i: int) -> void:
 	gs.autosave_enabled = false
 	if not _ok(gs.reserve_operator(i,false),"Empty slot"): return
@@ -83,7 +94,8 @@ func _create(i: int) -> void:
 	gs.rail_parts = {"plaza":true}
 	gs.grant_gear("rig_script",true)
 	gs.grant_gear("imp_reflex",true)
-	if release==6:
+	if release==7: gs.shore = _letters(i)
+	if release>=6:
 		gs.street_seed = 712+i
 		gs.street_stories = {"jin":{"day":1,"choice":1}}
 		gs.tide = _club(i)
@@ -108,7 +120,9 @@ func _create(i: int) -> void:
 			_ok(work.hint(gs,uid).contains("Clue:"),"Use implant clue")
 			_ok(work.submit(gs,uid,1,p.answer[0],0),"Finish the first record")
 	_ok(gs.save_game() and gs.load_game(i),"Legacy checkpoint")
-	_ok(not gs._read_save(i).has("shore"),"No Return Mail progress in a legacy slot")
+	if release==7:
+		_ok(gs.shore==_letters(i) and not gs._read_save(i).has("bus"),"Original letter, encounter and crew album before the bus")
+	else: _ok(not gs._read_save(i).has("shore"),"No Return Mail progress in a legacy slot")
 	if release==5: _ok(not gs._read_save(i).has("tide"),"Original slots predate Low Tide")
 	else: _ok(gs.tide==_club(i),"Retain the club progress")
 
@@ -119,7 +133,8 @@ func _identity(i: int) -> void:
 	_ok(gs.daybreak==(i==2) and gs.owned("hoverboard")==(i==2),"City and board")
 	_ok(gs.gear.rig=="rig_script" and gs.owned_gear.has("imp_reflex") and gs.platform_clean and gs.rail_parts.plaza,"Gear, platform and parts")
 	_ok(gs.line_history.plaza==("V" if i!=1 else "$"),"Saved passenger decision")
-	if release==6:
+	if release==7: _ok(gs.shore==_letters(i),"Original letters, unspent tram draft, photos and street reward")
+	if release>=6:
 		# JSON decodes the day and choice as floats. Nested dictionary equality
 		# distinguishes 1 from 1.0, even when reloading the original build.
 		var meetings: Script = load("res://scripts/nightline/tide/meetings.gd")
@@ -136,13 +151,22 @@ func _resume(i: int) -> void:
 	var before: Dictionary = gs._read_save(i)
 	if not _ok(gs.load_game(i),"Update reads build %d file"%release): return
 	_identity(i)
-	_ok(gs.shore.is_empty(),"No letters from another operator")
+	_ok(gs.bus.is_empty(),"No bus progress from another operator")
+	if release!=7: _ok(gs.shore.is_empty(),"No letters from another operator")
 	if release==5: _ok(gs.tide.is_empty() and gs.street_stories.is_empty() and gs.street_seed==0,"No side state from another operator")
 	if not _ok(gs.save_game(),"Round trip legacy data"): return
 	var after: Dictionary = gs._read_save(i)
 	for key in before:
 		if key!="revision": _ok(after.has(key) and after[key]==before[key],"Preserve "+str(key))
 	if i==2:
+		if release==7:
+			var bus: Script = load("res://scripts/nightline/bus/service.gd")
+			var seats: Script = load("res://scripts/nightline/bus/seats.gd")
+			gs.last_district = "low_tide"
+			if not _ok(bus.meet(gs,"low_tide","low_tide",1) and bus.reply(gs,"low_tide",1,["oona","dex"],0),"Meet Oona and Dex"): return
+			if not _ok(seats.start(gs,"low_tide",1,"paz"),"Paz still walks with her operator"): return
+			_ok(seats.tap(gs,"low_tide",1,"paz","",0) and gs.save_game(),"Punch one hole with Paz")
+			return
 		if release==6:
 			var mail: Script = load("res://scripts/nightline/shore/mail.gd")
 			gs.last_district = "plaza"
@@ -179,8 +203,14 @@ func _resume(i: int) -> void:
 func _reopen(i: int) -> void:
 	if not _ok(gs.load_game(i),"Cold start updated operator"): return
 	_identity(i)
-	if i!=2 or release==5: _ok(gs.shore.is_empty(),"No borrowed letters")
+	if release!=7 and (i!=2 or release==5): _ok(gs.shore.is_empty(),"No borrowed letters")
+	if i!=2 or release!=7: _ok(gs.bus.is_empty(),"No borrowed bus decisions")
 	if i==2:
+		if release==7:
+			var bus: Script = load("res://scripts/nightline/bus/service.gd")
+			var seats: Script = load("res://scripts/nightline/bus/seats.gd")
+			_ok(gs.last_district=="low_tide" and bus.run(gs)==1 and bus.chosen(gs,"low_tide",1)==0 and seats.moves(gs.bus,"paz")=="U","Return to the same crew, meeting and half-finished pass")
+			return
 		if release==6:
 			var hands: Script = load("res://scripts/nightline/shore/hands.gd")
 			var draft: Array = hands.turn("plaza",hands.fresh("plaza",1),1,0)

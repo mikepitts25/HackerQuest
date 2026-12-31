@@ -14,6 +14,7 @@ const DESKS := {
 	"drowned_fathom":"Recovery", "drowned_relay":"Spine relay", "drowned_drop":"Dead drop",
 }
 const AMENITIES := {
+	"night_bus": ["Night bus", "Night bus", "Meet the regulars and ride to their next stop."],
 	"bed": ["Bed", "Rest at home", "Check tomorrow’s changes before you sleep."],
 	"desk": ["Desk", "Signal desk", "Patch files, check payouts and collect income."],
 	"repairs": ["Repairs", "Restore Platform 4B", "Check repairs, prices and parts from around the city."],

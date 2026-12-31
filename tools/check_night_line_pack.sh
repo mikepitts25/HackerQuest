@@ -59,6 +59,13 @@ for name in ("shore_rules_test.gd","shore_play_test.gd","shore_input_test.gd"):
     (root/name).write_text(load_driver(name,"route_driver.gd","shore_solver.gd"))
 for name in ("shore_album_test.gd","shore_street_test.gd","shore_postscript_test.gd","shore_mix_test.gd"):
     (root/name).write_text(load_driver(name,"route_driver.gd"))
+for name in ("bus_driver.gd","bus_rules_test.gd"):
+    (root/name).write_text(load_driver(name,"route_driver.gd"))
+for name in ("bus_seats_test.gd","bus_play_test.gd","bus_crew_test.gd","bus_calls_test.gd","bus_ambush_test.gd",
+             "bus_street_test.gd","bus_weather_test.gd","bus_crossing_test.gd","bus_shift_test.gd"):
+    (root/name).write_text(load_driver(name,"bus_driver.gd"))
+(root/'bus_input_test.gd').write_text(load_driver("bus_input_test.gd","navigation_test.gd"))
+(root/'bus_mix_test.gd').write_text(load_driver("bus_mix_test.gd","shore_mix_test.gd","bus_driver.gd"))
 PY
 replay() {
   local log="$out/pack-$1.log" code="$2" marker="$3" rc=0
@@ -68,6 +75,7 @@ replay() {
   local pace=(--fixed-fps 60 --quit-after 60000)
   if [[ "$code" == verify_night_line_pack ]]; then pace=(--quit-after 600); fi
   if [[ "$code" == shore_mix_test ]]; then pace=(--max-fps 75 --quit-after 15000); fi
+  if [[ "$code" == bus_mix_test ]]; then pace=(--max-fps 75 --quit-after 20000); fi
   HOME="$area" CFFIXED_USER_HOME="$area" "$godot" --headless --audio-driver Dummy \
     --main-pack "$pack" --script "$area/$code.gd" "${pace[@]}" "$@" >"$log" 2>&1 || rc=$?
   if [[ "$rc" -ne 0 ]] || grep -Eq 'ERROR:|WARNING:|FAIL:|ObjectDB instances leaked' "$log" ||
@@ -94,4 +102,16 @@ replay shore_street shore_street_test 'RETURN MAIL STREET PASSED'
 replay shore_epilogues shore_postscript_test 'POSTSCRIPTS PASSED'
 replay shore_album shore_album_test 'RETURN MAIL ALBUM PASSED'
 replay shore_mix shore_mix_test 'RETURN MAIL MIX PASSED'
+replay bus_rules bus_rules_test 'NIGHT BUS RULES PASSED'
+replay bus_seats bus_seats_test 'NIGHT BUS SEATS PASSED'
+replay bus_play bus_play_test 'NIGHT BUS JOURNEY PASSED'
+replay bus_crew bus_crew_test 'NIGHT BUS CREW PASSED'
+replay bus_calls bus_calls_test 'NIGHT BUS CALLS PASSED'
+replay bus_ambush bus_ambush_test 'NIGHT BUS AMBUSH PASSED'
+replay bus_street bus_street_test 'NIGHT BUS STREETS PASSED'
+replay bus_weather bus_weather_test 'NIGHT BUS WEATHER PASSED'
+replay bus_crossing bus_crossing_test 'NIGHT BUS CROSSINGS PASSED'
+replay bus_input bus_input_test 'NIGHT BUS INPUT PASSED'
+replay bus_shift bus_shift_test 'NIGHT BUS SHIFTS PASSED'
+replay bus_mix bus_mix_test 'NIGHT BUS MIX PASSED'
 echo 'Both exported campaigns and their reloads passed.'

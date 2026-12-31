@@ -160,6 +160,20 @@ check_script tide_sizes "TIDE VIEWS PASSED" tide_views_test
 check_script shore_rules "RETURN MAIL RULES PASSED" shore_rules_test
 check_script shore_route "RETURN MAIL ROUTE PASSED" shore_play_test
 check_script shore_input "RETURN MAIL INPUT PASSED" shore_input_test
+check_script bus_rules "NIGHT BUS RULES PASSED" bus_rules_test
+check_script bus_seats "NIGHT BUS SEATS PASSED" bus_seats_test
+bus_routes() {
+  check_script bus_play "NIGHT BUS JOURNEY PASSED" bus_play_test
+  check_script bus_crew "NIGHT BUS CREW PASSED" bus_crew_test
+  check_script bus_calls "NIGHT BUS CALLS PASSED" bus_calls_test
+  check_script bus_ambush "NIGHT BUS AMBUSH PASSED" bus_ambush_test
+  check_script bus_street "NIGHT BUS STREETS PASSED" bus_street_test
+  check_script bus_weather "NIGHT BUS WEATHER PASSED" bus_weather_test
+  check_script bus_crossing "NIGHT BUS CROSSINGS PASSED" bus_crossing_test
+  check_script bus_input "NIGHT BUS INPUT PASSED" bus_input_test
+  check_script bus_shift "NIGHT BUS SHIFTS PASSED" bus_shift_test
+}
+if [[ "${1:-}" != "--preview" ]]; then bus_routes; fi
 check_script platform "PLATFORM REPAIRS PASSED" platform_repairs_test
 check_script street_life "STREET LIFE PASSED" street_life_test
 check_script bells "BELL TRAIL PASSED" bells_test
@@ -182,6 +196,7 @@ if [[ "${1:-}" == "--preview" ]]; then
   # This check needs the mixer's actual clock, not a fixed simulation step.
   check_stage tide_mix "LIVE MIX PASSED" --headless --audio-driver Dummy --max-fps 75 --quit-after 2000 --script res://tests/tide_mix_test.gd
   check_stage shore_mix "RETURN MAIL MIX PASSED" --headless --audio-driver Dummy --max-fps 75 --quit-after 15000 --script res://tests/shore_mix_test.gd
+  check_stage bus_mix "NIGHT BUS MIX PASSED" --headless --audio-driver Dummy --max-fps 75 --quit-after 20000 --script res://tests/bus_mix_test.gd
   mode=(--audio-driver Dummy --rendering-method mobile)
   check_script screens "PORTRAIT LAYOUTS PASSED" portrait_test
   check_script patch_views "PATCH CHECKS PASSED" patch_checks
@@ -214,6 +229,9 @@ if [[ "${1:-}" == "--preview" ]]; then
   check_script shore_epilogues "POSTSCRIPTS PASSED" shore_postscript_test
   check_script shore_album "RETURN MAIL ALBUM PASSED" shore_album_test
   check_script shore_windows "RETURN MAIL WINDOWS PASSED" shore_windows_test
+  bus_routes
+  check_script bus_views "NIGHT BUS PORTRAITS PASSED" bus_views_test
+  check_script bus_story "NIGHT BUS WITNESSES PASSED" bus_story_test
   check_script platform_views "PLATFORM REPAIRS PASSED" platform_repairs_test
   check_script residents "STREET LIFE PASSED" street_life_test
   check_script stations "STATION PROJECTS PASSED" projects_test

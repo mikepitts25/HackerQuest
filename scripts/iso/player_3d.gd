@@ -228,7 +228,7 @@ func _walk_tap(point: Vector2) -> void:
 
 
 func in_reach(area: Area3D) -> bool:
-	return is_instance_valid(area) and area in _near
+	return is_instance_valid(area) and area.is_visible_in_tree() and area in _near
 
 
 func walk_to(area: Area3D) -> bool:
@@ -238,7 +238,8 @@ func walk_to(area: Area3D) -> bool:
 	# deliberate tap should still bring its controls into view.
 	var goal := area.global_position
 	if area.has_meta("approach"): goal += area.get_meta("approach")
-	if in_reach(area) and (not area.has_meta("approach") or global_position.distance_to(goal)<.865):
+	var tolerance := .16 if area.has_meta("bus_rider") else .865
+	if in_reach(area) and (not area.has_meta("approach") or global_position.distance_to(goal)<tolerance):
 		route.stop()
 		route.focus = area
 		_update_nearest()
@@ -257,7 +258,7 @@ func try_interact() -> void:
 	if route.walking:
 		route.stop()
 		return
-	if is_instance_valid(_current):
+	if in_reach(_current):
 		_current.interact()
 
 
@@ -302,12 +303,15 @@ func _on_reach_exited(area: Area3D) -> void:
 
 
 func _update_nearest() -> void:
+	# A bus door can open while the rider is already inside this sphere.
+	# Visibility changes do not fire another area_entered signal.
 	_near = _near.filter(func(a) -> bool:
-		return is_instance_valid(a) and not a.is_queued_for_deletion() and a.is_visible_in_tree())
+		return is_instance_valid(a) and not a.is_queued_for_deletion() and a.is_inside_tree())
 	var best: Area3D = null
 	var best_dist := INF
 	var passing := true
 	for a in _near:
+		if not a.is_visible_in_tree(): continue
 		var d: float = global_position.distance_squared_to(a.global_position)
 		# Someone crossing the counter must not replace a work or shop
 		# prompt under the player's thumb. They can still be tapped directly.
@@ -316,7 +320,7 @@ func _update_nearest() -> void:
 			passing = ambient
 			best_dist = d
 			best = a
-	if is_instance_valid(route.focus) and route.focus in _near:
+	if in_reach(route.focus):
 		best = route.focus
 	# A freed Node can compare equal to null. The text is an independent
 	# change detector for consumed targets and in-place changes such as gates.

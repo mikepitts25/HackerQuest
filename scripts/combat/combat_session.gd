@@ -2,12 +2,15 @@ extends RefCounted
 ## A turn is a published intent followed by a response. Player and enemy rolls
 ## are fixed at the reveal, so opening the program drawer or rereading a move
 ## cannot reroll the turn. All damage previews are the actual resolved values.
+const Team := preload("res://scripts/combat/reinforcements.gd")
 const ONGOING := "ongoing"
 const WIN := "win"
 const LOSE := "lose"
 const FLED := "fled"
 
 var enemy_id := ""
+var helper := ""
+var help_used := false
 var enemy: Dictionary = {}
 
 var player_max := 20
@@ -61,8 +64,10 @@ var _r10t_stashed_hp := 0
 var phase_banner: Dictionary = {}
 
 
-func init(player_stats: Dictionary, p_enemy_id: String, seed_val := -1) -> void:
+func init(player_stats: Dictionary, p_enemy_id: String, seed_val := -1, friend := "") -> void:
 	log.clear()
+	helper = friend if friend in Team.LINE and p_enemy_id in ["script_kid","street_hacker"] else ""
+	help_used = false
 	turn = 0
 	charge = clampi(int(player_stats.get("charge",0)),0,FULL)
 	guarded = false
@@ -183,6 +188,33 @@ func _clear_momentum() -> void:
 func escape_chance() -> float:
 	if not enemy.get("flee",true): return 0.0
 	return clampf(.4 + stealth*.1 + _flee_bonus - _flee_penalty, .05, .95)
+
+
+func cover(who: String, expected_turn: int) -> bool:
+	if who!=helper or turn!=expected_turn: return false
+	var act := Team.offer(self)
+	if act.is_empty() or not act.ready: return false
+	help_used = true
+	_clear_momentum()
+	guarded = false
+	_flee_penalty = 0.
+	action_text = who.capitalize()+"   /   "+act.title
+	_log(action_text)
+	if act.get("flee",false):
+		turn += 1
+		outcome = FLED
+		reply_text = ""
+		return true
+	charge += act.get("charge",0)
+	player_hp += act.get("heal",0)
+	atk += act.get("attack",0)
+	def += act.get("defense",0)
+	if act.has("reduce"): enemy.attack = maxi(1,enemy.attack-act.reduce)
+	if act.has("damage"):
+		enemy_hp = maxi(0,enemy_hp-act.damage)
+		_enemy_guard = false
+	_after_player_action(true)
+	return true
 
 
 func player_exploit() -> void:

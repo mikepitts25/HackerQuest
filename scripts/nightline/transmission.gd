@@ -434,9 +434,13 @@ func _submit() -> void:
 	_receipt(result)
 
 
+const Witness := preload("res://scripts/nightline/bus/witnesses.gd")
+
+
 func _receipt(result: Dictionary) -> void:
 	Print.clear(_col)
-	_col.add_theme_constant_override("separation", 20)
+	var friend := Witness.present(GameState) if story else ""
+	_col.add_theme_constant_override("separation", 11 if friend!="" else 20)
 	var i: int = info.index
 	var c: Dictionary = Line.CHAPTERS[i]
 	var head := Print.row(_col)
@@ -468,6 +472,12 @@ func _receipt(result: Dictionary) -> void:
 	if story:
 		Print.label(card, str(c.who).to_upper() if kept else "RECORDING LOST", 23, UITheme.GOLD, UITheme.HEAD)
 		Print.label(card, c.tape if kept else c.cut, 29, UITheme.TEXT, UITheme.BODY, true)
+		if friend!="":
+			var reply := Print.row(_col,13)
+			reply.name = "CrewReaction"
+			Print.image(reply,Print.face(friend),Vector2(74,74)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var quote := friend.capitalize()+"   “"+Witness.words(friend,i,kept)+"”"
+			Print.label(reply,quote,24,UITheme.GOLD,UITheme.STRONG,true)
 		Print.label(_col, c.lead, 24, UITheme.MUTED, UITheme.BODY, true)
 	else:
 		Print.label(card, str(info.key).replace("_", " ").capitalize(), 30, UITheme.GOLD, UITheme.STRONG)

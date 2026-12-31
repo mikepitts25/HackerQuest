@@ -2,6 +2,7 @@ extends RefCounted
 ## Letters are independent of the work queue and take no contract slots.
 ## Pass the current scene's id as 'here'. The saved return address alone
 ## cannot distinguish Axiom's lobby from the inside of its datacenter.
+const Calls := preload("res://scripts/nightline/shore/crew_calls.gd")
 const Book := preload("res://scripts/nightline/shore/addresses.gd")
 const Hands := preload("res://scripts/nightline/shore/hands.gd")
 const Story := preload("res://scripts/nightline/tide/story.gd")
@@ -64,7 +65,7 @@ static func _number(x: Variant, lo: int, hi: int) -> bool:
 	return (x is int or x is float) and is_finite(x) and x>=lo and x<=hi and int(x)==x
 
 
-static func valid(data: Variant, history: Variant, day: int, tide: Dictionary = {}) -> bool:
+static func valid(data: Variant, history: Variant, day: int, tide: Dictionary = {}, deck := 0) -> bool:
 	if not data is Dictionary or not history is Dictionary: return false
 	for key in data:
 		if key in ["track","friend","visits","team_day","photos"]: continue
@@ -91,7 +92,12 @@ static func valid(data: Variant, history: Variant, day: int, tide: Dictionary = 
 	if not visits is Dictionary or not _number(data.get("team_day",0),0,day): return false
 	for zone in visits:
 		if zone not in Book.ZONES or not visits[zone] is Dictionary: return false
-		if not _number(visits[zone].get("day"),1,day) or not _number(visits[zone].get("choice"),0,1): return false
+		var visit: Dictionary = visits[zone]
+		if not _number(visit.get("day"),1,day) or not _number(visit.get("choice"),0,2): return false
+		if visit.choice==2:
+			var expert: String = Calls.CALLS[zone][Calls.card(zone,int(visit.day),deck)][0]
+			if visit.get("crew","")!=expert or not recruited(data,tide,expert): return false
+		elif visit.has("crew"): return false
 	var photos: Variant = data.get("photos",{})
 	if not photos is Dictionary: return false
 	for zone in photos:

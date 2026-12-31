@@ -178,6 +178,10 @@ func _tonight() -> void:
 		if done: subtitle = "Helped   /   "+subtitle
 		if Film.active(GameState)==Book.visitor(zone) and Film.choice(GameState.shore,zone)<0: subtitle = "Photo with "+Book.visitor(zone).capitalize()
 		Print.label(col,subtitle,23,UITheme.TEXT,UITheme.BODY,true)
+		if ready and Rounds.can_call(GameState,zone):
+			var friend: String = Rounds.offer(GameState,zone)[0].capitalize()
+			if not done or Rounds.picked(GameState,zone)==2:
+				Print.label(col,("With " if done else "Can help   /   ")+friend,22,UITheme.MINT,UITheme.STRONG,true)
 		var label := "Visit" if ready else "Locked"
 		if ready and task.key=="passage_corp_datacenter": label = "To door"
 		if ready and Story.gate(GameState,page.here,task.zone)!="": label = "Rival"

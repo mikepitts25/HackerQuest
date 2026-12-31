@@ -2,6 +2,7 @@ extends RefCounted
 ## Each pair belongs to one incident, in the same order as the local
 ## deck. The quote, receipt and payment all use the same award. The first
 ## reply never uses energy. Supplies are bag items, usable or sellable.
+const Calls := preload("res://scripts/nightline/shore/crew_calls.gd")
 const GIFTS := {
 	"plaza":[
 		[{"xp":4},{"cash":14}],
@@ -56,8 +57,12 @@ const GIFTS := {
 }
 
 
+static func payment(zone: String, card: int, reply: int) -> Dictionary:
+	return Calls.CALLS[zone][card][4] if reply==2 else GIFTS[zone][card][reply]
+
+
 static func quote(zone: String, card: int, reply: int) -> String:
-	var gift: Dictionary = GIFTS[zone][card][reply]
+	var gift := payment(zone,card,reply)
 	var parts := PackedStringArray()
 	if reply==1: parts.append("−1 energy")
 	if gift.has("cash"): parts.append("+$%d"%gift.cash)
@@ -70,7 +75,7 @@ static func quote(zone: String, card: int, reply: int) -> String:
 
 
 static func detail(state: Node, zone: String, card: int, reply: int) -> String:
-	var gift: Dictionary = GIFTS[zone][card][reply]
+	var gift := payment(zone,card,reply)
 	if gift.has("mastery"):
 		var rank: int = state.mastery_tier(zone)
 		if rank==GameData.MASTERY_TIERS.size(): return "You already have the top mastery perk here."
@@ -86,7 +91,7 @@ static func detail(state: Node, zone: String, card: int, reply: int) -> String:
 # Called only on the staged copy of a profile after checking available
 # energy, address, day and previous receipt.
 static func give(next: Node, zone: String, card: int, reply: int) -> void:
-	var gift: Dictionary = GIFTS[zone][card][reply]
+	var gift := payment(zone,card,reply)
 	if reply==1: next.use_energy(1)
 	if gift.has("cash"): next.add_cash(gift.cash)
 	if gift.has("item"): next.add_item(gift.item)

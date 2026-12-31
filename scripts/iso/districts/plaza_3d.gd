@@ -71,7 +71,7 @@ func _build() -> void:
 
 	# A little park of trees scattered through the open paving and along the
 	# promenade, softening the bare square.
-	for p in [Vector2(46, 16), Vector2(52, 32), Vector2(22, 32), Vector2(11, 42),
+	for p in [Vector2(46, 16), Vector2(52, 32), Vector2(22, 32), Vector2(8, 41),
 			Vector2(60, 40), Vector2(40, 34), Vector2(30, 38), Vector2(58, 12)]:
 		_tree(p, randf_range(0.9, 1.2))
 

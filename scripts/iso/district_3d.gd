@@ -144,9 +144,11 @@ func build(p_main: Node) -> void:
 		preload("res://scripts/nightline/relay.gd").new().install(self, index)
 		preload("res://scripts/nightline/platform.gd").new().install(self, index)
 		preload("res://scripts/nightline/street_life.gd").new().install(self,main.current_district_id)
-		if ambient_life_enabled:
-			preload("res://scripts/nightline/commute.gd").assign(self,main.current_district_id)
 	_render_job_markers()
+	if main.has_method("open_bus") and main.current_district_id in preload("res://scripts/nightline/bus/roster.gd").STOPS:
+		preload("res://scripts/nightline/bus/stop.gd").new().install(self,main.current_district_id)
+	if index >= 0 and main.has_method("open_relay") and ambient_life_enabled:
+		preload("res://scripts/nightline/commute.gd").assign(self,main.current_district_id)
 	if main.has_method("open_relay"):
 		Sightlines.new().install(self,main.player)
 

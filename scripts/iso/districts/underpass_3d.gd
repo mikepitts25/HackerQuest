@@ -48,7 +48,7 @@ func _build() -> void:
 
 	_billboard(Vector2(14, 2), 0)
 	_billboard(Vector2(38, 33), 180)
-	for p in [Vector2(8, 22), Vector2(24, 11), Vector2(34, 24), Vector2(44, 8)]:
+	for p in [Vector2(8, 22), Vector2(24, 11), Vector2(34, 24), Vector2(40, 6)]:
 		_streetlamp(p, Color(0.6, 0.85, 1.0))
 
 	# A makeshift memorial tucked south of the deck — the underpass's quiet landmark.
@@ -66,7 +66,7 @@ func _build() -> void:
 	_crime_vignette(Vector2(41.0, 20.8), "lookout", 180.0)
 
 	# Scrubby trees that took root at the edges (kept clear of the deck overhead).
-	for p in [Vector2(4, 10), Vector2(46, 30), Vector2(6, 32), Vector2(46, 10)]:
+	for p in [Vector2(4, 10), Vector2(46, 30), Vector2(6, 32), Vector2(46.43, 3.04)]:
 		_tree(p, randf_range(0.8, 1.05))
 
 	# A colony of strays living under the bridge — cats among the junk, a drone.

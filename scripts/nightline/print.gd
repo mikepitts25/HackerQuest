@@ -7,6 +7,7 @@ const Kitchen := preload("res://assets/nightline/tide/kitchen.png")
 const Addresses := preload("res://scripts/nightline/shore/addresses.gd")
 # A street, HUD or home with no mail needs none of these. AtlasTexture
 # keeps the relevant sheet alive only while a card is actually visible.
+const Riders := preload("res://scripts/nightline/bus/roster.gd")
 const KEEPERS := "res://assets/nightline/shore/keepers.png"
 const GUESTS := "res://assets/nightline/shore/witnesses.png"
 const STAMPS := "res://assets/nightline/shore/stamps.png"
@@ -31,6 +32,7 @@ const FACES := {"pix": 0, "riot": 1, "r10t": 1, "r10t_final": 1, "trunk": 2,
 	"ghost_admin": 7, "deep_marrow": 8}
 
 static func face(id: String) -> AtlasTexture:
+	if id in Riders.RIDERS: return tile(load(Riders.SHEET),Riders.RIDERS.find(id),4)
 	if id in Addresses.KEEPERS: return tile(load(KEEPERS),Addresses.KEEPERS.find(id),3)
 	if id in Addresses.GUESTS: return tile(load(GUESTS),Addresses.GUESTS.find(id),3)
 	if id in PORTRAITS: return tile(Crew,PORTRAITS.find(id),3)
@@ -90,7 +92,7 @@ static func image(parent: Node, tex: Texture2D, dim := Vector2.ZERO, mode := Tex
 	rect.texture = tex
 	# The new print sheets include mipmaps for small cards on phone screens.
 	if tex is AtlasTexture and (tex.atlas in [Crew,Kitchen,Venues] \
-			or tex.atlas.resource_path in [KEEPERS,GUESTS,STAMPS]):
+			or tex.atlas.resource_path in [KEEPERS,GUESTS,STAMPS,Riders.SHEET]):
 		rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.custom_minimum_size = dim
@@ -254,14 +256,18 @@ static func frame(parent: Control, pad := 28, max_width := 768) -> MarginContain
 	var holder := MarginContainer.new()
 	parent.add_child(holder)
 	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Insets are a property of the page, independent of the height of
+	# wrapping children. Measuring the margin container while it grows
+	# can feed its own insets back into the safe-area calculation.
 	var layout := func() -> void:
-		var cut := safe_margins(holder.size)
-		var inset := maxi(pad, int((holder.size.x - max_width) * 0.5))
+		if not is_instance_valid(holder): return
+		var cut := safe_margins(parent.size)
+		var inset := maxi(pad, int((parent.size.x - max_width) * 0.5))
 		holder.add_theme_constant_override("margin_left", inset)
 		holder.add_theme_constant_override("margin_right", inset)
 		holder.add_theme_constant_override("margin_top", ceili(cut.x))
 		holder.add_theme_constant_override("margin_bottom", ceili(cut.y))
-	holder.resized.connect(layout)
+	parent.resized.connect(layout)
 	layout.call()
 	return holder
 

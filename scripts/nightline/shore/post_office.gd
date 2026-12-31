@@ -6,6 +6,7 @@ signal visit(task: Dictionary)
 signal tracking
 const Print := preload("res://scripts/nightline/print.gd")
 const PS := preload("res://scripts/nightline/shore/postscript.gd")
+const Ink := preload("res://scripts/nightline/bus/printshop.gd")
 const Paper := preload("res://scripts/nightline/shore/paper.gd")
 const Mail := Paper.Mail
 const Book := Mail.Book
@@ -390,14 +391,23 @@ func _encounter() -> void:
 	Paper.portrait(body,here,guest)
 	preload("res://scripts/nightline/shore/closeup.gd").new().place(body.get_node("Postcard"),here,_card,which)
 	album.offer(_encounter)
-	Paper.speak(body,scene[1] if which==-1 else scene[3+which*2],scene[0].to_upper())
+	var call := Rounds.offer(GameState,here)
+	if which==2:
+		Ink.tag(body,scene[0]+"   /   "+call[1])
+		Ink.voice(body,call[0],call[2])
+		Ink.voice(body,guest,call[3],UITheme.GOLD)
+	else: Paper.speak(body,scene[1] if which==-1 else scene[3+which*2],scene[0].to_upper())
 	var first: Button
 	if which==-1:
 		var assist := Rounds.assist(GameState,here)
 		if assist!="":
-			var friend: String = GameState.shore.friend
-			var words: String = Rounds.ASSISTS[friend][0] if assist==Rounds.ASSISTS[friend][1] else Book.host(friend).capitalize()+" teaches you a trick."
+			var friend := Rounds.companion(GameState,here)
+			var bonus := Rounds.favour(friend)
+			var words: String = bonus[0] if assist==bonus[1] else friend.capitalize()+" teaches you a trick."
 			Print.label(body,words+"   /   "+Rounds.RATE[assist],23,UITheme.MINT,UITheme.STRONG,true)
+		if Rounds.can_call(GameState,here):
+			var verb := "Ask " if Rounds.companion(GameState,here)==call[0] else "Call "
+			Paper.button(body,verb+call[0].capitalize()+"    /    "+call[1],"AskCrew",_call_in.bind(call[0]))
 		for i in 2:
 			var offer := Rounds.Tips.quote(here,_card,i)
 			var btn := Paper.button(body,scene[2+i*2]+"\n"+offer,"Answer%d"%i,_choose.bind(i))
@@ -405,7 +415,7 @@ func _encounter() -> void:
 			btn.custom_minimum_size.y = 107
 			btn.disabled = i>GameState.energy
 			if i==0: first = btn
-			if btn.disabled: Print.label(body,"Out of energy. The first choice is still open.",23,UITheme.GOLD,UITheme.STRONG,true)
+			if btn.disabled: Print.label(body,"Out of energy. You can still help for free.",23,UITheme.GOLD,UITheme.STRONG,true)
 			else:
 				var tip := Rounds.Tips.detail(GameState,here,_card,i)
 				if tip!="": Print.label(body,tip,23,UITheme.MUTED,UITheme.BODY,true)
@@ -421,11 +431,36 @@ func _encounter() -> void:
 	Navigation.push(self,first if first else tonight)
 
 
-func _choose(choice: int) -> void:
+func _call_in(who: String) -> void:
 	if not _active or _page!="encounter" or Rounds.picked(GameState,here)!=-1: return
+	if not Rounds.can_call(GameState,here) or Rounds.offer(GameState,here)[0]!=who: return
+	turn("call","TONIGHT   /   "+Book.name_of(here).to_upper(),_encounter)
+	sheet()
+	var guest := Book.guest(here)
+	var call := Rounds.offer(GameState,here)
+	Ink.duo(body,guest,who,Book.ink(here))
+	Ink.title(body,Rounds.scene(GameState,here)[0])
+	Ink.voice(body,guest,Rounds.scene(GameState,here)[1])
+	Ink.voice(body,who,call[2],UITheme.GOLD)
+	if Rounds.companion(GameState,here)!=who:
+		Ink.story(body,"A single call. Your walking and radio partners stay with you.",UITheme.MUTED,24)
+	var line := Rounds.Tips.quote(here,_card,2)
 	var help := Rounds.assist(GameState,here)
-	var friend := Mail.walking_with(GameState.shore,here)
-	if not Rounds.choose(GameState,_city.current_district_id,here,_day,_card,choice):
+	if help!="": line += "   /   "+Rounds.companion(GameState,here).capitalize()+" "+Rounds.RATE[help]
+	var tip := Rounds.Tips.detail(GameState,here,_card,2)
+	if tip!="": Ink.story(body,tip,UITheme.MUTED,24)
+	var first := Paper.button(body,call[1]+"\n"+line,"Answer2",_choose.bind(2,who),true)
+	first.custom_minimum_size.y = 107
+	Paper.button(body,"See the other choices","ReturnToGuest",_encounter)
+	Navigation.push(self,first)
+
+
+func _choose(choice: int, caller := "") -> void:
+	var expected := "call" if choice==2 else "encounter"
+	if not _active or _page!=expected or Rounds.picked(GameState,here)!=-1: return
+	var help := Rounds.assist(GameState,here)
+	var friend := Rounds.companion(GameState,here)
+	if not Rounds.choose(GameState,_city.current_district_id,here,_day,_card,choice,caller):
 		fail()
 		return
 	if help!="": _bonus = friend.capitalize()+" "+Rounds.RATE[help]

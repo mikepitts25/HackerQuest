@@ -59,6 +59,11 @@ const BLUE_HOUR := {
 	"bg":Color(.044,.094,.184)
 }
 
+const Service := preload("res://scripts/nightline/bus/service.gd")
+var bus_stop: Node3D
+# One guided interview. An unrelated trip or later run drops the shortcut.
+var bus_interview := {}
+var _on_bus := false
 var current_district_id := ""
 var trail := preload("res://scripts/nightline/night_bells.gd").new()
 var _day_t := -1.0
@@ -112,8 +117,9 @@ static func _software_renderer() -> bool:
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(player) and player.crossing:
-		player.crossing = false
+	if _on_bus or (is_instance_valid(player) and player.crossing):
+		_on_bus = false
+		if is_instance_valid(player): player.crossing = false
 		GameState.unlock_ui()
 	var view := get_viewport()
 	if view:
@@ -143,8 +149,16 @@ func _frame_terminus() -> void:
 	_street_camera.v_offset = weight * (1.14 + .46 * wide)
 
 
+func _physics_process(delta: float) -> void:
+	if player.crossing or GameState.is_ui_locked(): return
+	if bus_stop and bus_stop.waiting(delta): return
+	Service.advance(GameState,delta)
+	if not bus_interview.is_empty() and bus_interview.shift!=Service.run(GameState):
+		bus_interview.clear()
+
+
 func _process(delta: float) -> void:
-	if is_instance_valid(_terminus) and not _street_camera.has_meta("music_box"): _frame_terminus()
+	if not _on_bus and is_instance_valid(_terminus) and not _street_camera.has_meta("music_box"): _frame_terminus()
 	# A solid page covers the entire 3D view. Keep simulating, skip the
 	# offscreen draws, and restore the camera as soon as the page is gone.
 	var covered := combat.visible or terminal.visible or shop.visible
@@ -219,6 +233,71 @@ func open_tide(key := "") -> void:
 	page.visit.connect(follow)
 	page.tracking.connect(trail.cancel)
 	page.open(current_district_id,key)
+
+
+func open_bus(point: Area3D = null) -> void:
+	if GameState.is_ui_locked() or player.crossing: return
+	if GameState.trace_active:
+		GameState.notify("Lose the patrol first.",GameState.COL_WARN)
+		return
+	if point and (not bus_stop or not bus_stop.is_ancestor_of(point) or not player.in_reach(point)): return
+	player.route.stop()
+	# Stay facing the person we approached. A nearby shop has a larger
+	# reach box and would otherwise take their place while we read.
+	if point and point.has_meta("bus_rider"): player.route.focus = point
+	var page := preload("res://scripts/nightline/bus/timetable.gd").new()
+	$UILayer.add_child(page)
+	var interview := ""
+	if point and point==bus_stop.target and bus_interview.get("zone","")==current_district_id and bus_interview.get("shift",-1)==Service.run(GameState):
+		interview = bus_interview.subject
+	bus_interview.clear()
+	page.open(self,point,"",interview)
+
+
+func ride_bus(who: String, dest: String) -> void:
+	if _on_bus or not bus_stop or not bus_stop.boarding or GameState.last_district!=dest: return
+	_on_bus = true
+	GameState.lock_ui()
+	Audio.sfx("carriage",0.)
+	var veil := ColorRect.new()
+	veil.name = "NightRide"
+	veil.color = Color("071525")
+	veil.modulate.a = 0.
+	$UILayer.add_child(veil)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Keep controller input out of the street as well as blocking touch.
+	Navigation.push(veil)
+	var route: Control
+	var old_ink: Color = hud.modulate
+	if not GameState.reduced_motion:
+		hud.modulate = Color.TRANSPARENT
+		route = preload("res://scripts/nightline/bus/ride_strip.gd").new()
+		$UILayer.add_child(route)
+		route.announce(current_district_id,dest,who)
+		await bus_stop.board(player,veil)
+		if not _on_bus: return
+	player.crossing = false
+	go_to(dest,Service.KEY,true)
+	Audio.sfx("turnstile",0.)
+	if route:
+		route.next_stop()
+		await bus_stop.land(player,veil)
+	else:
+		# Enter the new reach volume before enabling crew actions at the stop.
+		await get_tree().physics_frame
+		if not _on_bus: return
+		await get_tree().physics_frame
+	if not _on_bus: return
+	_on_bus = false
+	player.crossing = false
+	if route:
+		route.queue_free()
+		hud.modulate = old_ink
+	veil.queue_free()
+	GameState.unlock_ui()
+	var page := preload("res://scripts/nightline/bus/timetable.gd").new()
+	$UILayer.add_child(page)
+	page.open(self,null,who)
 
 
 func open_mail(key := "") -> void:
@@ -334,6 +413,8 @@ func _load_world(district_id: String, spawn_id: String, refit := false) -> void:
 	current_district_id = district_id  # set before build() so it can place gig markers
 	world_container.add_child(district)
 	district.build(self)
+	bus_stop = district.get_node_or_null("NightBus")
+	if bus_interview.get("zone","")!=district_id: bus_interview.clear()
 
 	if not refit: player.global_position = district.spawn_point(spawn_id)
 	_terminus = district.get_node_or_null("TheTrunk")
@@ -370,6 +451,7 @@ func _load_world(district_id: String, spawn_id: String, refit := false) -> void:
 func follow(task: Dictionary) -> void:
 	if GameState.is_ui_locked() or task.is_empty():
 		return
+	if task.key!=Service.KEY: bus_interview.clear()
 	match task.key:
 		"projects":
 			open_projects()
@@ -460,7 +542,8 @@ func start_street_combat(enemy_id: String) -> void:
 		_on_toast("// UNKNOWN SIGNAL converging on your position...", GameState.COL_BAD)
 	else:
 		_on_toast("AMBUSH — %s makes contact." % GameData.ENEMIES[enemy_id].name, GameState.COL_BAD)
-	start_combat(enemy_id)
+	var friend := preload("res://scripts/nightline/shore/rounds.gd").companion(GameState,current_district_id)
+	combat.start(enemy_id,friend)
 
 
 # --- district crew bosses (set-trigger mini-bosses) ---------------------------

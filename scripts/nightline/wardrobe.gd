@@ -4,6 +4,7 @@ extends RefCounted
 const M := preload("res://scripts/nightline/models.gd")
 const Kit := preload("res://scripts/nightline/scenery.gd")
 const Styles := preload("res://scripts/nightline/tide/costumes.gd")
+const Bus := preload("res://scripts/nightline/bus/tailor.gd")
 const Locals := preload("res://scripts/nightline/shore/costumes.gd")
 const INK := "17213a"
 const GOLD := "ffbd45"
@@ -77,6 +78,7 @@ static func dress(ch: Node3D, who := "") -> void:
 	var colors: Array = LOOK.get(who,[tone,[GOLD,MINT,"d3555d","96cdf1","f59ac5","89b676"][style],_tint(hair,INK),_tint(head,"b76e54")])
 	if Styles.CLUB.has(who): colors = Styles.CLUB[who]
 	if Locals.LOOK.has(who): colors = Locals.LOOK[who]
+	if Bus.LOOK.has(who): colors = Bus.LOOK[who]
 	var coat: String = colors[0]
 	var edge: String = colors[1]
 	var locks: String = colors[2]
@@ -170,6 +172,7 @@ static func dress(ch: Node3D, who := "") -> void:
 		for side in [-1,1]:
 			d.line(Vector3(side*.177,shoulder+.017,-.114),Vector3(side*.187,.061,chest+.066),.025,"d9feee")
 	if Locals.LOOK.has(who): Locals.clothes(d,who,edge)
+	if Bus.LOOK.has(who): Bus.clothes(d,who,edge)
 	d.finish()
 	var h := Kit.new(head)
 	var z := head_size.z*.5
@@ -366,6 +369,8 @@ static func dress(ch: Node3D, who := "") -> void:
 		_:
 			if Locals.LOOK.has(who):
 				Locals.face(h,head,hair,who,locks,edge)
+			elif Bus.LOOK.has(who):
+				Bus.face(h,hair,who,locks,edge)
 			elif Styles.CLUB.has(who):
 				Styles.club_style(h,hair,who,locks,edge)
 			elif hair:

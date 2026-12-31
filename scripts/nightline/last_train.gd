@@ -6,6 +6,7 @@ const Line := preload("res://scripts/nightline/line.gd")
 const Endings := preload("res://assets/nightline/endings.png")
 const Carriage := preload("res://scripts/nightline/carriage.gd")
 const Passenger := preload("res://scripts/nightline/passenger.gd")
+const Witness := preload("res://scripts/nightline/bus/witnesses.gd")
 const Letters := preload("res://scripts/nightline/shore/letters.gd")
 
 var _up := false
@@ -14,6 +15,9 @@ var _seats: Array[Button] = []
 var _cabin: Carriage
 var _col: VBoxContainer
 var _selection := -1
+var _ask: Button
+var _friend := ""
+var _listening := false
 var _title: Label
 var _line: Label
 var _release: Button
@@ -49,7 +53,14 @@ func open() -> void:
 		_seats.append(b)
 	Navigation.horizontal(names)
 	var ticket := Print.column(Print.box(_col,UITheme.GLASS,17,UITheme.MINT),6)
-	_title = Print.label(ticket,"",24,UITheme.GOLD,UITheme.HEAD)
+	_friend = Witness.present(GameState)
+	var row := Print.row(ticket)
+	_title = Print.label(row,"",24,UITheme.GOLD,UITheme.HEAD,true)
+	_ask = Print.button(row,"",_ask_friend,false,78)
+	_ask.name = "AskFriend"
+	_ask.custom_minimum_size.x = 179
+	_ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ask.add_theme_font_size_override("font_size",24)
 	_line = Print.label(ticket,"",27,UITheme.PAPER,UITheme.BODY,true)
 	_line.custom_minimum_size.y = 102
 	_release = Print.button(_col,"Open the doors",_depart,true,88)
@@ -62,6 +73,9 @@ func _pick(index: int) -> void:
 	if _turning or not is_instance_valid(_cabin): return
 	_selection = -1 if index==_selection else index
 	_cabin.focus_seat(_selection)
+	_listening = false
+	_ask.visible = _friend!="" and _selection>=0
+	_ask.text = "Ask "+_friend.capitalize()
 	Audio.stop_radio()
 	for i in 6:
 		var on_board: bool = GameState.line_history[Line.ORDER[i]]=="V"
@@ -81,6 +95,24 @@ func _pick(index: int) -> void:
 		if _cabin.actors.is_empty():
 			_line.text = "Six paper tickets. Nobody left to use them. Check the seats, or open the doors."
 		return
+	_passenger()
+
+
+func _ask_friend() -> void:
+	if not _up or _turning or _friend=="" or _selection<0 or not is_instance_valid(_cabin): return
+	_listening = not _listening
+	if _listening:
+		_ask.text = "Ticket"
+		_title.text = _friend.to_upper()+"    /    SEAT %02d"%(_selection+1)
+		_line.text = "“"+Witness.words(_friend,_selection,_cabin.actors.has(_selection))+"”"
+		Audio.stop_radio()
+		Audio.sfx("link")
+	else:
+		_ask.text = "Ask "+_friend.capitalize()
+		_passenger()
+
+
+func _passenger() -> void:
 	var chapter: Dictionary = Line.CHAPTERS[_selection]
 	var kept := _cabin.actors.has(_selection)
 	_title.text = chapter.who.to_upper() if kept else "EMPTY SEAT    /    "+Passenger.ROLES[_selection].to_upper()
@@ -96,6 +128,7 @@ func _depart() -> void:
 		_signoff()
 		return
 	_turning = true
+	_ask.hide()
 	Audio.stop_radio()
 	_title.text = "DOORS OPENING"
 	_line.text = "Beyond the glass, the first light in twelve years."

@@ -66,26 +66,26 @@ func _ready() -> void:
 	visible = false
 
 
-func start(enemy_id: String) -> void:
+func start(enemy_id: String, friend := "") -> void:
 	if visible or not GameData.ENEMIES.has(enemy_id):
 		return
 	visible = true
 	GameState.lock_ui()
-	_begin(enemy_id)
+	_begin(enemy_id,friend)
 	_start_combat_audio()
 	Navigation.push(self)
 
 
 # A practice rematch stays in the same modal and music session. Items are
 # consumed on use, so a replay cannot duplicate a healing or attack program.
-func _begin(enemy_id: String) -> void:
+func _begin(enemy_id: String, friend := "") -> void:
 	_outcome_applied = false
 	_lesson = ""
 	_reward = ""
 	_gear_drop = ""
 	_boss_burst.hide()
 	_session = CombatSessionScript.new()
-	_session.init(GameState.combat_stats(),enemy_id)
+	_session.init(GameState.combat_stats(),enemy_id,-1,friend)
 	_prev_player_hp = _session.player_hp
 	_prev_enemy_hp = _session.enemy_hp
 	if _transition and _transition.is_valid(): _transition.kill()
@@ -331,7 +331,7 @@ func _render() -> void:
 	for i in 3:
 		_pips[i].color = UITheme.MAGENTA if i < s.charge else UITheme.LINE
 	if s.turn == 0:
-		_result.text = LINES.get(s.form(),"Defeat the guard to recover the case.")
+		_result.text = s.Team.introduction(s.helper,s.form()) if s.helper!="" else LINES.get(s.form(),"Defeat the guard to recover the case.")
 	else:
 		_result.text = s.action_text + ("      /      " + s.reply_text if s.reply_text != "" else "")
 	_upcoming.visible = s.outcome == s.ONGOING
@@ -437,6 +437,7 @@ func _render_actions(state: String) -> void:
 	special.disabled = not ready
 	Art.button(special,"radio",34,UITheme.INK)
 	if ready: Print.paint(special,UITheme.MAGENTA)
+	_support()
 	var menu := Print.row(_actions)
 	var inventory := _command(menu,"Programs   /   %d" % programs.size(),"Programs",_on_program,false,72)
 	inventory.disabled = programs.is_empty()
@@ -445,6 +446,33 @@ func _render_actions(state: String) -> void:
 	leave.disabled = chance == 0
 	Navigation.horizontal(row)
 	Navigation.horizontal(menu)
+
+
+func _support() -> void:
+	var s := _session
+	var offer := CombatSessionScript.Team.offer(s)
+	if offer.is_empty(): return
+	var role := Print.row(_actions)
+	var face := Print.image(role,Print.face(s.helper),Vector2(76,76))
+	face.size_flags_vertical = SIZE_SHRINK_CENTER
+	var title: String = s.helper.capitalize()+"  ×1   /   "+offer.title
+	if offer.ready and not offer.get("flee",false): title += " + interrupt"
+	var call := _command(role,title,"TeamUp",_on_cover.bind(s.helper,s.turn),false,81)
+	call.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	call.accessibility_name = title+". Once this fight."
+	call.disabled = not offer.ready
+	if offer.ready: Print.select(call,true)
+
+
+func _on_cover(who: String, turn: int) -> void:
+	var hp := _session.enemy_hp
+	if not _session.cover(who,turn):
+		_render_actions("choose")
+		return
+	var damage := hp-_session.enemy_hp
+	_art.impact("surge" if damage>0 else "catch",damage)
+	Audio.sfx("link")
+	_post_move()
 
 
 func _equip_drop() -> void:
@@ -530,7 +558,7 @@ func _post_move() -> void:
 	if _session.outcome == _session.ONGOING:
 		_render_actions("choose")
 	else:
-		Audio.sfx("win" if _session.outcome == _session.WIN else "lose")
+		Audio.sfx("escape" if _session.outcome==_session.FLED else ("win" if _session.outcome==_session.WIN else "lose"))
 		_apply_outcome()
 		_render()  # loot/penalty lines were appended to the log
 		_render_actions("done")

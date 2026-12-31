@@ -88,7 +88,7 @@ def verify(godot, build, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("preview", type=Path, nargs="?", help="New iOS game data or local macOS playtest .pck")
-    parser.add_argument("--from-build", type=int, choices=[5, 6], help="Run just one source version")
+    parser.add_argument("--from-build", type=int, choices=[5, 6, 7], help="Run just one source version")
     parser.add_argument("--ipa", type=Path, help="Recreate the source saves in the specified archived release")
     parser.add_argument("--capture", action="store_true", help="Write missing test fixtures from the verified IPA")
     args = parser.parse_args()
@@ -104,7 +104,7 @@ def main():
     godot = os.environ.get("GODOT_BIN") or shutil.which("godot") or shutil.which("godot4")
     if sys.platform != "darwin" or not godot:
         parser.error("Use a Mac with GODOT_BIN set to the tested Godot 4.7.2 executable.")
-    for build in ([args.from_build] if args.from_build else [5, 6]):
+    for build in ([args.from_build] if args.from_build else [5, 6, 7]):
         verify(str(Path(godot).resolve(strict=True)), build, args)
 
 

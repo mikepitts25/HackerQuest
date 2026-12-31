@@ -87,6 +87,11 @@ static func assign(street: Node3D, zone: String) -> void:
 	for point: Area3D in street.get_tree().get_nodes_in_group("interactable"):
 		if not street.is_ancestor_of(point) or point.get_parent().has_method("commute"): continue
 		var place: Node = point.get_parent()
+		if place.get_meta("waypoint","")=="night_bus":
+			map.reserve(point.global_position,2.724)
+			for lane in place.roads:
+				map.reserve(place.to_global(lane[-1]),1.26)
+			continue
 		if place.has_meta("resident_id") or place.has_meta("tide_entry") or place.has_meta("mail_entry"):
 			_handoff(map,point.global_position)
 			continue

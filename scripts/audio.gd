@@ -11,7 +11,7 @@ const POOL := 8
 const SCORES := {"third_rail":84., "orchid":90., "sticker_bomb":112., "conduit":96., "live_wire":120.,
 	"afterimage":128., "skywire":120.,
 	"postmark":84., "turnstiles":120., "red_envelopes":112., "undertow":136., "carbon_copy":124.,
-	"cold_storage":132., "phosphor":160., "float_lights":96.,
+	"cold_storage":132., "phosphor":160., "float_lights":96., "night_bus":126.,
 	"city":160., "corp":120., "darknet":120., "drowned":120.}
 # The first four district recordings remain playable in the original format.
 const CLASSICS := ["city","corp","darknet","drowned"]

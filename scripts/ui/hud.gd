@@ -1224,6 +1224,11 @@ func _refresh_quests() -> void:
 		var letters := Print.button(rows,"Return Mail    /    "+note,_open_mail)
 		letters.name = "MailJournal"
 		Print.ink(letters,UITheme.GOLD)
+	if _world.has_method("open_bus") and not GameState.trace_active:
+		var bus := preload("res://scripts/nightline/bus/service.gd")
+		var rides := Print.button(rows,"Night bus    /    "+bus.NAMES[bus.run(GameState)],_open_bus)
+		rides.name = "BusJournal"
+		Print.ink(rides,UITheme.MINT)
 	if _world.get("trail") and GameState.line_history.size()>0 and not GameState.trace_active and _task.key!="bells":
 		var title := "Null’s trail    /    %d of 6 bells" % GameState.night_bells.size()
 		Print.button(rows,title,_open_bells,false,76).name = "BellSearch"
@@ -1266,6 +1271,11 @@ func _refresh_quests() -> void:
 	Print.label(career, GameState.current_quest_text(),24,UITheme.TEXT,UITheme.STRONG,true)
 	var b := "Ozark’s quota filled for today." if GameState.scrap_bounty_done else "Bring Ozark %d scrap in the Underpass for $120 and 2 REP." % GameState.SCRAP_BOUNTY_NEED
 	Print.label(career,b,22,UITheme.MUTED,UITheme.BODY,true)
+
+
+func _open_bus() -> void:
+	_close_modal(_quests_modal)
+	_world.open_bus()
 
 
 func _open_mail() -> void:

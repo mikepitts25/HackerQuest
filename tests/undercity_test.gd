@@ -71,8 +71,8 @@ func scenario() -> void:
 				await wait_n(3)
 				ok(audio.current_track()==cue and audio._music.stream.loop and audio._music.playing,"Play "+cue)
 				played[cue]=true
-			ok(audio.current_track()==score and played.size()==19,"All nineteen records and back to the original")
-			for title in ["live_wire","afterimage","skywire","sticker_bomb","conduit","orchid","third_rail"]+audio.CLASSICS+main.DISTRICT_MUSIC.values():
+			ok(audio.current_track()==score and played.size()==20,"All twenty records and back to the original")
+			for title in ["night_bus","live_wire","afterimage","skywire","sticker_bomb","conduit","orchid","third_rail"]+audio.CLASSICS+main.DISTRICT_MUSIC.values():
 				ok(played.has(title),"Jukebox retains "+title)
 			gs.reduced_motion = true
 			var needle: float = deck._disc.rotation.z

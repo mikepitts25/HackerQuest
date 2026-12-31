@@ -58,7 +58,7 @@ const PERSISTED := [
 	"r10t_finale_won", "game_beaten",
 	"line_history", "line_drafts", "legacy_desk_drafts", "night_bells", "line_projects", "workbench_drafts", "daybreak",
 	"line_started", "line_ending_seen", "last_district", "arcade_best", "arcade_draft", "arcade_record",
-	"tide", "street_stories", "street_seed", "shore",
+	"tide", "street_stories", "street_seed", "shore", "bus",
 	"voice_vol", "reduced_motion", "relaxed_trace", "shift_worked", "music_vol", "sfx_vol", "work_claims", "work_receipts", "tracked_job", "purchase_goal", "goal_announced",
 ]
 
@@ -80,6 +80,7 @@ var tide := {}
 var street_stories := {}
 var street_seed := 0
 var shore := {}
+var bus := {}
 var voice_vol := 1.0
 var reduced_motion := false
 var relaxed_trace := false
@@ -483,6 +484,7 @@ func _reset_line() -> void:
 	street_stories = {}
 	street_seed = 0
 	shore = {}
+	bus = {}
 	shift_worked = false
 
 
@@ -576,6 +578,7 @@ func new_game(erase_existing := true) -> void:
 # untyped. Re-cast the fields where that matters.
 func _coerce_loaded(field: String, value: Variant) -> Variant:
 	match field:
+		"bus": return preload("res://scripts/nightline/bus/service.gd").normalize(value)
 		"shore": return preload("res://scripts/nightline/shore/mail.gd").normalize(value)
 		"tide":
 			if value.has("step"): value.step = int(value.step)
@@ -2603,6 +2606,7 @@ func sleep() -> void:
 		return
 	var plan := overnight()
 	day = plan.day
+	bus.erase("clock")
 	# Keep yesterday's messages readable even if the player goes straight to bed.
 	work_receipts = work_receipts.filter(func(note: Dictionary) -> bool: return note.day>=day-1)
 	var income: int = plan.income
