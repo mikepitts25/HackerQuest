@@ -1,0 +1,274 @@
+{
+	"active_contract": "",
+	"active_jobs": [
+		{
+			"archetype": "drop",
+			"base_pay": 89,
+			"bonus": 0,
+			"cargo": "Four coffees",
+			"cash": 89,
+			"cpu": 0,
+			"cpu_total": 0,
+			"difficulty": "Medium",
+			"district": "plaza",
+			"enemy": "",
+			"energy": 2,
+			"energy_total": 2,
+			"heat": 0,
+			"heat_saved": 0,
+			"kind": "errand",
+			"local_work": true,
+			"name": "Four cups, no sleep",
+			"objective": "Split the coffee with Pix",
+			"prompt": "Resume with Pix",
+			"puzzle": {
+				"answer": [
+					1,
+					0
+				],
+				"attempts": 0,
+				"clues": 1,
+				"feedback": "",
+				"goal": 14,
+				"hints_used": 0,
+				"kind": "pack",
+				"labels": [
+					"decaf   ·   6 oz",
+					"dark roast   ·   8 oz",
+					"decaf   ·   10 oz",
+					"dark roast   ·   6 oz"
+				],
+				"progress": 0,
+				"revision": 1,
+				"rule": "Choose one dark roast and one decaf. Together they must total 14 oz.",
+				"tray": [
+					1
+				],
+				"types": [
+					"decaf",
+					"dark roast",
+					"decaf",
+					"dark roast"
+				],
+				"unit": "oz",
+				"values": [
+					6,
+					8,
+					10,
+					6
+				]
+			},
+			"rep": 0,
+			"reply": "First time in weeks the coffee’s beaten the sunrise.",
+			"request": "Pix has two flasks for the night crew. Split the order and take Marlowe his share.",
+			"seed": 2012077915,
+			"source": "plaza_coffee",
+			"stages": [
+				{
+					"action": "Sort order",
+					"brief": "Choose one dark roast and one decaf. Together they must total 14 oz.",
+					"cpu": 0,
+					"district": "plaza",
+					"energy": 2,
+					"kind": "pack",
+					"line": "Mine’s gone cold already. Fill my two travel mugs from the flasks. Marlowe gets the rest.",
+					"objective": "Split the coffee with Pix",
+					"output": "Marlowe’s coffee",
+					"spec": [
+						"dark roast",
+						"decaf",
+						"oz"
+					],
+					"target": "pix"
+				},
+				{
+					"action": "Give coffee",
+					"cpu": 0,
+					"district": "plaza",
+					"energy": 0,
+					"kind": "handoff",
+					"line": "I’ll take those. There’s a guy on the roof who’s been up since yesterday.",
+					"objective": "Bring the coffee to Marlowe",
+					"output": "",
+					"target": "marlowe"
+				}
+			],
+			"started": true,
+			"step": 1,
+			"steps_total": 2,
+			"target": "pix",
+			"template": "plaza_coffee_0",
+			"uid": "work:plaza_coffee_0:1",
+			"xp": 12
+		}
+	],
+	"active_pet": "",
+	"ambient": [
+		{
+			"color": "8a93a6",
+			"district": "plaza",
+			"id": "w_dog",
+			"name": "Guy with Laptop"
+		},
+		{
+			"color": "d8a657",
+			"district": "underpass",
+			"id": "w_courier",
+			"name": "Courier"
+		},
+		{
+			"color": "89b4d6",
+			"district": "market",
+			"id": "w_busker",
+			"name": "Busker"
+		},
+		{
+			"color": "c98aa6",
+			"district": "underpass",
+			"id": "w_tourist",
+			"name": "Lost Tourist"
+		},
+		{
+			"color": "9ad08a",
+			"district": "underpass",
+			"id": "w_skater",
+			"name": "Skater Kid"
+		}
+	],
+	"apartment": "apt_4b",
+	"appearance": {
+		"beard": "none",
+		"blush": "none",
+		"brows": "classic",
+		"dye": "ink",
+		"eyes": "ink",
+		"frame": "classic",
+		"gender": "unlisted",
+		"glasses": "none",
+		"hair": "waves",
+		"headphones": "mint",
+		"lashes": "none",
+		"lips": "none",
+		"marks": "none",
+		"shadow": "none"
+	},
+	"arcade_best": 0,
+	"arcade_draft": {},
+	"arcade_record": {},
+	"background": "none",
+	"botnet_size": 0,
+	"botted": {},
+	"cafe_hacked": {},
+	"cafe_rig_rented": false,
+	"cafe_riot_beaten": false,
+	"cash": 3000,
+	"completed_contracts": [],
+	"cpu": 10,
+	"day": 1,
+	"daybreak": false,
+	"defeated_crew_bosses": [],
+	"energy": 8,
+	"equipped": {
+		"hat": "hat_none",
+		"outfit": "hoodie_gray"
+	},
+	"exploited": {},
+	"favors_done": [],
+	"fixer_used": false,
+	"game_beaten": false,
+	"gear": {
+		"implant": "imp_reflex",
+		"rig": "rig_script"
+	},
+	"goal_announced": false,
+	"goods": {},
+	"hacked_ever": {},
+	"handle": "Fog",
+	"has_computer": true,
+	"heat": 0,
+	"inventory": {},
+	"known_networks": [],
+	"last_district": "plaza",
+	"legacy_desk_drafts": {},
+	"level": 1,
+	"line_drafts": {
+		"ai_datacenter": [
+			"patch/1",
+			"ai_datacenter",
+			3.0,
+			"$",
+			[
+				2.0
+			],
+			false
+		]
+	},
+	"line_ending_seen": false,
+	"line_history": {
+		"plaza": "V"
+	},
+	"line_projects": {},
+	"line_started": true,
+	"mastery": {},
+	"max_cpu": 10,
+	"max_energy": 10,
+	"music_vol": 0.8,
+	"night_bells": {},
+	"owned_cosmetics": [
+		"hoodie_gray",
+		"hat_none"
+	],
+	"owned_furniture": [],
+	"owned_gear": [
+		"rig_script",
+		"imp_reflex"
+	],
+	"owned_pets": [],
+	"platform_clean": true,
+	"purchase_goal": "",
+	"quest_index": 2,
+	"r10t_beaten": false,
+	"r10t_finale_won": false,
+	"rail_parts": {
+		"plaza": true
+	},
+	"reduced_motion": true,
+	"relaxed_trace": false,
+	"reputation": 120,
+	"revision": 7,
+	"scrap_bounty_done": false,
+	"sfx_vol": 0.9,
+	"shift_worked": true,
+	"skill_points": 0,
+	"skills": {
+		"hardware": 0,
+		"hustle": 0,
+		"stealth": 0,
+		"wardriving": 0
+	},
+	"skin_tone": "e8b890",
+	"solved_cryptograms": [],
+	"status_seen": 8,
+	"street_seed": 712,
+	"street_stories": {
+		"jin": {
+			"choice": 1.0,
+			"day": 1.0
+		}
+	},
+	"tide": {},
+	"total_hacks": 0,
+	"tracked_job": "work:plaza_coffee_0:1",
+	"trash_searched": {},
+	"upgrades": [],
+	"version": 1,
+	"voice_vol": 0.0,
+	"wifi_backdoors": {},
+	"wired_cpu": 0,
+	"work_claims": {
+		"work:plaza_coffee_0:1": true
+	},
+	"work_receipts": [],
+	"workbench_drafts": {},
+	"xp": 50
+}

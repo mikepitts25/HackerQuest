@@ -30,13 +30,14 @@ float noise(vec2 p) {
 		mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),t.x),t.y);
 }
 
+#include "res://assets/nightline/shore/paving.gdshaderinc"
+
 void vertex() {
 	world_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 
 void fragment() {
-	vec2 p = world_xz * vec2(1.26,1.98);
-	p.x += mod(floor(p.y), 2.0) * 0.5;
+	vec2 p = flagstone(world_xz);
 	vec2 cell = floor(p);
 	vec2 f = fract(p);
 	float edge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
@@ -51,7 +52,9 @@ void fragment() {
 	vec2 uv = vec2(fract(slant.x*.16+wear*.086),clamp((slant.y+3.37)*.145,.025,.97));
 	vec3 mural = texture(signs,(panel+.025+.95*uv)/vec2(2.,3.)).rgb;
 	vec3 ground = mix(base_color.rgb,vec3(.048,.109,.14),.45)*mix(.4,1.,grout)*(.82+wear*.4);
-	ALBEDO = ground + (mural*.38 + spill.rgb*.094)*distance_fade*(.14+wear*.44)*(rainy?1.0:.32);
+	vec3 enamel = (mural*.38 + spill.rgb*.094)*distance_fade*(.14+wear*.44)*(rainy?1.0:.32);
+	inlay(world_xz,f,wear,wear,grout,.41,ground,enamel);
+	ALBEDO = ground + enamel;
 #else
 	float grain = hash(floor(world_xz*71.));
 	vec2 d=world_xz-relay;
@@ -79,6 +82,7 @@ void fragment() {
 	EMISSION = light * (.13+wet*.57+bands*.29) * (.35+grout*.65) * (.43+grain*.77);
 	EMISSION += light * bands * wet * .52;
 	EMISSION += vec3(.128,.247,.347)*impact(world_xz)*(.152+.848*wet)*grout;
+	inlay(world_xz,f,wear,grain,grout,wet,ALBEDO,EMISSION);
 	SPECULAR = .31;
 #endif
 	if (daybreak) {

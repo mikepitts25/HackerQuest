@@ -32,7 +32,7 @@ src="$(mktemp -d "${TMPDIR:-/tmp}/hq-mac.XXXXXXXX")"
 trap 'rm -rf -- "$src"' EXIT
 echo "Playtest directory $dest"
 echo "$version" > "$dest/engine.txt"
-rsync -a --exclude=proto --exclude=.DS_Store assets scenes scripts project.godot icon.svg icon.svg.import "$src/"
+rsync -a --exclude=proto --exclude=.DS_Store assets scenes scripts project.godot "$src/"
 python3 - "$src/project.godot" <<'PY'
 from pathlib import Path
 import re,sys

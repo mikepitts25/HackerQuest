@@ -1,0 +1,193 @@
+{
+	"active_contract": "",
+	"active_jobs": [],
+	"active_pet": "",
+	"ambient": [
+		{
+			"color": "8a93a6",
+			"district": "plaza",
+			"id": "w_dog",
+			"name": "Guy with Laptop"
+		},
+		{
+			"color": "d8a657",
+			"district": "plaza",
+			"id": "w_courier",
+			"name": "Courier"
+		},
+		{
+			"color": "89b4d6",
+			"district": "underpass",
+			"id": "w_busker",
+			"name": "Busker"
+		},
+		{
+			"color": "c98aa6",
+			"district": "plaza",
+			"id": "w_tourist",
+			"name": "Lost Tourist"
+		},
+		{
+			"color": "9ad08a",
+			"district": "plaza",
+			"id": "w_skater",
+			"name": "Skater Kid"
+		}
+	],
+	"apartment": "apt_4b",
+	"appearance": {
+		"beard": "none",
+		"blush": "none",
+		"brows": "classic",
+		"dye": "ink",
+		"eyes": "ink",
+		"frame": "classic",
+		"gender": "unlisted",
+		"glasses": "none",
+		"hair": "buns",
+		"headphones": "mint",
+		"lashes": "none",
+		"lips": "none",
+		"marks": "none",
+		"shadow": "none"
+	},
+	"arcade_best": 0,
+	"arcade_draft": {},
+	"arcade_record": {},
+	"background": "none",
+	"botnet_size": 0,
+	"botted": {},
+	"cafe_hacked": {},
+	"cafe_rig_rented": false,
+	"cafe_riot_beaten": false,
+	"cash": 3000,
+	"completed_contracts": [],
+	"cpu": 10,
+	"day": 3,
+	"daybreak": true,
+	"defeated_crew_bosses": [],
+	"energy": 10,
+	"equipped": {
+		"hat": "hat_none",
+		"outfit": "hoodie_gray"
+	},
+	"exploited": {},
+	"favors_done": [],
+	"fixer_used": false,
+	"game_beaten": false,
+	"gear": {
+		"implant": "imp_reflex",
+		"rig": "rig_script"
+	},
+	"goal_announced": false,
+	"goods": {},
+	"hacked_ever": {},
+	"handle": "Anchor",
+	"has_computer": true,
+	"heat": 0,
+	"inventory": {},
+	"known_networks": [],
+	"last_district": "home",
+	"legacy_desk_drafts": {},
+	"level": 1,
+	"line_drafts": {
+		"ai_datacenter": [
+			"patch/1",
+			"ai_datacenter",
+			5.0,
+			"$",
+			[
+				0.0
+			],
+			false
+		]
+	},
+	"line_ending_seen": false,
+	"line_history": {
+		"corp_row": "V",
+		"darknet": "V",
+		"drowned_quarter": "V",
+		"market": "V",
+		"plaza": "V",
+		"underpass": "V"
+	},
+	"line_projects": {
+		"drowned_quarter": "wired"
+	},
+	"line_started": true,
+	"mastery": {},
+	"max_cpu": 10,
+	"max_energy": 10,
+	"music_vol": 0.8,
+	"night_bells": {},
+	"owned_cosmetics": [
+		"hoodie_gray",
+		"hat_none"
+	],
+	"owned_furniture": [],
+	"owned_gear": [
+		"rig_script",
+		"imp_reflex"
+	],
+	"owned_pets": [],
+	"platform_clean": true,
+	"purchase_goal": "",
+	"quest_index": 2,
+	"r10t_beaten": false,
+	"r10t_finale_won": false,
+	"rail_parts": {
+		"plaza": true
+	},
+	"reduced_motion": false,
+	"relaxed_trace": false,
+	"reputation": 120,
+	"revision": 2,
+	"scrap_bounty_done": false,
+	"sfx_vol": 0.9,
+	"shift_worked": true,
+	"skill_points": 0,
+	"skills": {
+		"hardware": 0,
+		"hustle": 0,
+		"stealth": 0,
+		"wardriving": 0
+	},
+	"skin_tone": "e8b890",
+	"solved_cryptograms": [],
+	"status_seen": 8,
+	"street_seed": 714,
+	"street_stories": {
+		"jin": {
+			"choice": 1.0,
+			"day": 1.0
+		}
+	},
+	"tide": {
+		"dials": [],
+		"ending": "broadcast",
+		"kitchen": {
+			"day": 0,
+			"first": "corp_row",
+			"served": 0,
+			"step": 3
+		},
+		"partner": "paz",
+		"route": "pumps",
+		"step": 7,
+		"together": true
+	},
+	"total_hacks": 0,
+	"tracked_job": "",
+	"trash_searched": {},
+	"upgrades": [
+		"hoverboard"
+	],
+	"version": 1,
+	"voice_vol": 0.83,
+	"wifi_backdoors": {},
+	"wired_cpu": 0,
+	"work_claims": {},
+	"work_receipts": [],
+	"workbench_drafts": {},
+	"xp": 50
+}

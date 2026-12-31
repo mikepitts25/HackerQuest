@@ -437,11 +437,15 @@ func _here() -> String:
 	return "home"
 
 
+func _side_quest() -> bool:
+	return _task.key.begins_with("tide_") or _task.key.begins_with("post_") or _task.key=="passage_corp_datacenter"
+
+
 func _refresh_quest() -> void:
 	var here := _here()
 	_status_label.text = GameData.district_name(here).to_upper()
 	_task = Journey.plan(GameState,here)
-	if not GameState.line_started and GameState.active_jobs.is_empty() and GameState.purchase_goal.is_empty() and not GameState.trace_active and not _task.key.begins_with("tide_"):
+	if not GameState.line_started and GameState.active_jobs.is_empty() and GameState.purchase_goal.is_empty() and not GameState.trace_active and not _side_quest():
 		if not GameState.has_computer:
 			if GameState.cash >= 100:
 				_task = Journey.point("plaza","plaza_repair","READY TO UPGRADE","Patch kiosk  /  Used Laptop $100")
@@ -453,7 +457,7 @@ func _refresh_quest() -> void:
 		_task = Journey.point(here,"bell","Null’s trail   /   %d of 6" % GameState.night_bells.size(),_world.trail.clue())
 	_quest_label.text = _task.title
 	_subline.text = _task.detail
-	if _task.key.begins_with("tide_"):
+	if _side_quest():
 		var guard := GameData.transit_guard(here,_task.zone)
 		if guard!="" and not GameState.crew_boss_defeated(guard):
 			var needed: int = GameData.STATUS_RANKS[GameData.RIOT_CREW_CHALLENGE_REQ[guard]].rep
@@ -475,7 +479,7 @@ func _route_button() -> void:
 		_guide.text = "Open"
 	elif _task.zone != _here():
 		var guard := GameData.transit_guard(_here(),_task.zone)
-		_guide.text = "Rival" if _task.key.begins_with("tide_") and guard!="" and not GameState.crew_boss_defeated(guard) else "Travel"
+		_guide.text = "Rival" if _side_quest() and guard!="" and not GameState.crew_boss_defeated(guard) else "Travel"
 	elif _world.player and is_instance_valid(_world.player._current) and _world.world_container.get_child_count() > 0 and Journey.find(_world.world_container.get_child(0),_task.key) == _world.player._current:
 		_guide.text = "Open" if Journey.opens_menu(_task.key,_world.player._current) else "Details"
 	else:
@@ -1212,6 +1216,14 @@ func _refresh_quests() -> void:
 		var club := Print.button(rows,"The B-side    /    "+tag,_open_tide)
 		club.name = "TideJournal"
 		Print.ink(club,UITheme.MINT)
+	if _world.has_method("open_mail") and not GameState.trace_active:
+		var mail := preload("res://scripts/nightline/shore/mail.gd")
+		var note := "%d of 6 replies"%mail.posted(GameState.shore)
+		if GameState.shore.has("track"): note = mail.Book.title(GameState.shore.track)
+		elif GameState.line_history.is_empty(): note = "Around town"
+		var letters := Print.button(rows,"Return Mail    /    "+note,_open_mail)
+		letters.name = "MailJournal"
+		Print.ink(letters,UITheme.GOLD)
 	if _world.get("trail") and GameState.line_history.size()>0 and not GameState.trace_active and _task.key!="bells":
 		var title := "Null’s trail    /    %d of 6 bells" % GameState.night_bells.size()
 		Print.button(rows,title,_open_bells,false,76).name = "BellSearch"
@@ -1254,6 +1266,11 @@ func _refresh_quests() -> void:
 	Print.label(career, GameState.current_quest_text(),24,UITheme.TEXT,UITheme.STRONG,true)
 	var b := "Ozark’s quota filled for today." if GameState.scrap_bounty_done else "Bring Ozark %d scrap in the Underpass for $120 and 2 REP." % GameState.SCRAP_BOUNTY_NEED
 	Print.label(career,b,22,UITheme.MUTED,UITheme.BODY,true)
+
+
+func _open_mail() -> void:
+	_close_modal(_quests_modal)
+	_world.open_mail()
 
 
 func _open_tide() -> void:

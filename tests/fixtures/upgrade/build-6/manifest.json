@@ -1,0 +1,11 @@
+{
+  "build": "6",
+  "sourceRevision": "c1cb070c0b50318e0d90872f22481c4aa988df52",
+  "ipaSHA256": "6d0094ec0a15b3ff7d0a6e76ba4fc430288bc0ac2efa624cf940d418a04b70f8",
+  "pckSHA256": "2055b23bfa49cc948d9b172186e46a3233256c78f8d60ef2006c1317b22ae52e",
+  "slots": {
+    "save.json": "4ebde2bfb269bdb566582794990e5233f24a547c66ede40817d5fa81892ade57",
+    "operator_2.json": "016710834a43799d0b4de1982d7cc3a379c663ec8afb78226d77b4cf3e34dadb",
+    "operator_3.json": "3477b4da422ebbc80658c6c8237420ac548876112aea488fe635b7ecbb77f9df"
+  }
+}

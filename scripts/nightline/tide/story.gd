@@ -90,7 +90,9 @@ static func valid(record: Variant, day := 1) -> bool:
 
 static func pin(state: Node, on: bool) -> bool:
 	if on and step(state.tide)>=STEPS.size(): return false
-	return state.commit_reward(func(next: Node) -> void: next.tide.pinned = on)
+	return state.commit_reward(func(next: Node) -> void:
+		next.tide.pinned = on
+		if on: next.shore.erase("track"))
 
 
 static func partner(state: Node, who: String) -> bool:
@@ -102,7 +104,9 @@ static func partner(state: Node, who: String) -> bool:
 
 static func invite(state: Node, who: String, on: bool) -> bool:
 	if not recruited(state.tide,who) or who!=state.tide.get("partner",""): return false
-	return state.commit_reward(func(next: Node) -> void: next.tide.together = on)
+	return state.commit_reward(func(next: Node) -> void:
+		next.tide.together = on
+		if on: next.shore.erase("friend"))
 
 
 static func edit(state: Node, which: String, channel: int) -> bool:
@@ -133,6 +137,7 @@ static func advance(state: Node, expected: int, zone: String, key: String, choic
 		var data: Dictionary = next.tide
 		data.step = expected+1
 		data.pinned = data.step<STEPS.size()
+		if data.pinned: next.shore.erase("track")
 		if expected==2: data.route = choice
 		var desk := instrument(data)
 		data.dials = Instrument.RESET[desk].duplicate() if desk!="" else []

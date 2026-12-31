@@ -4,6 +4,7 @@ extends RefCounted
 const Footpath := preload("res://scripts/nightline/footpath.gd")
 const Kit := preload("res://scripts/nightline/scenery.gd")
 const Contacts := preload("res://scripts/nightline/job_contacts.gd")
+const Mail := preload("res://scripts/nightline/shore/mail.gd")
 const CIRCUITS := {
 	"plaza":[
 		[Vector2(23.61,42.76),Vector2(13.13,42.71),Vector2(11.56,39.27),Vector2(14.93,42.42)],
@@ -60,6 +61,20 @@ const CHAT := {
 }
 
 
+const AFTER_POST := {
+	"plaza":["My son got to ride up front. I asked what he saw. He said, ‘Everybody’s shoes.’",
+		"If you hear someone singing flat on the last tram, that’s my husband. Bless him."],
+	"market":["They sat me on a sack of rice for the matinee. Best seat in the kitchen.",
+		"My daughter’s been making rabbits in every light we pass. Even the one in the fridge."],
+	"underpass":["The nurse gets on at the bottom with an empty lunch tin. People fill it up on the way.",
+		"I went to the kennels to get my glove back. I’ve got two dogs now."],
+	"corp_row":["Mum’s keeping her violet crane intact. Says the ruling can wait till after tea.",
+		"You’ve seen the prices? That little pause while they look up your name costs extra."],
+	"darknet":["Null got a standing ovation. She was in the projection booth, asleep in my coat.",
+		"First time I ever saw Leon sit through the credits. Last one out, too."],
+}
+
+
 static func assign(street: Node3D, zone: String) -> void:
 	if not CIRCUITS.has(zone): return
 	var map := Footpath.new()
@@ -72,7 +87,7 @@ static func assign(street: Node3D, zone: String) -> void:
 	for point: Area3D in street.get_tree().get_nodes_in_group("interactable"):
 		if not street.is_ancestor_of(point) or point.get_parent().has_method("commute"): continue
 		var place: Node = point.get_parent()
-		if place.has_meta("resident_id") or place.has_meta("tide_entry"):
+		if place.has_meta("resident_id") or place.has_meta("tide_entry") or place.has_meta("mail_entry"):
 			_handoff(map,point.global_position)
 			continue
 		var radius := 1.31 if place.has_meta("supplier") or place.is_in_group("night_relay") else .82
@@ -120,8 +135,11 @@ static func _handoff(map: RefCounted, at: Vector3) -> void:
 static func _chat(main: Node, zone: String, citizen: String, index: int) -> void:
 	var words: Array = CHAT[zone]
 	var line: String = words[(index+GameState.day)%words.size()]
+	var reply := Mail.ending(GameState.shore,zone)
 	if zone=="plaza" and GameState.platform_stage()>0 and index%3==0:
 		line = "The stairwell smells like mint again. How did you do that?" if GameState.platform_stage()==3 else "You got that platform dry? I owe Nia a coffee."
+	elif index==1 and reply>=0:
+		line = AFTER_POST[zone][reply]
 	main.hud.show_dialog([citizen+": "+line])
 
 

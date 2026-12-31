@@ -32,7 +32,7 @@ SFX=(
   "lose|1.6|somber descending failure tone, system shutdown"
   "levelup|1.6|bright ascending arpeggio level up flourish, synth"
   "cash|0.8|digital credits payout, pleasant cha-ching cash register, retro"
-  "click|0.5|crisp short UI button tap blip, holographic interface"
+  # The click event uses switch.wav. See scripts/audio.gd.
   "search|1.3|rummaging through a pile of trash and e-waste, plastic and metal clatter, digging"
   "travel|1.2|quick digital whoosh transition, fast travel across the city, synth sweep"
   "riot_sting|1.6|menacing rival hacker arrival sting, distorted glitch synth stab, villain signature motif, aggressive cyber, dramatic"

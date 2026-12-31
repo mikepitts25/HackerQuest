@@ -67,8 +67,8 @@ static func gather(district: Node3D, zone: String) -> Dictionary:
 			var title: String = place.get_meta("destination")
 			var tag := "Home" if target=="home" else title.trim_suffix(" Quarter").trim_suffix(" Cafe")
 			_add(book,"Places",entry,marker,tag,title,entry.prompt_text)
-		elif place.has_meta("tide_entry"):
-			var entry_data: Dictionary = place.get_meta("tide_entry")
+		elif place.has_meta("tide_entry") or place.has_meta("mail_entry"):
+			var entry_data: Dictionary = place.get_meta("tide_entry" if place.has_meta("tide_entry") else "mail_entry")
 			_add(book,"Places" if entry_data.face=="" else "People",entry,marker,entry_data.tag,entry_data.title,entry_data.note,entry_data.face)
 		elif place.has_meta("supplier"):
 			var salvage := preload("res://scripts/nightline/rail_salvage.gd")

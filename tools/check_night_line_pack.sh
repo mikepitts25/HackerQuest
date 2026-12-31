@@ -25,11 +25,13 @@ python3 - "$root/tests" "$area" <<'PY'
 from pathlib import Path
 import json,sys
 source,root = map(Path,sys.argv[1:])
-def load_driver(name, dependency):
+def load_driver(name, *dependencies):
     code = (source / name).read_text()
-    ref = f'"res://tests/{dependency}"'
-    if code.count(ref) != 1: raise RuntimeError(f"Check dependency in {name}")
-    return code.replace(ref,json.dumps(str(root/dependency)))
+    for dependency in dependencies:
+        ref = f'"res://tests/{dependency}"'
+        if code.count(ref) != 1: raise RuntimeError(f"Check dependency in {name}")
+        code = code.replace(ref,json.dumps(str(root/dependency)))
+    return code
 (root/'qa_shutdown.gd').write_bytes((source/'qa_shutdown.gd').read_bytes())
 driver = load_driver("route_driver.gd","qa_shutdown.gd")
 gate = "if not _test_profile():"
@@ -52,6 +54,11 @@ if boot.count(boot_gate) != 1: raise RuntimeError("Unexpected launch profile che
 for case in ("tide_travel_test.gd", "tide_play_test.gd"):
     (root/case).write_text(load_driver(case,"route_driver.gd"))
 (root/'tide_supper_test.gd').write_text(load_driver("tide_supper_test.gd","tide_play_test.gd"))
+(root/'shore_solver.gd').write_bytes((source/'shore_solver.gd').read_bytes())
+for name in ("shore_rules_test.gd","shore_play_test.gd","shore_input_test.gd"):
+    (root/name).write_text(load_driver(name,"route_driver.gd","shore_solver.gd"))
+for name in ("shore_album_test.gd","shore_street_test.gd","shore_postscript_test.gd","shore_mix_test.gd"):
+    (root/name).write_text(load_driver(name,"route_driver.gd"))
 PY
 replay() {
   local log="$out/pack-$1.log" code="$2" marker="$3" rc=0
@@ -60,6 +67,7 @@ replay() {
   # Only accelerate drivers that explicitly drain the mixer before quitting.
   local pace=(--fixed-fps 60 --quit-after 60000)
   if [[ "$code" == verify_night_line_pack ]]; then pace=(--quit-after 600); fi
+  if [[ "$code" == shore_mix_test ]]; then pace=(--max-fps 75 --quit-after 15000); fi
   HOME="$area" CFFIXED_USER_HOME="$area" "$godot" --headless --audio-driver Dummy \
     --main-pack "$pack" --script "$area/$code.gd" "${pace[@]}" "$@" >"$log" 2>&1 || rc=$?
   if [[ "$rc" -ne 0 ]] || grep -Eq 'ERROR:|WARNING:|FAIL:|ObjectDB instances leaked' "$log" ||
@@ -79,4 +87,11 @@ replay arcade arcade_test 'ARCADE PASSED'
 replay tide_travel tide_travel_test 'TIDE TRAVEL PASSED'
 replay tide_story tide_play_test 'B-SIDE PASSED'
 replay tide_kitchen tide_supper_test 'SECOND HELPINGS PASSED'
+replay shore_rules shore_rules_test 'RETURN MAIL RULES PASSED'
+replay shore_route shore_play_test 'RETURN MAIL ROUTE PASSED'
+replay shore_input shore_input_test 'RETURN MAIL INPUT PASSED'
+replay shore_street shore_street_test 'RETURN MAIL STREET PASSED'
+replay shore_epilogues shore_postscript_test 'POSTSCRIPTS PASSED'
+replay shore_album shore_album_test 'RETURN MAIL ALBUM PASSED'
+replay shore_mix shore_mix_test 'RETURN MAIL MIX PASSED'
 echo 'Both exported campaigns and their reloads passed.'

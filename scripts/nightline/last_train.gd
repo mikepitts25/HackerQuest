@@ -6,6 +6,7 @@ const Line := preload("res://scripts/nightline/line.gd")
 const Endings := preload("res://assets/nightline/endings.png")
 const Carriage := preload("res://scripts/nightline/carriage.gd")
 const Passenger := preload("res://scripts/nightline/passenger.gd")
+const Letters := preload("res://scripts/nightline/shore/letters.gd")
 
 var _up := false
 var _turning := false
@@ -84,6 +85,8 @@ func _pick(index: int) -> void:
 	var kept := _cabin.actors.has(_selection)
 	_title.text = chapter.who.to_upper() if kept else "EMPTY SEAT    /    "+Passenger.ROLES[_selection].to_upper()
 	_line.text = chapter.tape if kept else chapter.cut
+	var reply := Letters.result(GameState.shore,Line.ORDER[_selection])
+	if not reply.is_empty(): _line.text += "\n"+reply[4]
 	if kept: Audio.radio(Line.TAPES[_selection])
 	else: Audio.sfx("link")
 
@@ -127,7 +130,9 @@ func _signoff() -> void:
 	var reply := Print.column(call, 5)
 	Print.label(reply, "PIX    /    RADIO", 21, UITheme.GOLD, UITheme.HEAD)
 	Print.label(reply, signoff.caption, 26, UITheme.TEXT, UITheme.BODY, true)
-	Print.label(col, ending.text, 28, UITheme.PAPER, UITheme.BODY, true)
+	var home := Letters.result(GameState.shore,"home")
+	var words: String = ending.text if home.is_empty() else ending.text+" "+home[4]
+	Print.label(col, words, 28, UITheme.PAPER, UITheme.BODY, true)
 	preload("res://scripts/nightline/stubs.gd").new().mount(col,false,true)
 	Print.label(col, "THE TRUNK IS QUIET    /    END OF THE NIGHT LINE", 21, UITheme.MUTED, UITheme.HEAD)
 	var finish := Print.button(col, "Keep exploring", _close, true, 86)

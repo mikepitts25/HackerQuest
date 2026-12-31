@@ -74,6 +74,7 @@ var main: Node
 var area_size := Vector2(12, 9)  # meters
 var _streets: Array[ShaderMaterial] = []
 var _paving_sun := false
+var _still_pavement := false
 var _rain_level := -1.
 var stair_opening := Rect2()
 var _spawns := {}                # spawn id -> Vector2 (x, z)
@@ -137,6 +138,8 @@ func build(p_main: Node) -> void:
 	if main.has_method("open_tide"):
 		preload("res://scripts/nightline/tide/street.gd").install(self,main.current_district_id)
 		preload("res://scripts/nightline/tide/quayside.gd").install(self,main.current_district_id)
+	if main.has_method("open_mail"):
+		preload("res://scripts/nightline/shore/street.gd").install(self,main.current_district_id)
 	if index >= 0 and main.has_method("open_relay"):
 		preload("res://scripts/nightline/relay.gd").new().install(self, index)
 		preload("res://scripts/nightline/platform.gd").new().install(self, index)
@@ -224,6 +227,7 @@ func _fill_slab(pos: Vector2, size: Vector2, thickness: float, y: float, color: 
 		pavement.set_shader_parameter("base_color", color)
 		var line := preload("res://scripts/nightline/line.gd")
 		var n := line.ORDER.find(main.get("current_district_id"))
+		pavement.set_shader_parameter("district",6 if main.current_district_id=="corp_datacenter" else n)
 		pavement.set_shader_parameter("signs", preload("res://assets/nightline/stations.png"))
 		if n in [0,1,2,3] and y>-.1:
 			var lanes := [Vector4(29,30.5,47,16.9),Vector4(25.8,19.5,47,32.4),
@@ -235,7 +239,7 @@ func _fill_slab(pos: Vector2, size: Vector2, thickness: float, y: float, color: 
 			pavement.set_shader_parameter("spill", Color(["ff8235","ff5539","8088ff","83efff","e34593","38ffc8"][n]))
 			pavement.set_shader_parameter("panel", Vector2(n%2, floori(n/2.0)))
 		pavement.set_shader_parameter("rainy", n in [0,1,2,3,5])
-		if n in [0,1,3,5]: _streets.append(pavement)
+		_streets.append(pavement)
 		bm.material = pavement
 	m.mesh = bm
 	m.position = Vector3(pos.x + size.x / 2.0, y, pos.y + size.y / 2.0)
@@ -243,13 +247,17 @@ func _fill_slab(pos: Vector2, size: Vector2, thickness: float, y: float, color: 
 
 
 func _update_paving() -> void:
-	var drops := 0. if GameState.reduced_motion else preload("res://scripts/nightline/weather.gd").intensity(main.current_district_id)
-	if _paving_sun == GameState.daybreak and is_equal_approx(_rain_level,drops): return
-	_paving_sun = GameState.daybreak
+	var weather := preload("res://scripts/nightline/weather.gd")
+	var sun: bool = GameState.daybreak and main.current_district_id in weather.OUTDOORS
+	var drops := 0. if GameState.reduced_motion else weather.intensity(main.current_district_id)
+	if _still_pavement==GameState.reduced_motion and _paving_sun==sun and is_equal_approx(_rain_level,drops): return
+	_paving_sun = sun
 	_rain_level = drops
+	_still_pavement = GameState.reduced_motion
 	for pavement in _streets:
 		pavement.set_shader_parameter("daybreak",_paving_sun)
 		pavement.set_shader_parameter("rainfall",_rain_level)
+		pavement.set_shader_parameter("still",_still_pavement)
 
 
 # Walls the perimeter of area_size (low visible curbs that also collide).

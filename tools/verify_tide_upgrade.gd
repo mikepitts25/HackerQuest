@@ -7,17 +7,19 @@ var gs: Node
 var work: Script
 var line: Script
 var stage: String
+var release: int
 var checks := 0
 var failures := 0
 
 
 func _initialize() -> void:
 	var home := OS.get_environment("HQ_UPGRADE_TEST")
+	release = OS.get_environment("HQ_UPGRADE_FROM").to_int()
 	stage = OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size()==1 else ""
 	var sub := "Godot/app_userdata/HackerQuest"
 	if stage!="create" and ProjectSettings.get_setting("application/config/use_custom_user_dir",false):
 		sub = "HackerQuest-Night-Line-Preview"
-	if not home.is_absolute_path() or not home.get_file().begins_with("hq-operator-") or OS.get_user_data_dir()!=home.path_join("Library/Application Support/"+sub) or stage not in ["create","resume","reopen"]:
+	if release not in [5,6] or not home.is_absolute_path() or not home.get_file().begins_with("hq-operator-") or OS.get_user_data_dir()!=home.path_join("Library/Application Support/"+sub) or stage not in ["create","resume","reopen"]:
 		printerr("ERROR: Run through tools/check_tide_upgrade.py with a fresh temporary profile.")
 		quit(2)
 		return
@@ -47,8 +49,16 @@ func _run() -> void:
 		OS.delay_msec(30)
 		await process_frame
 	print("CHECKS ",checks," FAILURES ",failures)
-	if failures==0: print("UPGRADE PASS ",stage)
+	if failures==0: print("UPGRADE PASS ",stage," from build ",release)
 	quit(int(failures>0))
+
+
+func _club(i: int) -> Dictionary:
+	if i==1: return {"step":1,"dials":[1,0,1,1],"pinned":true}
+	if i==2:
+		return {"step":7,"route":"pumps","ending":"broadcast","partner":"paz","together":true,"dials":[],
+			"kitchen":{"step":3,"first":"corp_row","day":0,"served":0}}
+	return {}
 
 
 func _create(i: int) -> void:
@@ -73,6 +83,10 @@ func _create(i: int) -> void:
 	gs.rail_parts = {"plaza":true}
 	gs.grant_gear("rig_script",true)
 	gs.grant_gear("imp_reflex",true)
+	if release==6:
+		gs.street_seed = 712+i
+		gs.street_stories = {"jin":{"day":1,"choice":1}}
+		gs.tide = _club(i)
 	if i==2:
 		for stop in line.ORDER: gs.line_history[stop] = "V"
 		gs.line_projects = {"drowned_quarter":"wired"}
@@ -93,8 +107,10 @@ func _create(i: int) -> void:
 		else:
 			_ok(work.hint(gs,uid).contains("Clue:"),"Use implant clue")
 			_ok(work.submit(gs,uid,1,p.answer[0],0),"Finish the first record")
-	_ok(gs.save_game() and gs.load_game(i),"Build 5 checkpoint")
-	_ok(not gs._read_save(i).has("tide"),"Original slots have no side quest data")
+	_ok(gs.save_game() and gs.load_game(i),"Legacy checkpoint")
+	_ok(not gs._read_save(i).has("shore"),"No Return Mail progress in a legacy slot")
+	if release==5: _ok(not gs._read_save(i).has("tide"),"Original slots predate Low Tide")
+	else: _ok(gs.tide==_club(i),"Retain the club progress")
 
 
 func _identity(i: int) -> void:
@@ -103,20 +119,31 @@ func _identity(i: int) -> void:
 	_ok(gs.daybreak==(i==2) and gs.owned("hoverboard")==(i==2),"City and board")
 	_ok(gs.gear.rig=="rig_script" and gs.owned_gear.has("imp_reflex") and gs.platform_clean and gs.rail_parts.plaza,"Gear, platform and parts")
 	_ok(gs.line_history.plaza==("V" if i!=1 else "$"),"Saved passenger decision")
+	if release==6:
+		_ok(gs.street_stories=={"jin":{"day":1,"choice":1}} and gs.street_seed==712+i,"Earlier encounters and draw")
+		_ok(gs.tide==_club(i),"Keep the old mixer edit, partner and soup kitchens in their own slots")
 	var program: RefCounted = line.resume(line.site(gs,"ai_datacenter"),gs.line_drafts.ai_datacenter)
 	_ok(program.steps.size()==1,"Desk draft still has the first command")
 
 
 func _resume(i: int) -> void:
 	var before: Dictionary = gs._read_save(i)
-	if not _ok(gs.load_game(i),"Update reads build 5 file"): return
+	if not _ok(gs.load_game(i),"Update reads build %d file"%release): return
 	_identity(i)
-	_ok(gs.tide.is_empty() and gs.street_stories.is_empty() and gs.street_seed==0,"No side state from another operator")
+	_ok(gs.shore.is_empty(),"No letters from another operator")
+	if release==5: _ok(gs.tide.is_empty() and gs.street_stories.is_empty() and gs.street_seed==0,"No side state from another operator")
 	if not _ok(gs.save_game(),"Round trip legacy data"): return
 	var after: Dictionary = gs._read_save(i)
 	for key in before:
 		if key!="revision": _ok(after.has(key) and after[key]==before[key],"Preserve "+str(key))
 	if i==2:
+		if release==6:
+			var mail: Script = load("res://scripts/nightline/shore/mail.gd")
+			gs.last_district = "plaza"
+			if not _ok(mail.advance(gs,"plaza","plaza","bea",0),"Take Bea’s letter"): return
+			if not _ok(mail.advance(gs,"plaza","plaza","gus",1,1),"Hear Gus’s second clue"): return
+			_ok(mail.edit(gs,"plaza","plaza",0) and gs.save_game(),"Save the first tram load")
+			return
 		var story: Script = load("res://scripts/nightline/tide/story.gd")
 		gs.last_district = "low_tide"
 		if not _ok(story.advance(gs,0,"low_tide","tide_rook"),"Join the club"): return
@@ -146,8 +173,15 @@ func _resume(i: int) -> void:
 func _reopen(i: int) -> void:
 	if not _ok(gs.load_game(i),"Cold start updated operator"): return
 	_identity(i)
+	if i!=2 or release==5: _ok(gs.shore.is_empty(),"No borrowed letters")
 	if i==2:
+		if release==6:
+			var hands: Script = load("res://scripts/nightline/shore/hands.gd")
+			var draft: Array = hands.turn("plaza",hands.fresh("plaza",1),1,0)
+			_ok(gs.last_district=="plaza" and gs.shore=={"track":"plaza","plaza":{"step":2,"lead":1,"draft":draft}},"New route, clue and tram load")
+			return
 		_ok(gs.last_district=="low_tide" and gs.tide.step==1 and gs.tide.dials==[1,0,1,1],"New side stop and saved edit")
 	else:
-		_ok(gs.tide.is_empty() and gs.active_jobs.is_empty() and gs.work_receipts.size()==1,"One receipt, no borrowed club progress")
+		if release==5: _ok(gs.tide.is_empty(),"No borrowed club progress")
+		_ok(gs.active_jobs.is_empty() and gs.work_receipts.size()==1,"One receipt")
 		_ok(gs.work_receipts[0].template==["plaza_coffee_0","market_pawn_0"][i],"Each receipt in its original slot")

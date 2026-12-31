@@ -4,7 +4,7 @@ extends "res://tests/route_driver.gd"
 const DATA := preload("res://scripts/game_data.gd")
 const PLAN := preload("res://scripts/nightline/journey.gd")
 const ORDER := ["plaza","market","underpass","corp_row","corp_datacenter","darknet","drowned_quarter"]
-const TRACKS := ["city","sticker_bomb","conduit","corp","corp","darknet","drowned"]
+const TRACKS := ["turnstiles","red_envelopes","undertow","carbon_copy","cold_storage","phosphor","float_lights"]
 const ROOMS := ["bazaar","bazaar","seep","rectifier","rectifier","bazaar","seep"]
 const DETAILS := {
 	"plaza":[Vector2(33.27,27.56),Vector2(28.08,44.22),Vector2(25.71,42.28),Vector2(16.21,16.75)],
@@ -38,8 +38,9 @@ func scenario() -> void:
 		ok(audio.current_track()==TRACKS[i] and audio._music.playing,zone+" music")
 		ok(audio._room_name==ROOMS[i] and audio._room.playing,zone+" ambience")
 		ok(audio._room.stream.loop and audio._room.bus=="SFX",zone+" independent loop")
-		if zone in ["market","underpass"]:
-			ok(audio._music.stream.loop and audio._music.stream.get_length()>48.,zone+" looped score")
+		ok(audio._music.stream.loop and audio._music.stream.get_length()>48.,zone+" looped score")
+		ok(audio._music.stream.bpm==audio.SCORES[TRACKS[i]],zone+" music and light tempo match")
+		ok(absf(audio._music.stream.get_length()*audio._music.stream.bpm/60.-audio._music.stream.beat_count)<.05,zone+" whole beats")
 		ok(world.has_node("StreetCorners"),zone+" scenery present")
 		var public_street := zone not in ["corp_datacenter","drowned_quarter"]
 		var walkers := get_nodes_in_group("commuter")
@@ -104,7 +105,7 @@ func scenario() -> void:
 	main.go_to("home","start")
 	await wait_n()
 	ok(get_nodes_in_group("commuter").is_empty(),"No crowd in the station")
-	ok(audio.current_track()=="third_rail" and audio._music.stream.loop and audio._room_name=="seep","Station leaks")
+	ok(audio.current_track()=="postmark" and audio._music.stream.loop and audio._room_name=="seep","Station leaks")
 	audio.radio("mara")
 	await wait_n(10)
 	ok(absf(audio._room.volume_db-(audio.AMBIENCE.seep-9.))<.1,"Lower ambience behind a saved voice")

@@ -144,7 +144,7 @@ func _frame_terminus() -> void:
 
 
 func _process(delta: float) -> void:
-	if is_instance_valid(_terminus): _frame_terminus()
+	if is_instance_valid(_terminus) and not _street_camera.has_meta("music_box"): _frame_terminus()
 	# A solid page covers the entire 3D view. Keep simulating, skip the
 	# offscreen draws, and restore the camera as soon as the page is gone.
 	var covered := combat.visible or terminal.visible or shop.visible
@@ -188,6 +188,7 @@ func open_relay(i: int) -> void:
 	var screen := Transmission.new()
 	$UILayer.add_child(screen)
 	screen.closed.connect(_on_relay_closed)
+	screen.visit.connect(follow)
 	screen.open(Line.ticket(GameState, i))
 
 
@@ -218,6 +219,20 @@ func open_tide(key := "") -> void:
 	page.visit.connect(follow)
 	page.tracking.connect(trail.cancel)
 	page.open(current_district_id,key)
+
+
+func open_mail(key := "") -> void:
+	if GameState.is_ui_locked() or player.crossing: return
+	if GameState.trace_active:
+		GameState.notify("Lose the patrol first.",GameState.COL_WARN)
+		return
+	if key!="" and not player.in_reach(Journey.find(world_container.get_child(0),key)): return
+	player.route.stop()
+	var page := preload("res://scripts/nightline/shore/post_office.gd").new()
+	$UILayer.add_child(page)
+	page.visit.connect(follow)
+	page.tracking.connect(trail.cancel)
+	page.open(self,key)
 
 
 func _visit_station(zone: String) -> void:
@@ -341,7 +356,9 @@ func _load_world(district_id: String, spawn_id: String, refit := false) -> void:
 	var room: String = DISTRICT_AMBIENCE.get(district_id,"")
 	if district_id == "home":
 		if GameState.platform_stage() >= 1: room = "rectifier"
-		if GameState.platform_stage() >= 2: score = "orchid"
+		# The restored platform gets its celebratory record on refit.
+		# On arrival, the post office always has its own theme.
+		if refit and GameState.platform_stage() >= 2: score = "orchid"
 		if keep_record: score = Audio.current_track()
 		if district.deck: district.deck.display(score)
 	Audio.music(score)
@@ -522,9 +539,9 @@ const ENCOUNTER_COOLDOWN := 2  # safe travels after any fight
 
 # Background music per district (track files in assets/audio/music/).
 const DISTRICT_MUSIC := {
-	"home": "third_rail", "plaza": "city", "market": "sticker_bomb", "underpass": "conduit",
-	"corp_row": "corp", "darknet": "darknet", "drowned_quarter": "drowned",
-	"corp_datacenter": "corp",
+	"home":"postmark", "plaza":"turnstiles", "market":"red_envelopes", "underpass":"undertow",
+	"corp_row":"carbon_copy", "darknet":"phosphor", "drowned_quarter":"float_lights",
+	"corp_datacenter":"cold_storage",
 	"low_tide":"afterimage", "kite_pier":"skywire",
 }
 

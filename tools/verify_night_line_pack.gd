@@ -16,7 +16,14 @@ func _check() -> void:
 			quit(1)
 			return
 	var before := _save_bytes()
-	for entry in ["assets/nightline/harbor.png","assets/nightline/stations.png","assets/nightline/bay.png",
+	for old in ["icon.svg","assets/audio/sfx/click.mp3","assets/nightline/harbor.png","assets/nightline/bay.png",
+			"scripts/iso/starter_hint.gd","scripts/ui/city_backdrop.gd",
+			"scenes/proto/iso_playground.gd","scripts/iso/iso_playground.gd"]:
+		if ResourceLoader.exists("res://"+old):
+			printerr("ERROR: Unused resource in export ",old)
+			quit(1)
+			return
+	for entry in ["assets/nightline/bell.svg","assets/nightline/stations.png",
 			"assets/nightline/night_signal.png","assets/nightline/poster.gdshader","assets/nightline/wordmark.gdshader",
 			"assets/nightline/backplane.gdshader","assets/ui/line_icons.svg","assets/ui/movement_stick.svg",
 			"scripts/ui/rail_plate.gd","scripts/ui/signal_art.gd",
@@ -35,6 +42,20 @@ func _check() -> void:
 			"scripts/nightline/tide/company.gd","scripts/nightline/tide/asides.gd",
 			"scripts/nightline/tide/quayside.gd","scripts/nightline/tide/supper.gd",
 			"assets/audio/music/afterimage.ogg","assets/audio/music/skywire.ogg",
+			"assets/audio/music/postmark.ogg","assets/audio/music/turnstiles.ogg",
+			"assets/audio/music/red_envelopes.ogg","assets/audio/music/undertow.ogg",
+			"assets/audio/music/carbon_copy.ogg","assets/audio/music/cold_storage.ogg",
+			"assets/audio/music/phosphor.ogg","assets/audio/music/float_lights.ogg",
+			"assets/audio/voice/bea_find.mp3","assets/audio/voice/min_find.mp3",
+			"assets/audio/voice/rafi_find.mp3","assets/audio/voice/vera_find.mp3",
+			"assets/audio/voice/kiko_find.mp3","assets/audio/voice/alma_find.mp3",
+			"assets/audio/voice/ida_find.mp3","assets/audio/voice/moss_find.mp3",
+			"assets/nightline/shore/keepers.png","assets/nightline/shore/witnesses.png",
+			"assets/nightline/shore/carriage.png","assets/nightline/shore/harbour.png","assets/nightline/shore/stamps.png",
+			"scripts/nightline/shore/post_office.gd","scripts/nightline/shore/album.gd",
+			"scripts/nightline/shore/street.gd","scripts/nightline/shore/showcase.gd",
+			"scripts/nightline/shore/music_box.gd","scripts/nightline/shore/cold_aisle.gd",
+			"assets/nightline/shore/dusk_glass.gdshader","assets/nightline/shore/read_light.gdshader",
 			"assets/audio/tide/floor.wav","assets/audio/tide/tunnel.wav",
 			"assets/audio/tide/door.wav","assets/audio/tide/rain.wav",
 			"assets/audio/sfx/induction.wav",

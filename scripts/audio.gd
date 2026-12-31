@@ -9,7 +9,12 @@ const POOL := 8
 # Jukebox order and measured beats per minute. Street performers and the
 # station meter follow the same playback clock, including after a loop.
 const SCORES := {"third_rail":84., "orchid":90., "sticker_bomb":112., "conduit":96., "live_wire":120.,
-	"afterimage":128., "skywire":120.}
+	"afterimage":128., "skywire":120.,
+	"postmark":84., "turnstiles":120., "red_envelopes":112., "undertow":136., "carbon_copy":124.,
+	"cold_storage":132., "phosphor":160., "float_lights":96.,
+	"city":160., "corp":120., "darknet":120., "drowned":120.}
+# The first four district recordings remain playable in the original format.
+const CLASSICS := ["city","corp","darknet","drowned"]
 const AMBIENCE := {"seep":-4., "rectifier":-12., "bazaar":-14.}
 # Source levels differ by over 50 dB. Give alarms and rival entrances room
 # to overlap rewards, radio or dialogue without drowning the rest of the mix.
@@ -37,6 +42,8 @@ var _sfx_players: Array[AudioStreamPlayer] = []
 var _next := 0
 var _closing := false
 var _weather: AudioStreamPlayer
+var _rain_base := -18.
+var _rain_fade: Tween
 var _motor: AudioStreamPlayer
 var _throttle := 0.
 var _sound_rng := RandomNumberGenerator.new()
@@ -185,7 +192,8 @@ func music(track: String, requested := false) -> void:
 	if _fade and _fade.is_valid(): _fade.kill()
 	if _duck and _duck.is_valid(): _duck.kill()
 	_outgoing.stop()
-	var stream := _load(MUSIC_DIR + track + (".ogg" if track in SCORES else ".mp3")) if track != "" else null
+	var vorbis := track in SCORES and track not in CLASSICS
+	var stream := _load(MUSIC_DIR + track + (".ogg" if vorbis else ".mp3")) if track != "" else null
 	if stream == null:
 		_music.stop()
 		track_changed.emit("",false)
@@ -236,11 +244,24 @@ func passing_vehicle(on_rails := false) -> void:
 
 func rainfall(outside: bool, intensity := .53) -> void:
 	if _closing: return
-	_weather.volume_db = -18.+(clampf(intensity,0.,1.)-.53)*6.
+	var level := -18.+(clampf(intensity,0.,1.)-.53)*6.
+	if not is_equal_approx(level,_rain_base) or not _weather.playing:
+		_rain_base = level
+		_rain_level(.14 if _weather.playing else 0.)
 	if outside and _weather.stream and not _weather.playing:
 		_weather.play()
 	elif not outside:
 		_weather.stop()
+
+
+func _rain_level(seconds: float) -> void:
+	if _rain_fade and _rain_fade.is_valid(): _rain_fade.kill()
+	var level := _rain_base-(7. if on_air!="" else 0.)
+	if seconds<=0. or not _weather.playing:
+		_weather.volume_db = level
+		return
+	_rain_fade = create_tween()
+	_rain_fade.tween_property(_weather,"volume_db",level,seconds)
 
 
 # Only the operator drives this channel. Bystanders and allies can ride
@@ -275,6 +296,7 @@ func stop_all() -> void:
 	if _duck and _duck.is_valid(): _duck.kill()
 	if _fade and _fade.is_valid(): _fade.kill()
 	if _room_fade and _room_fade.is_valid(): _room_fade.kill()
+	if _rain_fade and _rain_fade.is_valid(): _rain_fade.kill()
 	for p in _sfx_players:
 		p.stop()
 	_music_track = ""
@@ -303,6 +325,7 @@ func radio(clip: String) -> void:
 	radio_changed.emit(clip)
 	_duck_to(-18.0, 0.1)
 	_room_level(.1)
+	_rain_level(.1)
 
 
 ## Negative for a silent radio or a different speaker. Use the channel's
@@ -320,6 +343,7 @@ func stop_radio() -> void:
 	if not _closing:
 		_duck_to(-6.0, 0.4)
 		_room_level(.4)
+		_rain_level(.4)
 
 
 func _duck_to(db: float, seconds: float) -> void:

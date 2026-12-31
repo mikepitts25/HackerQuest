@@ -1,0 +1,239 @@
+{
+	"active_contract": "",
+	"active_jobs": [
+		{
+			"archetype": "heist",
+			"base_pay": 98,
+			"bonus": 10,
+			"cargo": "Returned drives",
+			"cash": 108,
+			"cpu": 2,
+			"cpu_total": 2,
+			"difficulty": "Easy",
+			"district": "market",
+			"enemy": "",
+			"energy": 2,
+			"energy_total": 2,
+			"heat": 0,
+			"heat_saved": 0,
+			"kind": "decrypt",
+			"local_work": true,
+			"name": "Before the wipe",
+			"objective": "Sort the drives with Sparks",
+			"prompt": "Resume with Sparks",
+			"puzzle": {
+				"answer": [
+					0,
+					3,
+					2
+				],
+				"attempts": 1,
+				"clue": "The letter picks a drawer. The number picks its left or right slot.",
+				"clues": 1,
+				"feedback": "Filed    /    Wave",
+				"hints_used": 1,
+				"kind": "decrypt",
+				"labels": [
+					"Wave",
+					"Wing",
+					"Pearl",
+					"Star"
+				],
+				"progress": 1,
+				"prompts": [
+					"Pull the tape in slot A2.",
+					"Pull the tape in slot B2.",
+					"Pull the tape in slot A1."
+				],
+				"rule": "Pull files A2, then B2, then A1.\nA1   Pearl       A2   Wave\nB1   Wing       B2   Star",
+				"version": 3
+			},
+			"rep": 0,
+			"reply": "Owners have the originals. I can put these back on the shelf.",
+			"request": "Sparks won’t resell a drive until its owner has a copy. Help him sort the returns.",
+			"seed": 2117215158,
+			"source": "market_pawn",
+			"stages": [
+				{
+					"action": "File copies",
+					"cpu": 2,
+					"district": "market",
+					"energy": 2,
+					"kind": "decrypt",
+					"line": "Last time I got these mixed up I gave someone a stranger’s wedding. Match each tape to the return slip.",
+					"objective": "Sort the drives with Sparks",
+					"output": "",
+					"target": "sparks"
+				}
+			],
+			"started": true,
+			"step": 1,
+			"steps_total": 1,
+			"target": "sparks",
+			"template": "market_pawn_0",
+			"uid": "work:market_pawn_0:2",
+			"xp": 12
+		}
+	],
+	"active_pet": "",
+	"ambient": [
+		{
+			"color": "8a93a6",
+			"district": "plaza",
+			"id": "w_dog",
+			"name": "Guy with Laptop"
+		},
+		{
+			"color": "d8a657",
+			"district": "underpass",
+			"id": "w_courier",
+			"name": "Courier"
+		},
+		{
+			"color": "89b4d6",
+			"district": "plaza",
+			"id": "w_busker",
+			"name": "Busker"
+		},
+		{
+			"color": "c98aa6",
+			"district": "market",
+			"id": "w_tourist",
+			"name": "Lost Tourist"
+		},
+		{
+			"color": "9ad08a",
+			"district": "market",
+			"id": "w_skater",
+			"name": "Skater Kid"
+		}
+	],
+	"apartment": "apt_4b",
+	"appearance": {
+		"beard": "none",
+		"blush": "none",
+		"brows": "classic",
+		"dye": "ink",
+		"eyes": "ink",
+		"frame": "classic",
+		"gender": "unlisted",
+		"glasses": "none",
+		"hair": "locs",
+		"headphones": "mint",
+		"lashes": "none",
+		"lips": "none",
+		"marks": "none",
+		"shadow": "none"
+	},
+	"arcade_best": 0,
+	"arcade_draft": {},
+	"arcade_record": {},
+	"background": "none",
+	"botnet_size": 0,
+	"botted": {},
+	"cafe_hacked": {},
+	"cafe_rig_rented": false,
+	"cafe_riot_beaten": false,
+	"cash": 3000,
+	"completed_contracts": [],
+	"cpu": 8,
+	"day": 2,
+	"daybreak": false,
+	"defeated_crew_bosses": [],
+	"energy": 8,
+	"equipped": {
+		"hat": "hat_none",
+		"outfit": "hoodie_gray"
+	},
+	"exploited": {},
+	"favors_done": [],
+	"fixer_used": false,
+	"game_beaten": false,
+	"gear": {
+		"implant": "imp_reflex",
+		"rig": "rig_script"
+	},
+	"goal_announced": false,
+	"goods": {},
+	"hacked_ever": {},
+	"handle": "Wick",
+	"has_computer": true,
+	"heat": 0,
+	"inventory": {},
+	"known_networks": [],
+	"last_district": "market",
+	"legacy_desk_drafts": {},
+	"level": 1,
+	"line_drafts": {
+		"ai_datacenter": [
+			"patch/1",
+			"ai_datacenter",
+			4.0,
+			"$",
+			[
+				2.0
+			],
+			false
+		]
+	},
+	"line_ending_seen": false,
+	"line_history": {
+		"plaza": "$"
+	},
+	"line_projects": {},
+	"line_started": true,
+	"mastery": {},
+	"max_cpu": 10,
+	"max_energy": 10,
+	"music_vol": 0.8,
+	"night_bells": {},
+	"owned_cosmetics": [
+		"hoodie_gray",
+		"hat_none"
+	],
+	"owned_furniture": [],
+	"owned_gear": [
+		"rig_script",
+		"imp_reflex"
+	],
+	"owned_pets": [],
+	"platform_clean": true,
+	"purchase_goal": "",
+	"quest_index": 2,
+	"r10t_beaten": false,
+	"r10t_finale_won": false,
+	"rail_parts": {
+		"plaza": true
+	},
+	"reduced_motion": false,
+	"relaxed_trace": false,
+	"reputation": 120,
+	"revision": 13,
+	"scrap_bounty_done": false,
+	"sfx_vol": 0.9,
+	"shift_worked": true,
+	"skill_points": 0,
+	"skills": {
+		"hardware": 0,
+		"hustle": 0,
+		"stealth": 0,
+		"wardriving": 0
+	},
+	"skin_tone": "e8b890",
+	"solved_cryptograms": [],
+	"status_seen": 8,
+	"total_hacks": 0,
+	"tracked_job": "work:market_pawn_0:2",
+	"trash_searched": {},
+	"upgrades": [],
+	"version": 1,
+	"voice_vol": 0.41,
+	"wifi_backdoors": {},
+	"wired_cpu": 0,
+	"work_claims": {
+		"work:market_pawn_0:2": true
+	},
+	"work_receipts": [],
+	"workbench_drafts": {},
+	"xp": 50
+}

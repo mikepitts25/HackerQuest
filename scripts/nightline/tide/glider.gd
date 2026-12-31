@@ -12,6 +12,13 @@ const PAINT := {
 	"rook":["411845","ff9cc5","ff2682"],
 	"paz":["1f4559","ff9733","ff8a30"],
 	"sena":["184e61","ffe064","ffe760"],
+	"bea":["783221","ffd47e","ffbd45"],
+	"min":["822531","fff2bd","ff6344"],
+	"rafi":["204c6e","ff873e","47e9ff"],
+	"vera":["523887","fff0e4","cf8eff"],
+	"kiko":["511761","ffd876","ff42cb"],
+	"alma":["124346","ffe06e","ff6e54"],
+	"moss":["3e5466","4affb8","97fcdb"],
 	"traffic":["224a59","a7ffcc","39eac9"]
 }
 const MAX_SAMPLES := 25

@@ -44,6 +44,7 @@ func join_street(district: Node3D, leader: CharacterBody3D, zone: String) -> voi
 func _refresh() -> void:
 	if not is_inside_tree(): return
 	var id := Story.walking_with(GameState.tide,_zone)
+	if id=="": id = preload("res://scripts/nightline/shore/mail.gd").walking_with(GameState.shore,_zone)
 	if _ally!=id:
 		if _rig:
 			_rig.hide()

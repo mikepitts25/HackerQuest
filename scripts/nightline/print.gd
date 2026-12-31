@@ -4,6 +4,12 @@ const Art := preload("res://assets/nightline/cast.png")
 const Crew := preload("res://assets/nightline/tide/crew.png")
 const Venues := preload("res://assets/nightline/tide/venues.png")
 const Kitchen := preload("res://assets/nightline/tide/kitchen.png")
+const Addresses := preload("res://scripts/nightline/shore/addresses.gd")
+# A street, HUD or home with no mail needs none of these. AtlasTexture
+# keeps the relevant sheet alive only while a card is actually visible.
+const KEEPERS := "res://assets/nightline/shore/keepers.png"
+const GUESTS := "res://assets/nightline/shore/witnesses.png"
+const STAMPS := "res://assets/nightline/shore/stamps.png"
 const COOKS := ["teo","aya","kettle"]
 const PORTRAITS := ["rook","sena","paz","otis","dove","jin","orla","buoy","mako"]
 const Street := preload("res://assets/nightline/street.png")
@@ -25,6 +31,8 @@ const FACES := {"pix": 0, "riot": 1, "r10t": 1, "r10t_final": 1, "trunk": 2,
 	"ghost_admin": 7, "deep_marrow": 8}
 
 static func face(id: String) -> AtlasTexture:
+	if id in Addresses.KEEPERS: return tile(load(KEEPERS),Addresses.KEEPERS.find(id),3)
+	if id in Addresses.GUESTS: return tile(load(GUESTS),Addresses.GUESTS.find(id),3)
 	if id in PORTRAITS: return tile(Crew,PORTRAITS.find(id),3)
 	if id in COOKS: return tile(Kitchen,COOKS.find(id),2)
 	for person: Dictionary in preload("res://scripts/nightline/rail_salvage.gd").NEIGHBORS.values():
@@ -33,6 +41,10 @@ static func face(id: String) -> AtlasTexture:
 	var i: int = LOCAL.get(id,SIDE.get(id, FACES.get(id,2)))
 	var w := who.get_width() / 3.0
 	return _region(who, Rect2(w * (i % 3), w * (i / 3), w, w).grow(-3))
+
+
+static func stamp(i: int) -> AtlasTexture:
+	return tile(load(STAMPS),i,3)
 
 
 static func tile(sheet: Texture2D, id: int, columns: int) -> AtlasTexture:
@@ -77,7 +89,8 @@ static func image(parent: Node, tex: Texture2D, dim := Vector2.ZERO, mode := Tex
 	var rect := TextureRect.new()
 	rect.texture = tex
 	# The new print sheets include mipmaps for small cards on phone screens.
-	if tex is AtlasTexture and tex.atlas in [Crew,Kitchen,Venues]:
+	if tex is AtlasTexture and (tex.atlas in [Crew,Kitchen,Venues] \
+			or tex.atlas.resource_path in [KEEPERS,GUESTS,STAMPS]):
 		rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.custom_minimum_size = dim

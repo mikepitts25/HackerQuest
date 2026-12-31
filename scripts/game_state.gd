@@ -58,7 +58,7 @@ const PERSISTED := [
 	"r10t_finale_won", "game_beaten",
 	"line_history", "line_drafts", "legacy_desk_drafts", "night_bells", "line_projects", "workbench_drafts", "daybreak",
 	"line_started", "line_ending_seen", "last_district", "arcade_best", "arcade_draft", "arcade_record",
-	"tide", "street_stories", "street_seed",
+	"tide", "street_stories", "street_seed", "shore",
 	"voice_vol", "reduced_motion", "relaxed_trace", "shift_worked", "music_vol", "sfx_vol", "work_claims", "work_receipts", "tracked_job", "purchase_goal", "goal_announced",
 ]
 
@@ -79,6 +79,7 @@ var last_district := "home"
 var tide := {}
 var street_stories := {}
 var street_seed := 0
+var shore := {}
 var voice_vol := 1.0
 var reduced_motion := false
 var relaxed_trace := false
@@ -481,6 +482,7 @@ func _reset_line() -> void:
 	tide = {}
 	street_stories = {}
 	street_seed = 0
+	shore = {}
 	shift_worked = false
 
 
@@ -574,6 +576,7 @@ func new_game(erase_existing := true) -> void:
 # untyped. Re-cast the fields where that matters.
 func _coerce_loaded(field: String, value: Variant) -> Variant:
 	match field:
+		"shore": return preload("res://scripts/nightline/shore/mail.gd").normalize(value)
 		"tide":
 			if value.has("step"): value.step = int(value.step)
 			for i in value.get("dials",[]).size(): value.dials[i] = int(value.dials[i])

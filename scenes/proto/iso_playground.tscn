@@ -17,7 +17,7 @@
 [ext_resource type="PackedScene" path="res://assets/iso/buildings/bldg_shop.tscn" id="15"]
 [ext_resource type="Script" path="res://scripts/iso/player_3d.gd" id="16"]
 [ext_resource type="Script" path="res://scripts/iso/wanderer_3d.gd" id="17"]
-[ext_resource type="Script" path="res://scripts/iso/iso_playground.gd" id="18"]
+[ext_resource type="Script" path="res://scenes/proto/iso_playground.gd" id="18"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1

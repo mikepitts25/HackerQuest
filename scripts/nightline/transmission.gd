@@ -2,6 +2,7 @@ extends Control
 ## Train Nine's relay and desk editor. Compile locally, review the real bill,
 ## then explicitly send. Only a successful send ever spends or awards anything.
 signal closed(delivered: bool)
+signal visit(task: Dictionary)
 const Patch := preload("res://scripts/nightline/patch_program.gd")
 const Console := preload("res://scripts/nightline/patch_console.gd")
 const Command := preload("res://scripts/nightline/patch_key.gd")
@@ -491,16 +492,37 @@ func _receipt(result: Dictionary) -> void:
 	Print.label(_col, gain, 24, UITheme.MINT, UITheme.STRONG, true)
 	if story and not GameState.trace_active:
 		preload("res://scripts/nightline/stubs.gd").new().mount(_col)
+		var book := preload("res://scripts/nightline/shore/addresses.gd")
+		var district: String = Line.ORDER[i]
+		var place := book.venue(district)
+		Print.label(_col,"Quests   /   Return Mail     ·     "+book.host(district).capitalize()+" at the "+place.to_lower(),23,UITheme.GOLD,UITheme.STRONG,true)
 	var action := "Back to the street" if story else "Back to desk"
 	if GameState.trace_active:
 		Print.label(_col,"TRACE PAUSED    /    Leave the district when you resume.",24,UITheme.CORAL,UITheme.HEAD,true)
 		action = "Start escape    /    %d sec" % ceili(GameState.trace_seconds_left)
-	var next := Print.button(_col, action, _close, true, 88)
+	var row := Print.row(_col)
+	var next := Print.button(row, action, _close, true, 88)
+	next.size_flags_horizontal = SIZE_EXPAND_FILL
 	next.name = "Continue"
+	if story and not GameState.trace_active and not (GameState.game_beaten and i==5 and not GameState.line_ending_seen):
+		var letter := preload("res://scripts/nightline/shore/mail.gd")
+		var zone: String = Line.ORDER[i]
+		var task := letter.objective(GameState,zone,zone)
+		if not task.is_empty():
+			var meet := Print.button(row,task.title,_meet.bind(task),false,88)
+			meet.name = "MeetKeeper"
+			meet.custom_minimum_size.x = 197
+			Navigation.horizontal(row)
 	Navigation.push(self,next)
 	if not GameState.reduced_motion:
 		_col.modulate.a = 0.2
 		create_tween().tween_property(_col, "modulate:a", 1.0, 0.22)
+
+
+func _meet(task: Dictionary) -> void:
+	if _closing or not _sent or GameState.trace_active: return
+	_close()
+	visit.emit(task)
 
 
 func _on_trace(_reason: String, _seconds: float) -> void:

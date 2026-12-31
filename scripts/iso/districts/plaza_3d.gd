@@ -57,7 +57,7 @@ func _build() -> void:
 	_billboard(Vector2(34, 41), 180)
 
 	# Quiet dressing to break up the open ground.
-	for p in [Vector2(20, 20), Vector2(40, 20), Vector2(30, 30), Vector2(48, 28),
+	for p in [Vector2(20, 20), Vector2(40, 20), Vector2(31.3, 28.7), Vector2(48, 28),
 			Vector2(16, 28), Vector2(52, 14)]:
 		_planter(p)
 	for p in [Vector2(14, 16), Vector2(56, 34), Vector2(34, 36), Vector2(24, 26)]:

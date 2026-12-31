@@ -80,7 +80,7 @@ Very important layout for title to be added later: leave the TOP 28% of this ver
 
 ### Earlier title illustration
 
-[harbor.png](../../assets/nightline/harbor.png) · 941x1672
+[harbor.png, retired after build 6](https://github.com/mikepitts25/HackerQuest/blob/d068d92000fd602608846151a449e3348ccdb5c5/assets/nightline/harbor.png) · 941x1672
 
 <details>
 <summary>Generation prompt</summary>
@@ -158,7 +158,7 @@ Quality game sprite atlas, exactly three rows with perfectly equal heights, thre
 
 ### Apartment windows
 
-[bay.png](../../assets/nightline/bay.png) · 1774x887
+[bay.png, retired after build 6](https://github.com/mikepitts25/HackerQuest/blob/d068d92000fd602608846151a449e3348ccdb5c5/assets/nightline/bay.png) · 1774x887
 
 <details>
 <summary>Generation prompt</summary>

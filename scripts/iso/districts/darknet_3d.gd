@@ -80,7 +80,7 @@ func _build() -> void:
 
 	for p in [Vector2(12, 16), Vector2(26, 18), Vector2(18, 26), Vector2(30, 24)]:
 		_planter(p)
-	for p in [Vector2(10, 12), Vector2(28, 30), Vector2(20, 20)]:
+	for p in [Vector2(10, 12), Vector2(28, 30), Vector2(18.47, 21.519)]:
 		_streetlamp(p, Color(0.7, 0.4, 0.85))
 
 	# An underground shrine to the scene's origins — the café's landmark.

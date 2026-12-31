@@ -57,12 +57,12 @@ func _build() -> void:
 	# Shady life under the deck: camps, fires, carts, and little crime tableaux.
 	for camp in [[5.0, 21.7, 0.0], [15.0, 22.8, 12.0], [36.0, 21.5, -8.0], [40.85, 6.04, 165.0]]:
 		_encampment(Vector2(camp[0], camp[1]), camp[2])
-	for cart in [[8.5, 25.5, -20.0], [22.0, 7.3, 15.0], [30.5, 25.5, 35.0], [44.0, 23.3, -35.0]]:
+	for cart in [[8.5, 25.5, -20.0], [22.0, 7.3, 15.0], [30.5, 25.5, 35.0], [45.42, 22.7, -35.0]]:
 		_shopping_cart(Vector2(cart[0], cart[1]), cart[2])
 	for fire in [Vector2(12.5, 16.7), Vector2(35.0, 16.6), Vector2(43.5, 28.6)]:
 		_dumpster_fire(fire)
 	_crime_vignette(Vector2(12.0, 12.0), "shakedown", 25.0)
-	_crime_vignette(Vector2(30.0, 12.2), "handoff", -20.0)
+	_crime_vignette(Vector2(27.5, 11.6), "handoff", -20.0)
 	_crime_vignette(Vector2(41.0, 20.8), "lookout", 180.0)
 
 	# Scrubby trees that took root at the edges (kept clear of the deck overhead).

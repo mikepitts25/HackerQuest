@@ -12,6 +12,8 @@ A single-player, offline, portrait RPG in Godot. Repair damaged files, rebuild c
 
 [Low Tide and Kite Pier](docs/night-line/low-tide/README.md) add two stops, original music, a new crew and two linked stories. Look for the club on the west side of the Plaza, near Paz’s charging rack.
 
+[Return Mail](docs/night-line/return-mail/README.md) follows the people left on shore. Answer the Plaza relay and open **Quests → Return Mail → Letters → Room for One**. Both ticket choices start a story. Check **Tonight** for a new encounter at each stop after you sleep.
+
 ## Play
 
 * **TestFlight** — [Version 1.0.0 (6)](docs/qa/testflight-1.0.0-6/README.md) is available to Internal iPhone Testing. Update in place and choose **Continue** to resume your operator. In the Plaza, open **Map → Off the line → Low Tide**.
@@ -84,9 +86,9 @@ tools/check_night_line.sh --profile
 * The default suite imports a temporary copy and uses a unique throwaway save directory. It drives five complete campaign paths and tests combat, route finding, economy, character saves, legacy data, failed writes and UI behavior.
 * `--local-work` runs the focused job checks, including every route and alternative ending, independently solved orders and city interactions. Add `--preview` on a graphical host for screenshots.
 * `--preview` includes the default suite and opens rendered game windows on a graphical host. It checks layouts, input, in-game feedback, a full pointer-driven campaign and captures PNGs.
-* `--profile` is a separate nine-location run with actual frame intervals. Compare `streets.json` and the images on the same renderer. Missing GPU timings are recorded as null.
+* `--profile` is a separate ten-location run with actual frame intervals. Compare `streets.json` and the images on the same renderer. Missing GPU timings are recorded as null.
 * For an optional Mac playtest, `tools/build_night_line_preview.sh` requires a matching Godot macOS export template. It exports into a new directory, checks the signature and both CPU architectures, runs both campaign endings, the club, The B-side and Second Helpings against the exported pack and verifies the ZIP.
-* On a Mac with the retained build 5 IPA, `python3 tools/check_tide_upgrade.py path/to/game.pck` creates three disposable operators in the previous release, then resumes them with the new game data. See the [Low Tide checks](docs/night-line/low-tide/verification.md) for coverage and remaining device work.
+* On a Mac, `python3 tools/check_tide_upgrade.py path/to/game.pck` resumes three disposable operators each from builds 5 and 6, then reopens their saves. The [fixtures](tests/fixtures/upgrade/) came from the corresponding signed resource packs. To repeat the entire chain from a retained IPA, add `--ipa path/to/HackerQuest.ipa --from-build 6` or select build 5. See the [Return Mail checks](docs/night-line/return-mail/README.md#checks).
 
 Evidence stays in `build/night-line/`. Do not launch an individual save-writing test against a player profile. The release tooling is separate from preview builds.
 

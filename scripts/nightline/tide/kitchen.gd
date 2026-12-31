@@ -101,6 +101,7 @@ static func pin(state: Node, value: bool) -> bool:
 	if not ready(state.tide) or served(state) or not state.district_unlocked(PEOPLE.teo): return false
 	return state.commit_reward(func(next: Node) -> void:
 		if not next.tide.has("kitchen"): next.tide.kitchen = {}
+		if value: next.shore.erase("track")
 		next.tide.kitchen.pinned = value)
 
 
@@ -119,6 +120,7 @@ static func advance(state: Node, stage: int, zone: String, who: String, meal: Ar
 		var info: Dictionary = next.tide.kitchen
 		info.step = mini(3,stage+1)
 		info.pinned = stage!=3
+		if info.pinned: next.shore.erase("track")
 		if stage==2: info.first = first
 		if stage==3:
 			info.day = next.day

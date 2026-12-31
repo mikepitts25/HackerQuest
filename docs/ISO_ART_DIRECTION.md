@@ -106,7 +106,7 @@ walk with WASD/arrows (the HUD joystick path works too: the controller reads
   area tracks nearby interactables, nearest one owns the prompt
   (`GameState.prompt_changed`), `interact` action / `interact_requested`
   fires its Callable.
-- `scripts/iso/iso_playground.gd` — playground glue + minimal HUD (prompt
+- `scenes/proto/iso_playground.gd` — playground glue + minimal HUD (prompt
   label, toast feed off `GameState.toast`). The trash pile runs the REAL sim
   loop (energy, loot, cash, XP against live GameState — verified: $15→$23,
   copper wire + RAM stick looted); NPCs and props give flavor toasts.

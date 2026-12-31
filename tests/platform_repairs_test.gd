@@ -60,7 +60,7 @@ func scenario() -> void:
 	ok(hud._chat_feed.visible and hud._chat_rows.get_child_count()==1 and
 			hud._chat_rows.get_child(0).text.contains("Junk cleared"),"Sweep never revives a stale save error")
 	ok(gs.platform_clean and gs.cash==before and not gs.clean_platform(),"Sweep is free and unique")
-	ok(audio._music_track=="third_rail" and audio._room_name=="seep","Sweeping leaves the leaks")
+	ok(audio._music_track=="postmark" and audio._room_name=="seep","Sweeping leaves the leaks")
 	for i in 3:
 		var stage: String = DATA.PLATFORM_STAGES[i+1]
 		var cooldown: int = gs.heat_cooldown_per_day()
@@ -117,7 +117,7 @@ func scenario() -> void:
 		gs.shift_worked = true
 		ok(gs.overnight().income==DATA.APARTMENTS[stage].income,"Income for a productive shift")
 		ok(main.player.global_position.is_equal_approx(pos) and not gs.is_ui_locked(),"Refit in place")
-		ok(audio._room_name=="rectifier" and audio._music_track==("orchid" if i>=1 else "third_rail"),"Power replaces leaks")
+		ok(audio._room_name=="rectifier" and audio._music_track==("orchid" if i>=1 else "postmark"),"Power replaces leaks")
 		await snap("platform_"+str(i+1))
 		ok(not gs.buy_apartment(stage) and gs.cash==cash-[200,1200,3600][i],"No double payment for "+stage)
 	main.open_furnish()
