@@ -120,7 +120,13 @@ func _identity(i: int) -> void:
 	_ok(gs.gear.rig=="rig_script" and gs.owned_gear.has("imp_reflex") and gs.platform_clean and gs.rail_parts.plaza,"Gear, platform and parts")
 	_ok(gs.line_history.plaza==("V" if i!=1 else "$"),"Saved passenger decision")
 	if release==6:
-		_ok(gs.street_stories=={"jin":{"day":1,"choice":1}} and gs.street_seed==712+i,"Earlier encounters and draw")
+		# JSON decodes the day and choice as floats. Nested dictionary equality
+		# distinguishes 1 from 1.0, even when reloading the original build.
+		var meetings: Script = load("res://scripts/nightline/tide/meetings.gd")
+		var jin: Dictionary = gs.street_stories.get("jin",{})
+		_ok(gs.street_seed==712+i,"Each operator keeps their original draw")
+		_ok(meetings.valid(gs.street_stories,gs.day) and gs.street_stories.size()==1 and jin.size()==2 and jin.get("day")==1 and jin.get("choice")==1,"Jin's original encounter")
+		_ok(meetings.picked(gs,"jin")==(1 if i==0 else -1),"Only the first operator met Jin today")
 		_ok(gs.tide==_club(i),"Keep the old mixer edit, partner and soup kitchens in their own slots")
 	var program: RefCounted = line.resume(line.site(gs,"ai_datacenter"),gs.line_drafts.ai_datacenter)
 	_ok(program.steps.size()==1,"Desk draft still has the first command")
