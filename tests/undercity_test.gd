@@ -71,7 +71,7 @@ func scenario() -> void:
 				await wait_n(3)
 				ok(audio.current_track()==cue and audio._music.stream.loop and audio._music.playing,"Play "+cue)
 				played[cue]=true
-			ok(audio.current_track()==score and played.size()==5 and played.has("live_wire"),"Jukebox cycles through all five scores")
+			ok(audio.current_track()==score and played.size()==7 and played.has("live_wire") and played.has("afterimage") and played.has("skywire"),"Jukebox cycles through all seven scores")
 			gs.reduced_motion = true
 			var needle: float = deck._disc.rotation.z
 			await wait_n(6)

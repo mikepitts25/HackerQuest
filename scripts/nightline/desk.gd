@@ -122,6 +122,8 @@ func _preview(t: Dictionary, site: Dictionary) -> void:
 	var q := Line.quote(GameState,site,patch)
 	var extra := patch.limit - int(patch.file.limit)
 	var boost := "   /   +%d patch slot%s" % [extra,"" if extra==1 else "s"] if extra>0 else ""
+	if extra>0 and extra==site.spare and GameState.tide.get("partner","")=="rook":
+		boost = "   /   +1 slot from Rook" if extra==1 else "   /   +%d slots with Rook" % extra
 	Print.label(_detail,t.desc,21,UITheme.TEXT,UITheme.BODY,true)
 	if reason != "":
 		Print.label(_detail,reason,24,UITheme.CORAL,UITheme.STRONG,true)

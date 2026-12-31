@@ -27,7 +27,8 @@ var _last_prompt := ""
 
 @onready var _visual: Node3D = $Visual
 @onready var _anim: AnimationPlayer = $Visual/AnimationPlayer
-var _board: MeshInstance3D
+const Glider := preload("res://scripts/nightline/tide/glider.gd")
+var _board: Glider
 var _focus_ring: MeshInstance3D
 var _pet: Node3D
 var _delivery: Node3D
@@ -35,6 +36,7 @@ var _delivery: Node3D
 
 func _ready() -> void:
 	add_to_group("player")  # wanderers look you up for recognition
+	tree_exiting.connect(Audio.park_board)
 	var reach := Area3D.new()
 	var cs := CollisionShape3D.new()
 	var shape := SphereShape3D.new()
@@ -62,7 +64,7 @@ func approach_door(facing: Vector3) -> void:
 	_anim.play("walk")
 	_anim.speed_scale = 1.49
 	if _focus_ring: _focus_ring.hide()
-	if _board: _board.hide()
+	if _board: _dismount()
 
 
 func _physics_process(delta: float) -> void:
@@ -102,7 +104,7 @@ func _physics_process(delta: float) -> void:
 		if face.length_squared()>.01:
 			var amount := 1. if GameState.reduced_motion else minf(1.,delta*16.)
 			_visual.rotation.y = lerp_angle(_visual.rotation.y,atan2(face.x,face.z),amount)
-	_update_board(moving)
+	_update_board(moving,delta)
 	# On a board you glide (legs still) instead of walking.
 	if moving and not _on_board():
 		if _anim.current_animation != "walk":
@@ -135,36 +137,37 @@ func _update_pet() -> void:
 
 
 func _on_board() -> bool:
-	return GameState.owned("hoverboard") or GameState.owned("maglev_board")
+	return GameState.owned("hoverboard") or GameState.owned("maglev_board") or GameState.tide.get("partner","")=="paz"
 
 
 func _move_speed() -> float:
 	return SPEED * GameState.street_speed_multiplier()
 
 
-# The board materializes under you when owned and banks into turns. Built in
-# code so it never touches the shared char_player scene.
-func _update_board(moving: bool) -> void:
+func _dismount() -> void:
+	Audio.park_board()
+	_visual.position.y = 0.
+	_visual.rotation.z = 0.
+	_board.reset()
+	_board.hide()
+
+
+func _update_board(moving: bool, delta: float) -> void:
 	if not _on_board():
-		if _board:
-			_board.visible = false
+		if _board and _board.visible: _dismount()
 		return
-	if _board == null:
-		_board = MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.42, 0.06, 0.95)
-		var mat := StandardMaterial3D.new()
-		var glow := Color("7adfff") if GameState.owned("maglev_board") else Color("7ee787")
-		mat.albedo_color = glow
-		mat.emission_enabled = true
-		mat.emission = glow
-		mat.emission_energy_multiplier = 1.6
-		bm.material = mat
-		_board.mesh = bm
+	var model := "maglev_board" if GameState.owned("maglev_board") else ("hoverboard" if GameState.owned("hoverboard") else "loan")
+	if not _board or _board.model!=model:
+		if _board:
+			_dismount()
+			_board.queue_free()
+		_board = Glider.new()
 		_visual.add_child(_board)
-	_board.visible = true
-	_board.position.y = 0.07 + (0.04 if moving else 0.0)  # hovers higher when cruising
-	_board.rotation.z = lerp_angle(_board.rotation.z, -0.25 if moving else 0.0, 0.2)
+		_board.equip(model)
+	_board.show()
+	var speed := get_real_velocity().length() if moving else .0
+	Audio.board_speed(speed,delta)
+	_board.ride(delta,speed>.25,_visual)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -260,6 +263,9 @@ func try_interact() -> void:
 
 # Called by the router when the district changes out from under us.
 func reset_proximity() -> void:
+	if _board:
+		Audio.park_board()
+		_board.reset()
 	if is_instance_valid(_pet):
 		_pet.global_position = global_position + Vector3(-.83,0,.52)
 	_can_tap = false

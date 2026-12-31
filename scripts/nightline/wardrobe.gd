@@ -3,12 +3,23 @@ extends RefCounted
 ## joint, so walkers, hoverboard riders and the crew keep their animations.
 const M := preload("res://scripts/nightline/models.gd")
 const Kit := preload("res://scripts/nightline/scenery.gd")
+const Styles := preload("res://scripts/nightline/tide/costumes.gd")
 const INK := "17213a"
 const GOLD := "ffbd45"
 const MINT := "64f8db"
 static var _boot: ArrayMesh
 # Coat, accent, hair and complexion from the portrait.
 const LOOK := {
+	"rook":["421a49","ff4287","f1354b","b6624c"],
+	"sena":["117787","fabb35","1b1933","ae5f38"],
+	"paz":["fb551c","fff3c9","00aea9","bc6b45"],
+	"otis":["395c75","ff9e47","e4e6ed","864537"],
+	"dove":["356557","f793bd","cc97f4","efaa89"],
+	"jin":["f3e5c4","56ced5","242d60","e69a72"],
+	"orla":["1f6259","ffd76b","bacbd5","b66e4b"],
+	"mako":["acdc42","f7e864","a9441b","df8866"],
+	"teo":["05767b","ff4735","074357","bf724d"],
+	"aya":["ea6134","ffcb67","ddd6cd","bb7050"],
 	"patron":["d44a42","f6ac51","211c41","9f4f3e"],
 	"regular":["215b6f","4cdcdc","d48858","ecae83"],
 	"rider":["286364","ffb82a","6e2459","cc8155"],
@@ -63,6 +74,7 @@ static func dress(ch: Node3D, who := "") -> void:
 	var tone := _tint(body, "36456a")
 	var style := int(absf(ch.position.x*87.0 + ch.position.z*91.0)) % 6
 	var colors: Array = LOOK.get(who,[tone,[GOLD,MINT,"d3555d","96cdf1","f59ac5","89b676"][style],_tint(hair,INK),_tint(head,"b76e54")])
+	if Styles.CLUB.has(who): colors = Styles.CLUB[who]
 	var coat: String = colors[0]
 	var edge: String = colors[1]
 	var locks: String = colors[2]
@@ -136,10 +148,14 @@ static func dress(ch: Node3D, who := "") -> void:
 			d.pod(Vector3(dir*.097,.062,chest+.13),Vector3.ONE*.045,"ffd392")
 		d.box(Vector3(.0,-.078,chest+.121),Vector3(.23,.092,.032),"91431c")
 		d.box(Vector3(.058,-.043,chest+.14),Vector3(.024,.121,.026),MINT)
-	if who=="bao":
+	if who in ["bao","teo"]:
 		d.box(Vector3(.0,-.071,chest+.113),Vector3(.357,.434,.071),"eadfc6")
 		d.box(Vector3(.0,-.112,chest+.151),Vector3(.326,.063,.029),edge)
 		d.pod(Vector3(-.052,.034,chest+.158),Vector3(.075,.075,.026),edge)
+	elif who=="aya":
+		for side in [-1,1]:
+			d.box(Vector3(side*.174,-.016,chest+.05),Vector3(.059,.432,.032),"f6d69d",Vector3.ZERO,true)
+		d.box(Vector3(0,-.099,chest+.037),Vector3(.519,.083,.05),"253251")
 	elif who=="sula":
 		d.pod(Vector3(0,shoulder,.05),Vector3(.71,.182,.608),"bd7842")
 		d.pod(Vector3(0,.038,chest+.173),Vector3(.187,.187,.055),"57f886",Vector3.ZERO,true)
@@ -165,6 +181,8 @@ static func dress(ch: Node3D, who := "") -> void:
 		else:
 			h.box(Vector3(dir*w,-.02,0),Vector3(.066,.098,.064),skin)
 	match who:
+		"rook","sena","paz","otis","dove","jin","orla","mako","teo","aya":
+			Styles.finish(h,head,hair,who,locks,edge)
 		"nia":
 			for side in [-1,1]:
 				for i in 8:
@@ -343,14 +361,16 @@ static func dress(ch: Node3D, who := "") -> void:
 				h.pod(Vector3(side*.247,-.223,.118),Vector3(.129,.146,.11),edge)
 			h.pod(Vector3(-.084,.119,.182),Vector3(.213,.116,.112),locks,Vector3(0,0,.39))
 		_:
-			if hair:
+			if Styles.CLUB.has(who):
+				Styles.club_style(h,hair,who,locks,edge)
+			elif hair:
 				h.box(Vector3(-.10,.163,z-.029),Vector3(.194,.11,.122),locks,Vector3(.21,0,.21))
 				if style in [2,3]:
 					h.box(Vector3(0,top+.089,0),Vector3(.49,.117,.46),coat)
 					h.box(Vector3(0,top+.051,z),Vector3(.52,.037,.27),edge)
 				if hair.scale.y > 1.5:
 					h.box(Vector3(0,-.01,-z),Vector3(.50,.5,.136),locks)
-	h.finish()
+	h.finish(Styles.CLUB.has(who))
 	# Only this rig has identical left and right limbs with rigid hands.
 	# Coat, skin and hair vary from person to person. The boots are common.
 	if ch.scene_file_path=="res://assets/iso/characters/char_citizen.tscn":

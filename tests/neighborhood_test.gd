@@ -18,7 +18,7 @@ func scenario() -> void:
 	main = current_scene
 	hud = main.hud
 	var guide: Node = root.get_node("Navigation")
-	for zone in ["home"]+Line.ORDER:
+	for zone in ["home"]+Line.ORDER+GameData.SIDE_STOPS.keys():
 		main.current_district_id = ""
 		main.go_to(zone,"fast_travel")
 		for i in 8:await physics_frame
@@ -106,7 +106,7 @@ func scenario() -> void:
 		print("LOCAL ",zone," categories ",categories," places ",pairs.size()," destination ",target.prompt_text)
 		visits += 1
 		if failures:return
-	ok(visits==7 and visible_pins>45,"Meaningful coverage")
+	ok(visits==9 and visible_pins>55,"Meaningful coverage")
 	if failures==0:print("WALKING MAP PASSED • ",visible_pins," points across ",visits," neighborhoods")
 
 

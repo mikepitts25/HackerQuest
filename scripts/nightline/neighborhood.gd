@@ -4,7 +4,6 @@ extends Control
 signal walk_requested(place: Area3D, key: String)
 const Print := preload("res://scripts/nightline/print.gd")
 const Plan := preload("res://scripts/nightline/street_plan.gd")
-const Line := preload("res://scripts/nightline/line.gd")
 var _scene: Node
 var _zone: String
 var _book := {}
@@ -34,7 +33,7 @@ func open(scene: Node, book: Dictionary, task: Dictionary, stations: Control) ->
 	var stack := Print.column(Print.frame(self,22,810),14)
 	var bar := Print.row(stack)
 	preload("res://scripts/ui/signal_art.gd").badge(bar,"map",41,UITheme.MINT)
-	Print.label(bar,GameData.DISTRICTS[_zone].name.to_upper(),46,UITheme.PAPER,UITheme.DISPLAY,true)
+	Print.label(bar,GameData.district_name(_zone).to_upper(),46,UITheme.PAPER,UITheme.DISPLAY,true)
 	var back := Print.button(bar,"Station list",_close)
 	back.name = "StationList"
 	var tabs := Print.row(stack)
@@ -113,7 +112,8 @@ func _preview(index: int) -> void:
 	_title.text = _current.title
 	_note.text = _current.note
 	if _zone=="home" or _current.key=="passage_home": _picture.texture = Print.tile(Print.Platform,GameState.platform_stage(),2)
-	else: _picture.texture = Print.face(_current.face) if _current.face!="" else Print.scene(Line.ORDER.find(_zone))
+	elif _current.key.begins_with("passage_"): _picture.texture = Print.district(_current.key.trim_prefix("passage_"))
+	else: _picture.texture = Print.face(_current.face) if _current.face!="" else Print.district(_zone)
 	_walk.disabled = not here and path.is_empty()
 	_walk.text = "Already here    /    Return to street" if here else "Walk here"
 	if _current.key in spot.job_ids and _current.key!=GameState.tracked_job:

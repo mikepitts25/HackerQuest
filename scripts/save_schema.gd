@@ -164,6 +164,9 @@ static func _equipment(loadout: Dictionary, catalog: Dictionary) -> bool:
 
 static func valid(data: Dictionary) -> bool:
 	if not integer(data.day,1) or not integer(data.get("level",1),1) or not integer(data.get("max_energy",1),1): return false
+	if not preload("res://scripts/nightline/tide/story.gd").valid(data.get("tide",{}),int(data.day)): return false
+	if not preload("res://scripts/nightline/tide/meetings.gd").valid(data.get("street_stories",{}),int(data.day)): return false
+	if not integer(data.get("street_seed",0)) or data.get("street_seed",0)>2147483646: return false
 	for k in ["cash","cpu","xp","max_cpu","quest_index","energy","heat","skill_points","wired_cpu","botnet_size","status_seen","arcade_best"]:
 		if data.has(k) and not integer(data[k]): return false
 	for k in ["skills","inventory","wifi_backdoors","goods","mastery"]:

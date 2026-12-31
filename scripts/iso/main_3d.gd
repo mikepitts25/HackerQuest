@@ -14,6 +14,8 @@ var rain := Weather.new()
 const DISTRICT_SCENES := {
 	"home": "res://scenes/iso/districts/home_3d.tscn",
 	"plaza": "res://scenes/iso/districts/plaza_3d.tscn",
+	"low_tide": "res://scenes/iso/districts/low_tide_3d.tscn",
+	"kite_pier": "res://scenes/iso/districts/kite_pier_3d.tscn",
 	"market": "res://scenes/iso/districts/market_3d.tscn",
 	"underpass": "res://scenes/iso/districts/underpass_3d.tscn",
 	"corp_row": "res://scenes/iso/districts/corp_row_3d.tscn",
@@ -51,10 +53,16 @@ const NIGHT := {
 	"sun": Color(0.68, 0.76, 1.0), "sun_e": 0.75,
 	"bg": Color(0.025, 0.035, 0.06),
 }
+const BLUE_HOUR := {
+	"amb":Color(.23,.39,.62), "amb_e":1.12,
+	"sun":Color(.47,.67,1.), "sun_e":.852,
+	"bg":Color(.044,.094,.184)
+}
 
 var current_district_id := ""
 var trail := preload("res://scripts/nightline/night_bells.gd").new()
 var _day_t := -1.0
+var _weather_day := -1
 var _sunrise := false
 var _day_tween: Tween
 var _news_day := -1
@@ -79,6 +87,7 @@ func _ready() -> void:
 	GameState.platform_changed.connect(_refit_platform)
 	GameState.stats_changed.connect(_update_daylight)
 	GameState.stats_changed.connect(_check_morning_news)
+	get_viewport().size_changed.connect(frame_side_stop)
 	combat.closed.connect(_on_combat_closed)
 	_news_day = GameState.day
 	_enc_rng.randomize()
@@ -87,7 +96,7 @@ func _ready() -> void:
 	$UILayer.move_child(rain, 0)
 	trail.install(self)
 	var first: String = GameState.last_district
-	if not GameData.DISTRICTS.has(first) or not GameState.district_unlocked(first):
+	if (not GameData.DISTRICTS.has(first) and not GameData.SIDE_STOPS.has(first)) or not GameState.district_unlocked(first):
 		first = "home"
 	go_to(first, "start" if first == "home" else "night_line")
 	GameState.is_new_game = false
@@ -111,6 +120,15 @@ func _exit_tree() -> void:
 		view.disable_3d = false
 		if _software_view:
 			get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+
+
+func frame_side_stop() -> void:
+	if not is_inside_tree() or not GameData.SIDE_STOPS.has(current_district_id): return
+	# The dance floor owns the lens until the player steps off the stage.
+	if _street_camera.projection!=Camera3D.PROJECTION_ORTHOGONAL: return
+	var wide := smoothstep(.54,.77,get_viewport().get_visible_rect().size.aspect())
+	_street_camera.size = (12.2 if current_district_id=="low_tide" else 12.7)+wide*2.35
+	_street_camera.v_offset = 2.19+wide*.77
 
 
 func _frame_terminus() -> void:
@@ -187,6 +205,19 @@ func open_arcade() -> void:
 	var cabinet := preload("res://scripts/nightline/cabinet.gd").new()
 	$UILayer.add_child(cabinet)
 	cabinet.open()
+
+
+func open_tide(key := "") -> void:
+	if GameState.is_ui_locked(): return
+	if GameState.trace_active:
+		GameState.notify("Lose the patrol first.",GameState.COL_WARN)
+		return
+	player.route.stop()
+	var page := preload("res://scripts/nightline/tide/backstage.gd").new()
+	$UILayer.add_child(page)
+	page.visit.connect(follow)
+	page.tracking.connect(trail.cancel)
+	page.open(current_district_id,key)
 
 
 func _visit_station(zone: String) -> void:
@@ -283,6 +314,8 @@ func _load_world(district_id: String, spawn_id: String, refit := false) -> void:
 		child.queue_free()
 
 	var district: Node3D = load(DISTRICT_SCENES[district_id]).instantiate()
+	$Player/FillLight.light_color = Color("ac7bd1") if district_id=="low_tide" else Color(.75,.8,1.)
+	$Player/FillLight.light_energy = .49 if district_id=="low_tide" else 1.01
 	current_district_id = district_id  # set before build() so it can place gig markers
 	world_container.add_child(district)
 	district.build(self)
@@ -294,11 +327,14 @@ func _load_world(district_id: String, spawn_id: String, refit := false) -> void:
 	elif district_id == "home":
 		_street_camera.size = 11.8
 		_street_camera.v_offset = .54
+	elif district_id in GameData.SIDE_STOPS:
+		frame_side_stop()
 	else:
 		_street_camera.size = _street_width
 		_street_camera.v_offset = 0.
 	player.reset_proximity()
 	player.route.reset(district)
+	preload("res://scripts/nightline/tide/company.gd").new().join_street(district,player,district_id)
 	trail.enter(district,district_id)
 	GameState.touch_vector = Vector2.ZERO
 	var score: String = DISTRICT_MUSIC.get(district_id,"city")
@@ -439,17 +475,15 @@ func show_challenge(id: String, pending: Dictionary = {}) -> void:
 # Whether `from`'s undefeated crew boss should block travel to `to`. Pure so the
 # rule (boss alive + moving to a strictly higher-tier district) is unit-testable.
 static func crew_boss_blocks_transit(from: String, to: String, defeated_crew_bosses: Array = []) -> bool:
-	var crew: String = GameData.RIOT_CREW_BY_DISTRICT.get(from, "")
-	if crew == "" or crew in defeated_crew_bosses:
-		return false
-	return int(GameData.DISTRICT_TIERS.get(to, 0)) > int(GameData.DISTRICT_TIERS.get(from, 0))
+	var crew := GameData.transit_guard(from,to)
+	return crew!="" and crew not in defeated_crew_bosses
 
 
 # Stage the forced exit confrontation: the boss runs to the player, then either
 # the fight starts (with the attempted trip queued to resume on a win) or they
 # block the exit with level-up banter if the player isn't ready yet.
 func _confront_crew_boss_for_transit(to: String, spawn_id: String) -> void:
-	var crew: String = GameData.RIOT_CREW_BY_DISTRICT.get(current_district_id, "")
+	var crew := GameData.transit_guard(current_district_id,to)
 	if crew == "":
 		return
 	if GameState.is_ui_locked() or GameState.trace_active:
@@ -476,14 +510,14 @@ func _on_combat_closed(enemy_id: String, outcome: String) -> void:
 	if not _pending_transit.is_empty():
 		var pending: Dictionary = _pending_transit
 		_pending_transit = {}
-		var blocker: String = GameData.RIOT_CREW_BY_DISTRICT.get(current_district_id, "")
+		var blocker := GameData.transit_guard(current_district_id,pending.to)
 		if outcome == "win" and enemy_id == blocker:
 			call_deferred("go_to", pending.to, pending.spawn)
 
 
 # --- street encounters (G6 phase 3) -------------------------------------------
 
-const NO_ENCOUNTER_DISTRICTS := ["home", "corp_datacenter"]
+const NO_ENCOUNTER_DISTRICTS := ["home", "corp_datacenter", "low_tide", "kite_pier"]
 const ENCOUNTER_COOLDOWN := 2  # safe travels after any fight
 
 # Background music per district (track files in assets/audio/music/).
@@ -491,6 +525,7 @@ const DISTRICT_MUSIC := {
 	"home": "third_rail", "plaza": "city", "market": "sticker_bomb", "underpass": "conduit",
 	"corp_row": "corp", "darknet": "darknet", "drowned_quarter": "drowned",
 	"corp_datacenter": "corp",
+	"low_tide":"afterimage", "kite_pier":"skywire",
 }
 
 const DISTRICT_AMBIENCE := {
@@ -619,27 +654,40 @@ func _shake_camera() -> void:
 
 
 func _weather() -> void:
-	var wet := current_district_id in ["plaza","market","corp_row","drowned_quarter"]
-	rain.strength = .53 if not GameState.daybreak and wet else 0.
-	rain.sunrise(GameState.daybreak and wet)
-	Audio.rainfall(rain.strength > 0)
+	rain.strength = Weather.intensity(current_district_id)
+	rain.sunrise(GameState.daybreak and current_district_id in Weather.OUTDOORS)
+	Audio.rainfall(rain.strength > 0,rain.strength)
 
 
 func _update_daylight() -> void:
 	var t := 1.0 - float(GameState.energy) / maxf(1.0, float(GameState.max_energy))
-	if absf(t - _day_t)<.01 and _sunrise == GameState.daybreak:
+	if absf(t - _day_t)<.01 and _sunrise == GameState.daybreak and _weather_day==GameState.day:
 		if _sunrise: _weather()
 		return
 	var arriving := _day_t < 0.
 	_day_t = t
+	_weather_day = GameState.day
 	_sunrise = GameState.daybreak
 	_weather()
 	var start := DAYBREAK if _sunrise else DUSK
+	var finish := NIGHT
 	if _sunrise: t = 0.
+	elif t>.69:
+		start = NIGHT
+		finish = BLUE_HOUR
+		t = smoothstep(.69,1.,t)
+	else: t = smoothstep(0.,.69,t)
 	var env: Environment = $WorldEnvironment.environment
 	var sun: DirectionalLight3D = $Sun
 	if _day_tween and _day_tween.is_valid():
 		_day_tween.kill()
+	if current_district_id=="low_tide":
+		env.background_color = Color("07071b")
+		env.ambient_light_color = Color("867aff")
+		env.ambient_light_energy = .635
+		sun.light_color = Color("cd8cff")
+		sun.light_energy = .384
+		return
 	if current_district_id == "home":
 		var tier := GameState.platform_stage()
 		env.background_color = Color("050e1d")
@@ -650,11 +698,11 @@ func _update_daylight() -> void:
 		return
 	_day_tween = create_tween().set_parallel(true)
 	var duration := 0. if GameState.reduced_motion or arriving else 1.2
-	_day_tween.tween_property(env, "ambient_light_color", start.amb.lerp(NIGHT.amb, t), duration)
-	_day_tween.tween_property(env, "ambient_light_energy", lerpf(start.amb_e, NIGHT.amb_e, t), duration)
-	_day_tween.tween_property(env, "background_color", start.bg.lerp(NIGHT.bg, t), duration)
-	_day_tween.tween_property(sun, "light_color", start.sun.lerp(NIGHT.sun, t), duration)
-	_day_tween.tween_property(sun, "light_energy", lerpf(start.sun_e, NIGHT.sun_e, t), duration)
+	_day_tween.tween_property(env, "ambient_light_color", start.amb.lerp(finish.amb, t), duration)
+	_day_tween.tween_property(env, "ambient_light_energy", lerpf(start.amb_e, finish.amb_e, t), duration)
+	_day_tween.tween_property(env, "background_color", start.bg.lerp(finish.bg, t), duration)
+	_day_tween.tween_property(sun, "light_color", start.sun.lerp(finish.sun, t), duration)
+	_day_tween.tween_property(sun, "light_energy", lerpf(start.sun_e, finish.sun_e, t), duration)
 
 
 func _on_toast(text: String, color: Color) -> void:

@@ -42,6 +42,9 @@ func scenario() -> void:
 	await wait_n(11)
 	ok(FileAccess.get_file_as_bytes(gs.SAVE_PATH)==original,"Suspended creation and Back preserve every byte")
 	gs.line_history = {"underpass":"$"}
+	gs.tide = {"step":2,"partner":"rook","together":true}
+	gs.street_stories = {"jin":{"day":1,"choice":0}}
+	gs.street_seed = 145
 	gs.appearance.hair = "buns"
 	gs.appearance.gender = "woman"
 	gs.voice_vol = 0.02
@@ -56,6 +59,7 @@ func scenario() -> void:
 	ok(gs.appearance == Appearance.DEFAULT and gs.peek_save().appearance == Appearance.DEFAULT,"Original style restored without inheriting another operator’s choices")
 	ok(not main.has_node("UILayer/FirstPower"),"Legacy operators bypass the home opening")
 	ok(not gs.line_started and gs.line_history.is_empty(),"No stale progress injected")
+	ok(gs.tide.is_empty() and gs.street_stories.is_empty() and gs.street_seed==0,"No visitor history or companion from another operator")
 	ok(gs.gear.rig=="rig_script" and gs.inventory.old_gpu==5,"Equipment restored")
 	ok(is_equal_approx(gs.music_vol,.36) and is_equal_approx(gs.sfx_vol,.27) and gs.voice_vol==1 and not gs.reduced_motion,"Sound and motion defaults")
 	ok(gs.active_jobs.size()==1 and int(gs.active_jobs[0].cash)==74,"Existing work offer intact")
@@ -117,6 +121,7 @@ func scenario() -> void:
 		{"apartment":"unknown"},{"inventory":{"old_gpu":[]}},{"mastery":{"market":{}}},
 		{"rail_parts":{"wharf":true}},{"rail_parts":{"plaza":"yes"}},{"rail_parts":{"market":false}},
 		{"rail_parts":["plaza"]},{"platform_clean":32},
+		{"tide":{"step":3,"route":"tape"}},{"street_seed":-1},{"street_stories":{"jin":{"day":1,"choice":9}}},
 		{"daybreak":true},{"line_projects":{"plaza":"wired"}},{"active_pet":"missing"},
 		{"quest_index":-1},{"cash":2.5},{"day":-2},{"version":1.5},
 	]

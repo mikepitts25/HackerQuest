@@ -10,6 +10,8 @@ A single-player, offline, portrait RPG in Godot. Repair damaged files, rebuild c
 
 [See the hacking puzzles in game](docs/night-line/patches/README.md) · [Earlier visual comparison](docs/night-line/compare.html) · [Read the design review](docs/night-line/assessment.md) · [Design brief](docs/night-line/design.md) · [Artwork and voices](docs/night-line/art.md)
 
+**In the working build** — [Low Tide and Kite Pier](docs/night-line/low-tide/README.md) add two stops, original music, a new crew and two linked stories. Look for the club on the west side of the Plaza, near Paz’s charging rack. These additions came after TestFlight build 5.
+
 ## Play
 
 * **TestFlight** — [Version 1.0.0 (5)](docs/qa/testflight-1.0.0-5/README.md) is available to Internal iPhone Testing with the neon interface and new jobs. Update in place and choose **Continue** to resume your operator.
@@ -48,6 +50,8 @@ Already playing? Open **More → Edit look** to change your appearance for free.
 
 The gold button above the street leads to the current objective. **Map → Local map** previews the walk before you set off. Tap the street to move, use the stick, or choose another destination. **Quests** keeps your case history, job tracker and unlocked side stories. At home, the desk and bed show the effect of spending resources or ending a shift.
 
+Choose **Map → Off the line → Low Tide** and talk to Rook at the DJ booth. Try **Dance** on the glass floor, or take the lift to the rooftop garden. **Quests → The B-side** keeps your recordings, tonight’s visitors and a **Crew** page where you can bring a partner with you.
+
 Look for the two globe lamps beside Nia’s radio shop in the Plaza. Walk up to the stairs and choose **Down to Platform 4B**. The orange **Repairs** bench lets you clear the platform for free. Visit Nia and Bao for parts that bring the first repair down to $200. The teal **Furnish** cabinet is where you can buy comforts for your stop. [See the station, meet the neighbors and play the jukebox](docs/night-line/undercity/index.html) or [check the repair costs](docs/night-line/undercity/README.md).
 
 **Quests → Find work** lists paid jobs by district, difficulty and fee. Take the two Community dispatch jobs in the Plaza to earn the $100 used laptop at Patch. You can question witnesses, fill orders, repair equipment and piece together recordings at home. Keep three jobs open, track deliveries in **Bag** and check **Quests → Receipts** for customer replies. [See the jobs in action](docs/night-line/jobs/README.md).
@@ -80,8 +84,9 @@ tools/check_night_line.sh --profile
 * The default suite imports a temporary copy and uses a unique throwaway save directory. It drives five complete campaign paths and tests combat, route finding, economy, character saves, legacy data, failed writes and UI behavior.
 * `--local-work` runs the focused job checks, including every route and alternative ending, independently solved orders and city interactions. Add `--preview` on a graphical host for screenshots.
 * `--preview` includes the default suite and opens rendered game windows on a graphical host. It checks layouts, input, in-game feedback, a full pointer-driven campaign and captures PNGs.
-* `--profile` is a separate seven-location run with actual frame intervals. Compare `streets.json` and the images on the same renderer. Missing GPU timings are recorded as null.
-* For an optional Mac playtest, `tools/build_night_line_preview.sh` requires a matching Godot macOS export template. It exports into a new directory, checks the signature and both CPU architectures, runs both endings against the exported pack and verifies the ZIP.
+* `--profile` is a separate nine-location run with actual frame intervals. Compare `streets.json` and the images on the same renderer. Missing GPU timings are recorded as null.
+* For an optional Mac playtest, `tools/build_night_line_preview.sh` requires a matching Godot macOS export template. It exports into a new directory, checks the signature and both CPU architectures, runs both campaign endings, the club, The B-side and Second Helpings against the exported pack and verifies the ZIP.
+* On a Mac with the retained build 5 IPA, `python3 tools/check_tide_upgrade.py path/to/game.pck` creates three disposable operators in the previous release, then resumes them with the new game data. See the [Low Tide checks](docs/night-line/low-tide/verification.md) for coverage and remaining device work.
 
 Evidence stays in `build/night-line/`. Do not launch an individual save-writing test against a player profile. The release tooling is separate from preview builds.
 
@@ -95,6 +100,7 @@ Evidence stays in `build/night-line/`. Do not launch an individual save-writing 
 | Field instruments and memory repairs | [Packets](scripts/nightline/workbench.gd), [Station RAM](scripts/nightline/memory_bank.gd) |
 | Operator creation and editing | [Creator](scripts/ui/char_creation.gd), [Appearance](scripts/nightline/appearance.gd), [Player model](scripts/nightline/operator.gd) |
 | City, movement and direction | [Main scene](scripts/iso/main_3d.gd), [Journey](scripts/nightline/journey.gd), [Footpath](scripts/nightline/footpath.gd) |
+| Low Tide and Kite Pier | [The B-side](scripts/nightline/tide/story.gd), [Crew](scripts/nightline/tide/company.gd), [Encounters](scripts/nightline/tide/meetings.gd), [Second Helpings](scripts/nightline/tide/kitchen.gd) |
 | Rivals and progression | [Combat session](scripts/combat/combat_session.gd), [Showdown](scripts/nightline/showdown.gd), [Work](scripts/work_system.gd) |
 | Passenger scenes and restoration | [Carriage](scripts/nightline/carriage.gd), [Lost property](scripts/nightline/lost_property.gd), [Construction](scripts/nightline/construction.gd) |
 | Persistence | [GameState](scripts/game_state.gd), [Save validation](scripts/save_schema.gd) |

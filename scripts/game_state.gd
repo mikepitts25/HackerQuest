@@ -58,6 +58,7 @@ const PERSISTED := [
 	"r10t_finale_won", "game_beaten",
 	"line_history", "line_drafts", "legacy_desk_drafts", "night_bells", "line_projects", "workbench_drafts", "daybreak",
 	"line_started", "line_ending_seen", "last_district", "arcade_best", "arcade_draft", "arcade_record",
+	"tide", "street_stories", "street_seed",
 	"voice_vol", "reduced_motion", "relaxed_trace", "shift_worked", "music_vol", "sfx_vol", "work_claims", "work_receipts", "tracked_job", "purchase_goal", "goal_announced",
 ]
 
@@ -75,6 +76,9 @@ var arcade_record := {}
 var line_started := false
 var line_ending_seen := false
 var last_district := "home"
+var tide := {}
+var street_stories := {}
+var street_seed := 0
 var voice_vol := 1.0
 var reduced_motion := false
 var relaxed_trace := false
@@ -474,6 +478,9 @@ func _reset_line() -> void:
 	line_started = false
 	line_ending_seen = false
 	last_district = "home"
+	tide = {}
+	street_stories = {}
+	street_seed = 0
 	shift_worked = false
 
 
@@ -551,6 +558,11 @@ func _initialize_run() -> void:
 
 func new_game(erase_existing := true) -> void:
 	_initialize_run()
+	# Draw once per operator. A private generator leaves encounter rolls,
+	# combat and rewards on their original sequences. Legacy runs keep 0.
+	var deck := RandomNumberGenerator.new()
+	deck.randomize()
+	street_seed = deck.randi_range(1,2147483646)
 	if erase_existing and has_save():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_SLOTS[_slot]))
 	stats_changed.emit()
@@ -562,6 +574,12 @@ func new_game(erase_existing := true) -> void:
 # untyped. Re-cast the fields where that matters.
 func _coerce_loaded(field: String, value: Variant) -> Variant:
 	match field:
+		"tide":
+			if value.has("step"): value.step = int(value.step)
+			for i in value.get("dials",[]).size(): value.dials[i] = int(value.dials[i])
+			for key in ["step","day","served"]:
+				if value.get("kitchen",{}).has(key): value.kitchen[key] = int(value.kitchen[key])
+			return value
 		"upgrades", "owned_cosmetics", "owned_gear", "owned_furniture", "defeated_crew_bosses", "owned_pets", "solved_cryptograms":
 			var typed: Array[String] = []
 			for v in value:
@@ -602,7 +620,7 @@ func _coerce_loaded(field: String, value: Variant) -> Variant:
 			return backs
 		"cash", "energy", "max_energy", "cpu", "max_cpu", "heat", "reputation", \
 		"botnet_size", "day", "xp", "level", "skill_points", "status_seen", \
-		"quest_index", "total_hacks", "arcade_best":
+		"quest_index", "total_hacks", "arcade_best", "street_seed":
 			return int(value)
 	return value
 
@@ -625,9 +643,10 @@ func is_ui_locked() -> bool:
 
 
 func street_speed_multiplier() -> float:
-	if owned("maglev_board"): return 2.2
-	if owned("hoverboard"): return 1.6
-	return 1.
+	var tuned: bool = tide.get("partner","")=="paz"
+	if owned("maglev_board"): return 2.42 if tuned else 2.2
+	if owned("hoverboard"): return 1.76 if tuned else 1.6
+	return 1.35 if tuned else 1.
 
 
 func owned(id: String) -> bool:
@@ -1281,7 +1300,7 @@ func combat_stats() -> Dictionary:
 		tickets += line_history.get(key,".")
 	return {
 		"train": tickets,
-		"charge": 1 if line_projects.has("darknet") else 0,
+		"charge": int(line_projects.has("darknet")) + int(tide.get("partner","")=="sena"),
 		"marrow_cleared": crew_boss_defeated("deep_marrow"),
 		"attack": total_cyber_attack(),
 		"defense": total_defense(),

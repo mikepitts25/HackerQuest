@@ -25,6 +25,8 @@ var kind := ""
 static func style(origin: String, target: String) -> String:
 	if target == "home": return "down"
 	if origin == "home": return "up"
+	if "kite_pier" in [origin,target]: return "lobby"
+	if "low_tide" in [origin,target]: return "club"
 	if "corp_datacenter" in [origin,target]: return "lobby"
 	if "drowned_quarter" in [origin,target]: return "sluice"
 	if "darknet" in [origin,target]: return "club"
@@ -34,6 +36,8 @@ static func style(origin: String, target: String) -> String:
 
 
 static func action(which: String, label: String) -> String:
+	if which=="lobby" and label in ["Kite Pier","Low Tide"]: return "Lift to "+label
+	if label=="Low Tide": return "Enter Low Tide"
 	match which:
 		"down": return "Down to Platform 4B"
 		"up": return "Climb to the Plaza"
@@ -60,6 +64,7 @@ func build(which: String, label: String, unlocked: bool) -> void:
 	kind = which
 	_kit = Kit.new(self,903)
 	_tone = {"lobby":"82e8ff","club":PINK,"bridge":CYAN,"tunnel":"f78938","sluice":"4cd7ec"}.get(kind,GOLD)
+	if kind=="lobby" and label in ["Kite Pier","Low Tide"]: _tone = GOLD
 	if not unlocked: _tone = "ff7355"
 	if kind in ["up","down"]:
 		_stairs(kind=="down")
@@ -69,7 +74,7 @@ func build(which: String, label: String, unlocked: bool) -> void:
 			"lanes": _alley()
 			"tunnel","sluice": _culvert(kind=="sluice")
 			"bridge": _bridge()
-			"lobby","club": _lobby(kind=="club")
+			"lobby","club": _lobby(kind=="club",label)
 		if not unlocked: _barrier()
 		_marquee(label.to_upper() if unlocked else "CLOSED   /   "+label.to_upper())
 		_kit.lamp(Vector3(0,2.1,.47),_tone,3.98,2.25)
@@ -247,13 +252,14 @@ func _surrounds(label: String) -> void:
 				_kit.pod(Vector3(x,.767,-2.472),Vector3.ONE*.138,_tone,Vector3.ZERO,true)
 			_kit.line(Vector3(-7.,.669,-2.472),Vector3(7.,.669,-2.472),.067,STEEL)
 		"club":
-			_wall(-4.813,-1.124,4.791,4.522,3)
-			_wall(4.752,-1.134,4.639,5.517,5)
+			if label!="Plaza":
+				_wall(-4.813,-1.124,4.791,4.522,3)
+				_wall(4.752,-1.134,4.639,5.517,5)
 			for i in 3:
 				var p := Vector3(0,3.511+.181*i,-1.026)
 				_kit.line(p+Vector3.LEFT*3.23,p+Vector3.RIGHT*3.33,.092,PINK if i==0 else STEEL,i==0)
 		"lobby":
-			if label=="Datacenter": return # Set into the AXIOM tower.
+			if label in ["Datacenter","Kite Pier","Low Tide"]: return
 			_wall(-5.544,-1.028,4.369,4.727,4)
 			_wall(5.545,-1.038,4.372,4.094,4)
 
@@ -362,7 +368,7 @@ func _bridge() -> void:
 	_kit.box(Vector3(0,3.497,.286),Vector3(4.072,.141,.227),_tone,Vector3.ZERO,true)
 
 
-func _lobby(club: bool) -> void:
+func _lobby(club: bool, label: String) -> void:
 	var span := 2.66 if club else 3.415
 	_kit.box(Vector3(0,1.44,-1.331),Vector3(span*2.,3.057,.181),INK)
 	_kit.print_quad(Print.scene(3 if club else 4,Print.Walls),Vector3(0,1.188,-1.202),Vector2(2.39,2.37),0.,.57)
@@ -372,14 +378,16 @@ func _lobby(club: bool) -> void:
 		var x: float = side*(.596+span*.5)
 		_kit.box(Vector3(x,1.247,-.041),Vector3(span-1.17,2.54,.2),BLUE)
 		if club:
-			_kit.print_quad(Print.scene(4,Print.Lanes),Vector3(x,1.274,.072),Vector2(span-1.17,2.5),0,.842)
+			var poster := Print.tile(Print.Venues,2,2) if label in ["Low Tide","Plaza"] else Print.scene(4,Print.Lanes)
+			_kit.print_quad(poster,Vector3(x,1.274,.072),Vector2(span-1.17,2.5),0,.842)
 			for i in 3:
 				_kit.box(Vector3(x,2.98+.141*i,.032),Vector3(1.589,.058,.17),PINK,Vector3.ZERO,true)
 		else:
 			for n in 6:
 				_kit.box(Vector3(x,.274+n*.321,.092),Vector3(span-1.17,.142,.06),STEEL)
 			_kit.box(Vector3(x,1.467,.153),Vector3(1.746,.731,.093),INK)
-			_kit.banner("AXIOM",Vector3(x,1.468,.226),.364,"abc8ff")
+			var deck: String = {"Low Tide":"B2","Kite Pier":"R  /  44"}.get(label,"AXIOM")
+			_kit.banner(deck,Vector3(x,1.468,.226),.364,_tone)
 		for post in [1.207,span]:
 			_kit.box(Vector3(side*post,1.48,.127),Vector3(.176,2.96,.237),STEEL)
 			_kit.box(Vector3(side*post,1.466,.249),Vector3(.049,2.857,.042),_tone,Vector3.ZERO,true)

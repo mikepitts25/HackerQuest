@@ -1,0 +1,155 @@
+{
+  "date": "2026-12-31",
+  "baselineCommit": "c83261efee992d8c52c39534d9210e3a77b093e5",
+  "source": "Local working tree with release exclusions and editor services removed",
+  "gameSourceEntries": 668,
+  "sortedSourceMapSha256": "c8d1033737aab7ca09d311c14b147f94db35d41472790d309e6a4e8e22804152",
+  "renderer": "Godot 4.7.2, Metal mobile on macOS, M2 Max",
+  "physicalIOSDevice": false,
+  "uploaded": false,
+  "initialRegression": {
+    "stages": 81,
+    "checksPassed": 83473,
+    "captures": 658
+  },
+  "exports": {
+    "iosPack": {
+      "gameData": {
+        "bytes": 72322092,
+        "sha256": "589f46579b70178691cc3f63f6f94fdc14ecd46a2e307fcf55511b8e3c3b82bb"
+      },
+      "bootPassed": true,
+      "checksPassed": 5502,
+      "checksByRun": {
+        "arcade": 2621,
+        "fares": 697,
+        "style": 295,
+        "tide_kitchen": 312,
+        "tide_story": 582,
+        "tide_travel": 320,
+        "voices": 675
+      },
+      "upgradeFromBuild5": {
+        "create": 17,
+        "resume": 291,
+        "reopen": 26
+      },
+      "renderedChecksPassed": 3250,
+      "matchedSourceLayoutCaptures": 39
+    },
+    "iosApp": {
+      "gameData": {
+        "bytes": 72322092,
+        "sha256": "1d2e02a99498b69a2159a22a69cb4ea0197313c0bde8b6aff48942c80c349a32"
+      },
+      "bootPassed": true,
+      "checksPassed": 5527,
+      "checksByRun": {
+        "arcade": 2621,
+        "fares": 722,
+        "style": 295,
+        "tide_kitchen": 312,
+        "tide_story": 582,
+        "tide_travel": 320,
+        "voices": 675
+      },
+      "upgradeFromBuild5": {
+        "create": 17,
+        "resume": 291,
+        "reopen": 26
+      },
+      "renderedChecksPassed": 3250,
+      "matchedSourceLayoutCaptures": 39,
+      "CFBundleIdentifier": "com.colibricodellc.hackerquest",
+      "CFBundleShortVersionString": "1.0.0",
+      "CFBundleVersion": "5",
+      "MinimumOSVersion": "15.0",
+      "DTSDKName": "iphoneos27.3",
+      "UIDeviceFamily": [
+        1,
+        2
+      ],
+      "DTPlatformName": "iphoneos",
+      "arch": "arm64",
+      "signing": "disabled",
+      "configuration": "Release",
+      "warnings": [
+        "Generated dummy.h has #pragma once in main file",
+        "App Intents metadata extraction skipped because the framework is absent"
+      ]
+    },
+    "macPreview": {
+      "gameData": {
+        "bytes": 72322220,
+        "sha256": "1255f56fc9572fc4626d5486de003ea4aa1ffd5484407516815f3c2774c45505"
+      },
+      "bootPassed": true,
+      "checksPassed": 5529,
+      "checksByRun": {
+        "arcade": 2621,
+        "fares": 720,
+        "style": 295,
+        "tide_kitchen": 312,
+        "tide_story": 582,
+        "tide_travel": 320,
+        "voices": 679
+      },
+      "upgradeFromBuild5": {
+        "create": 17,
+        "resume": 291,
+        "reopen": 26
+      },
+      "architecture": [
+        "arm64",
+        "x86_64"
+      ],
+      "signature": "local ad hoc",
+      "profile": "HackerQuest-Night-Line-Preview",
+      "archive": {
+        "bytes": 130859347,
+        "sha256": "f5f00ea7c5c3849a1c298da6e4d6dbebb04a96c4d2181b2f0c180db6f527a454"
+      }
+    }
+  },
+  "iosPackComparison": {
+    "entries": 719,
+    "identical": 668,
+    "sceneNodeIdsOnly": 51,
+    "other": 0,
+    "deskImageMatched": true
+  },
+  "editedGameplay": {
+    "gameData": "iosPack",
+    "runtime": "macOS",
+    "fps": 30,
+    "frames": 1620,
+    "seconds": 54,
+    "optionalCaptions": "en",
+    "video": {
+      "bytes": 33571946,
+      "sha256": "f7088f148367f262ef4a706631c019256c662a7e7771d0f82e6efc2227645945"
+    },
+    "captions": {
+      "bytes": 802,
+      "sha256": "04eed4d7eae29a1a42963d46c919ab7a2a8f2231178ff2aace4c627e68a5901f"
+    }
+  },
+  "music": {
+    "afterimage.wav": {
+      "bytes": 12960044,
+      "sha256": "9035aebc58f50535e16edeb504c074a96c6eb2be296d939e9ca2dc3de1854cde"
+    },
+    "afterimage.mp3": {
+      "bytes": 1502228,
+      "sha256": "ba6c31f0c41137bc03cca04ff60f45531f03250a4ab831a6ddb6493f70bb3aa7"
+    },
+    "skywire.wav": {
+      "bytes": 16896044,
+      "sha256": "6f2110c68e841e9f0f247b9b0094d35a51778a25bec75caf13650a617a81578c"
+    },
+    "skywire.mp3": {
+      "bytes": 2285036,
+      "sha256": "3e0f7907e321bf06ec44d1c44d43b4b9644256b8df943031ae38d4a1924bf160"
+    }
+  }
+}

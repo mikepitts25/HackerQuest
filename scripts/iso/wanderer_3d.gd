@@ -29,7 +29,8 @@ var _target := Vector3.ZERO
 var _wait := 0.0
 var _bubble: Label3D
 var _recognized := false
-var _board: MeshInstance3D
+const Glider := preload("res://scripts/nightline/tide/glider.gd")
+var _board: Glider
 
 @onready var _anim: AnimationPlayer = $AnimationPlayer
 
@@ -100,8 +101,6 @@ func _process(delta: float) -> void:
 		else:
 			_wait = randf_range(0.3, 1.2) if rider else randf_range(1.5, 4.5)
 		_anim.play("idle")
-		if _board:
-			_board.rotation.z = lerp_angle(_board.rotation.z, 0.0, 0.2)
 		if (_rng.randf() if _map else randf()) < (.087 if _map else .3):
 			_say(_pick_line())
 		return
@@ -109,8 +108,6 @@ func _process(delta: float) -> void:
 	var pace := maxf(speed,1.79) if _aside>0. else speed
 	global_position += to_target.normalized() * minf(pace * delta, to_target.length())
 	rotation.y = lerp_angle(rotation.y,atan2(to_target.x,to_target.z),minf(delta*9.,1.))
-	if _board:  # bank into the cruise
-		_board.rotation.z = lerp_angle(_board.rotation.z, -0.22, 0.15)
 
 
 # Hold still from the moment the player selects a pedestrian. Their walking
@@ -123,7 +120,6 @@ func _wait_for_operator(delta: float) -> bool:
 			_greeting = true
 		var toward := _operator.global_position-global_position
 		rotation.y = lerp_angle(rotation.y,atan2(toward.x,toward.z),minf(delta*9.,1.))
-		if _board: _board.rotation.z = lerp_angle(_board.rotation.z,0.,.21)
 		return true
 	if _greeting:
 		_greeting = false
@@ -175,19 +171,10 @@ func _divert(step: Vector3, delta: float) -> bool:
 
 # A glowing deck under the rider's feet, mirroring the player's board look.
 func _build_board() -> void:
-	_board = MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.42, 0.06, 0.95)
-	var mat := StandardMaterial3D.new()
-	var glow := Color("7ee787")
-	mat.albedo_color = glow
-	mat.emission_enabled = true
-	mat.emission = glow
-	mat.emission_energy_multiplier = 1.4
-	bm.material = mat
-	_board.mesh = bm
-	_board.position.y = 0.09
+	_anim.active = false
+	_board = Glider.new()
 	add_child(_board)
+	_board.equip("traffic")
 
 
 func _pick_target() -> void:

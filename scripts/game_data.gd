@@ -225,7 +225,19 @@ const DISTRICTS := {
 	"drowned_quarter": {"name": "Drowned Quarter", "scene": "res://scenes/districts/drowned_quarter.tscn", "status_req": 7},
 }
 
+# Side trips are playable in the 3D city. Keep them out of the legacy 2D
+# scene list, random work orders and passenger progression.
+const SIDE_STOPS := {"low_tide":"Low Tide", "kite_pier":"Kite Pier"}
+
+
+static func district_name(zone: String) -> String:
+	if SIDE_STOPS.has(zone): return SIDE_STOPS[zone]
+	return DISTRICTS.get(zone,{"name":"Datacenter"}).name
+
+
 const DISTRICT_TIERS := {
+	"low_tide": 1,
+	"kite_pier": 1,
 	"plaza": 1,
 	"market": 2,
 	"underpass": 3,
@@ -242,6 +254,14 @@ const RIOT_CREW_BY_DISTRICT := {
 	"darknet": "ghost_admin",
 	"drowned_quarter": "deep_marrow",
 }
+
+
+# Both side stops branch off the Plaza. An onward trip goes through its
+# checkpoint, but no rival walks onto the dance floor or into the garden.
+static func transit_guard(origin: String, destination: String) -> String:
+	var here := "plaza" if SIDE_STOPS.has(origin) else origin
+	if int(DISTRICT_TIERS.get(destination,0))<=int(DISTRICT_TIERS.get(here,0)): return ""
+	return RIOT_CREW_BY_DISTRICT.get(here,"")
 
 # Status index (into STATUS_RANKS) a player must reach before a district's crew
 # boss will actually fight them. Under this, the boss turns you away with banter

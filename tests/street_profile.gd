@@ -1,5 +1,5 @@
 extends SceneTree
-## The same seven idle street views as the initial game review. Never pass a
+## The original seven street views plus the two side stops. Never pass a
 ## fixed FPS to this workload. Frame intervals include presentation and other
 ## load on the machine. Do not equate them with GPU time or device speed.
 const QA := preload("res://tests/qa_shutdown.gd")
@@ -8,7 +8,8 @@ const WARMUP := 90
 const SHOTS := {
 	"home":Vector3.ZERO, "plaza":Vector3(22,0,39.1), "market":Vector3(14,0,13.5),
 	"underpass":Vector3(41.6,0,16), "corp_row":Vector3(8.1,0,23.5),
-	"darknet":Vector3(12.6,0,23.1), "drowned_quarter":Vector3(11.24,0,16.91)
+	"darknet":Vector3(12.6,0,23.1), "drowned_quarter":Vector3(11.24,0,16.91),
+	"low_tide":Vector3(8.66,0,8.66), "kite_pier":Vector3(8.81,0,8.99)
 }
 
 
@@ -27,6 +28,8 @@ func _start() -> void:
 	var state := root.get_node("GameState")
 	state.new_game()
 	seed(104)
+	# Keep Jin in the club and Orla on the roof in every comparison.
+	state.street_seed = 13
 	state.is_new_game = false
 	state.reputation = 124
 	state.status_seen = state.status_index()

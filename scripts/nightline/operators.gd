@@ -65,7 +65,7 @@ func _card(parent: Control, entry: Dictionary, recent: bool) -> Button:
 		var text := Print.column(identity,3)
 		Print.label(text,Appearance.identity(entry.handle.left(16),entry.appearance),34,UITheme.PAPER,UITheme.STRONG,true)
 		var role := str(entry.background).capitalize() if entry.background!="none" else "Operator"
-		var area: String = GameData.DISTRICTS.get(entry.last_district,{}).get("name","Home")
+		var area := GameData.district_name(entry.last_district)
 		Print.label(text,"%s    /    %s    /    $%d" % [role,area,entry.cash],23,UITheme.TEXT,UITheme.BODY,true)
 		var progress := "Line complete" if entry.ending else "%d / 6 stops" % entry.stops
 		Print.label(text,"%s    /    %d %s" % [progress,entry.voices,"voice" if entry.voices==1 else "voices"],24,UITheme.MINT,UITheme.STRONG,true)

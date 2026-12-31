@@ -49,6 +49,9 @@ if boot.count(boot_gate) != 1: raise RuntimeError("Unexpected launch profile che
 (root/'arcade_test.gd').write_text(load_driver("arcade_test.gd","portrait_test.gd"))
 (root/'route_driver.gd').write_text(driver)
 (root/'campaign_test.gd').write_text(load_driver("campaign_test.gd","route_driver.gd"))
+for case in ("tide_travel_test.gd", "tide_play_test.gd"):
+    (root/case).write_text(load_driver(case,"route_driver.gd"))
+(root/'tide_supper_test.gd').write_text(load_driver("tide_supper_test.gd","tide_play_test.gd"))
 PY
 replay() {
   local log="$out/pack-$1.log" code="$2" marker="$3" rc=0
@@ -73,4 +76,7 @@ replay style operator_style_test 'OPERATOR STYLE PASSED'
 replay voices campaign_test 'CAMPAIGN ROUTE COMPLETE'
 replay fares campaign_test 'CAMPAIGN ROUTE COMPLETE' -- --fare
 replay arcade arcade_test 'ARCADE PASSED'
+replay tide_travel tide_travel_test 'TIDE TRAVEL PASSED'
+replay tide_story tide_play_test 'B-SIDE PASSED'
+replay tide_kitchen tide_supper_test 'SECOND HELPINGS PASSED'
 echo 'Both exported campaigns and their reloads passed.'

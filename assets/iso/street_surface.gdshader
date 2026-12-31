@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode unshaded;
 #endif
 uniform vec4 base_color : source_color = vec4(0.08, 0.09, 0.12, 1.0);
+#include "res://assets/nightline/tide/drizzle.gdshaderinc"
 uniform vec2 relay = vec2(-100.0);
 uniform vec4 spill : source_color = vec4(1.0,0.42,0.18,1.0);
 uniform sampler2D signs : source_color, repeat_disable, filter_linear;
@@ -77,6 +78,7 @@ void fragment() {
 	vec3 light = sky + falloff*(reflected*.43+spill.rgb*.14) + vec3(.028,.705,.642)*bell;
 	EMISSION = light * (.13+wet*.57+bands*.29) * (.35+grout*.65) * (.43+grain*.77);
 	EMISSION += light * bands * wet * .52;
+	EMISSION += vec3(.128,.247,.347)*impact(world_xz)*(.152+.848*wet)*grout;
 	SPECULAR = .31;
 #endif
 	if (daybreak) {

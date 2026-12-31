@@ -21,12 +21,14 @@ void vertex() {
 		VERTEX = vec2(x,y) + shape * (2.3 * z + 0.6);
 		COLOR *= vec4(1.0, 0.85, 0.56, id < 45.0 ? a : 0.0);
 	} else {
-		float y = mod(start.y + TIME * (300.0 + 585.0 * z), area.y + 48.0);
-		float x = mod(start.x - y * 0.16, area.x + 16.0);
-		vec2 trail = vec2(3.2, -20.0) * z;
+		float y = mod(start.y + TIME * (335.0 + 642.0 * z), area.y + 48.0);
+		float gust = .25*sin(TIME*.34)+.74*sin(TIME*.894);
+		float slope = .141+.116*strength+.082*gust;
+		float x = mod(start.x-y*slope+gust*(y-area.y*.45)*.059,area.x+32.)-16.;
+		vec2 trail = vec2(slope, -1.0) * (22.+strength*11.) * z;
 		VERTEX = vec2(x,y) + trail * (shape.y * 0.5 + 0.5);
-		VERTEX += vec2(1.0,0.16) * shape.x * (0.6 * z + 0.58);
-		COLOR *= vec4(0.69, 0.95, 1.0, UV.y * strength);
+		VERTEX += vec2(1.0,slope)*shape.x*(.81*z+.524);
+		COLOR *= vec4(0.69,0.95,1.0,UV.y*(.34+strength)*1.138);
 	}
 }
 

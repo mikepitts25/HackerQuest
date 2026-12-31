@@ -40,8 +40,10 @@ func _build() -> void:
 	# Broken tunnel ribs at the basin edges. No full-width ceiling beams; the
 	# camera needs a clean view of the final walkway.
 	var ribs := preload("res://scripts/nightline/scenery.gd").new(self)
-	for z in [9.0, 22.0]:
+	for row in [9.0, 22.0]:
 		for x in [0.4, 17.1, 22.4, 38.9]:
+			# The north-east rib stands upriver of the ferry's stern.
+			var z: float = 6.61 if row==9. and x==22.4 else row
 			_wall(x, z, 0.7, 0.9, 2.65)
 			var foot := Vector3(x+.35,0,z+.45)
 			ribs.box(foot+Vector3.UP*.211,Vector3(1.05,.51,1.24),"3a5562")

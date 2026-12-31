@@ -148,12 +148,12 @@ func tree(p: Vector3, h: float, autumn := false) -> void:
 		box(p2, Vector3(.11,.009,.05), colors[j%5], Vector3(0,j*7,0))
 
 
-# Every batch uses one of four shapes. The transforms and colors stay
-# local to the individual MultiMesh, including the animated meters.
-static var _primitives: Array[PrimitiveMesh] = [null,null,null,null]
+# Lit and luminous versions of boxes, round props and small foliage.
+# Transforms and colors stay local to each MultiMesh, including the meters.
+static var _primitives: Array[Mesh] = [null,null,null,null,null,null]
 
 
-static func _primitive(i: int) -> PrimitiveMesh:
+static func _primitive(i: int) -> Mesh:
 	if _primitives[i]: return _primitives[i]
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
@@ -165,6 +165,11 @@ static func _primitive(i: int) -> PrimitiveMesh:
 		mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 		mat.emission = Color.WHITE
 		mat.emission_energy_multiplier = .75
+	if i>=4:
+		var leaf := _foliage()
+		leaf.surface_set_material(0,mat)
+		_primitives[i] = leaf
+		return leaf
 	var mesh: PrimitiveMesh
 	if i >= 2:
 		var fruit := SphereMesh.new()
@@ -178,7 +183,32 @@ static func _primitive(i: int) -> PrimitiveMesh:
 	return mesh
 
 
-func finish() -> void:
+# A small icosahedron. Stagger the two belts of five so there are no
+# collapsed faces at the poles. Smooth normals keep the original shading.
+static func _foliage() -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for i in 10:
+		var angle := TAU*i/10.
+		points.append(Vector3(.5*sin(angle),.25 if i%2==0 else -.25,.5*cos(angle)))
+		var a := i if i%2==0 else (i+2)%10
+		var b := (i+2)%10 if i%2==0 else i
+		indices.append_array(PackedInt32Array([a,b,(i+1)%10,a,10+i%2,b]))
+	points.append(Vector3.UP*.54)
+	points.append(Vector3.DOWN*.54)
+	for point in points: normals.append(point.normalized())
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return mesh
+
+
+func finish(small_foliage := false) -> void:
 	for i in _groups.size():
 		var parts: Array = _groups[i]
 		if parts.is_empty():
@@ -186,7 +216,7 @@ func finish() -> void:
 		var batch := MultiMesh.new()
 		batch.transform_format = MultiMesh.TRANSFORM_3D
 		batch.use_colors = true
-		batch.mesh = _primitive(i)
+		batch.mesh = _primitive(i+2 if small_foliage and i>=2 else i)
 		batch.instance_count = parts.size()
 		for j in parts.size():
 			batch.set_instance_transform(j, parts[j][0])

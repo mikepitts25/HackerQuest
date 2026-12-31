@@ -101,7 +101,7 @@ static func site(state: Node, id: String) -> Dictionary:
 	var layout: Array = Circuit.SITES[id]
 	if state.legacy_desk_drafts.has(id):
 		layout = Circuit.PREVIEW_SITES[clampi(int(t.difficulty)-1,0,Circuit.PREVIEW_SITES.size()-1)]
-	var assist := 0
+	var assist := int(state.tide.get("partner","")=="rook")
 	if state.target_required_gear(t) != "" and state.target_required_gear_equipped(t):
 		assist += 2
 	if state.target_wifi_backdoor_modifier(t) > 0:

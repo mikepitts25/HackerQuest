@@ -47,8 +47,7 @@ func _arrival(parent: Node) -> void:
 	var card := print_tools.column(print_tools.frame(veil),18)
 	print_tools.space(card,true)
 	print_tools.label(card,"TRAIN  09     /     NIGHT  LINE",26,UITheme.GOLD,UITheme.HEAD)
-	var at := preload("res://scripts/nightline/line.gd").ORDER.find(GameState.last_district)
-	var art := print_tools.scene(maxi(0,at))
+	var art := print_tools.district(GameState.last_district)
 	if GameState.last_district=="home":
 		art = print_tools.tile(print_tools.Platform,GameState.platform_stage(),2)
 	print_tools.image(card,art,Vector2(0,352))
@@ -74,5 +73,7 @@ func set_covered(covered: bool) -> void:
 func _process(_delta: float) -> void:
 	if visible:
 		_camera.global_transform = _follow.global_transform
+		_camera.projection = _follow.projection
+		_camera.fov = _follow.fov
 		_camera.size = _follow.size
 		_camera.v_offset = _follow.v_offset

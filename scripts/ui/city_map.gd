@@ -17,7 +17,7 @@ func is_tracked_destination(id: String) -> bool:
 	return false
 
 
-func rebuild(here: String, has_local := false) -> void:
+func rebuild(here: String, has_local := false, branches := false) -> void:
 	current_district = here
 	Print.clear(self)
 	add_theme_constant_override("separation",7)
@@ -35,6 +35,27 @@ func rebuild(here: String, has_local := false) -> void:
 	_station("home",-1)
 	for i in 6:
 		_station(Line.ORDER[i],i)
+	if branches:
+		Print.label(self,"OFF THE LINE",21,UITheme.GOLD,UITheme.HEAD)
+		_branch("low_tide","Techno club   /   Rook")
+		_branch("kite_pier","Roof garden   /   Sena")
+
+
+func _branch(zone: String, caption: String) -> void:
+	var here := zone==current_district
+	var card := Print.row(Print.box(self,UITheme.LIVE if here else UITheme.WELL,8),14)
+	var scene := Print.image(card,Print.district(zone),Vector2(154,94))
+	Art.brackets(scene,UITheme.MINT if here else UITheme.GOLD,4.)
+	var info := Print.column(card,2)
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	Print.label(info,GameData.district_name(zone),27,UITheme.PAPER,UITheme.STRONG,true)
+	Print.label(info,caption,21,UITheme.MUTED,UITheme.BODY,true)
+	var btn := Print.button(card,"Here" if here else "Travel",_travel.bind(zone))
+	btn.name = "Visit_"+zone
+	btn.accessibility_name = btn.text+" · "+GameData.district_name(zone)
+	btn.custom_minimum_size.x = 123
+	btn.disabled = here
+	btn.add_theme_color_override("font_disabled_color",UITheme.MINT)
 
 
 func _station(zone: String, i: int) -> void:
@@ -72,12 +93,10 @@ func _station(zone: String, i: int) -> void:
 		note = "%d REP needed" % GameData.STATUS_RANKS[district.status_req].rep
 	elif tracked:
 		note = "Tracked work"
-	var conflict := false
-	var guard: String = GameData.RIOT_CREW_BY_DISTRICT.get(current_district,"")
-	if available and guard != "" and not GameState.crew_boss_defeated(guard):
-		conflict = GameData.DISTRICT_TIERS.get(zone,0) > GameData.DISTRICT_TIERS.get(current_district,0)
-		if conflict:
-			note = "%s guards the exit" % GameData.ENEMIES[guard].name
+	var guard := GameData.transit_guard(current_district,zone)
+	var conflict := available and guard!="" and not GameState.crew_boss_defeated(guard)
+	if conflict:
+		note = "%s guards the exit" % GameData.ENEMIES[guard].name
 	Print.label(info,note,21,UITheme.CORAL if conflict else (UITheme.GOLD if tracked or next else UITheme.MUTED),UITheme.BODY,true)
 	var caption := "Here" if local else ("Locked" if not available else ("Face crew" if conflict else "Travel"))
 	var btn := Print.button(row,caption,_travel.bind(zone),next and available and not local and not conflict,70)

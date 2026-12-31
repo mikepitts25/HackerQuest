@@ -1,6 +1,11 @@
 extends RefCounted
 ## Reusable typesetting and bounded regions of the Night Line art sheets.
 const Art := preload("res://assets/nightline/cast.png")
+const Crew := preload("res://assets/nightline/tide/crew.png")
+const Venues := preload("res://assets/nightline/tide/venues.png")
+const Kitchen := preload("res://assets/nightline/tide/kitchen.png")
+const COOKS := ["teo","aya","kettle"]
+const PORTRAITS := ["rook","sena","paz","otis","dove","jin","orla","buoy","mako"]
 const Street := preload("res://assets/nightline/street.png")
 const Locals := preload("res://assets/nightline/locals.png")
 const LOCAL := {"glitch":0,"marlowe":1,"vex":2,"cipher":3,"sparks":4,"tess":5,"mara":6,"lio":7,"cat":8}
@@ -20,6 +25,8 @@ const FACES := {"pix": 0, "riot": 1, "r10t": 1, "r10t_final": 1, "trunk": 2,
 	"ghost_admin": 7, "deep_marrow": 8}
 
 static func face(id: String) -> AtlasTexture:
+	if id in PORTRAITS: return tile(Crew,PORTRAITS.find(id),3)
+	if id in COOKS: return tile(Kitchen,COOKS.find(id),2)
 	for person: Dictionary in preload("res://scripts/nightline/rail_salvage.gd").NEIGHBORS.values():
 		if person.id == id: return tile(Neighbors,person.portrait,3)
 	var who := Locals if LOCAL.has(id) else (Street if SIDE.has(id) else Art)
@@ -31,6 +38,13 @@ static func face(id: String) -> AtlasTexture:
 static func tile(sheet: Texture2D, id: int, columns: int) -> AtlasTexture:
 	var size := sheet.get_size() / columns
 	return _region(sheet, Rect2(Vector2(id%columns,id/columns)*size,size).grow(-5))
+
+
+static func district(zone: String) -> AtlasTexture:
+	if zone in GameData.SIDE_STOPS: return tile(Venues,0 if zone=="low_tide" else 1,2)
+	if zone=="corp_datacenter": zone = "corp_row"
+	var i := preload("res://scripts/nightline/line.gd").ORDER.find(zone)
+	return scene(i) if i>=0 else tile(Platform,0,2)
 
 
 static func surface(index: int) -> AtlasTexture:
@@ -62,6 +76,9 @@ static func _region(source: Texture2D, region: Rect2) -> AtlasTexture:
 static func image(parent: Node, tex: Texture2D, dim := Vector2.ZERO, mode := TextureRect.STRETCH_KEEP_ASPECT_COVERED) -> TextureRect:
 	var rect := TextureRect.new()
 	rect.texture = tex
+	# The new print sheets include mipmaps for small cards on phone screens.
+	if tex is AtlasTexture and tex.atlas in [Crew,Kitchen,Venues]:
+		rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.custom_minimum_size = dim
 	rect.stretch_mode = mode

@@ -262,12 +262,19 @@ func _changed() -> void:
 	_update()
 
 
+func _diagnosis() -> String:
+	if not story and patch.steps.size()==patch.limit+1 and GameState.tide.get("partner","")!="rook":
+		if preload("res://scripts/nightline/tide/story.gd").recruited(GameState.tide,"rook"):
+			return "One slot short. Undo a command or call Rook in Quests → The B-side → Crew."
+	return patch.diagnosis()
+
+
 func _instruction(q: Dictionary) -> String:
 	if patch.passed:
 		if patch.alarms:
 			return "%s adds %d Heat to the total below. You can still edit the patch." % [Patch.KEYS[patch.hot],q.penalty]
 		return "Check the payout. Sending is permanent." if story else "Send to collect. Editing and testing are free."
-	if patch.steps.size() > patch.limit: return patch.diagnosis()
+	if patch.steps.size() > patch.limit: return _diagnosis()
 	if patch.matches(): return "All slots match. Run the patch to verify it for free."
 	if patch.steps.size() == patch.limit:
 		return "Stack full. Run to check the file, or tap a used command to rewind."
@@ -379,7 +386,7 @@ func _reject(reason: String) -> void:
 func _test() -> void:
 	if _sent or _closing or patch.passed or patch.steps.is_empty(): return
 	if not patch.run():
-		_reject(patch.diagnosis())
+		_reject(_diagnosis())
 		return
 	_changed()
 	_edit.grab_focus()

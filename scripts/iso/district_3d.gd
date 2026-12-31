@@ -74,6 +74,7 @@ var main: Node
 var area_size := Vector2(12, 9)  # meters
 var _streets: Array[ShaderMaterial] = []
 var _paving_sun := false
+var _rain_level := -1.
 var stair_opening := Rect2()
 var _spawns := {}                # spawn id -> Vector2 (x, z)
 var _buildings: Array = []       # {node, tall} — for botnet LEDs
@@ -108,13 +109,14 @@ func build(p_main: Node) -> void:
 	_build()
 	if not _doors.is_empty():
 		GameState.stats_changed.connect(_refresh_exits)
-	if main.get("current_district_id") != "home": _ground_apron()
+	var public_street: bool = main.get("current_district_id") != "home" and not main.get("current_district_id") in GameData.SIDE_STOPS
+	if public_street: _ground_apron()
 	preload("res://scripts/iso/city_set_dressing.gd").populate(self, str(main.get("current_district_id")))
 	var atmosphere := Node3D.new()
 	atmosphere.set_script(preload("res://scripts/iso/street_atmosphere.gd"))
 	add_child(atmosphere)
 	atmosphere.build(self, str(main.get("current_district_id")), area_size)
-	if main.get("current_district_id") != "home" or GameState.trace_active:
+	if public_street or GameState.trace_active:
 		_add_heat_patrol()
 		_add_police_presence()
 	_add_botnet_glow()
@@ -132,6 +134,9 @@ func build(p_main: Node) -> void:
 	var index := preload("res://scripts/nightline/line.gd").ORDER.find(main.get("current_district_id"))
 	if main.has_method("open_relay") and main.current_district_id != "home":
 		preload("res://scripts/nightline/street_corners.gd").new().install(self,main.current_district_id)
+	if main.has_method("open_tide"):
+		preload("res://scripts/nightline/tide/street.gd").install(self,main.current_district_id)
+		preload("res://scripts/nightline/tide/quayside.gd").install(self,main.current_district_id)
 	if index >= 0 and main.has_method("open_relay"):
 		preload("res://scripts/nightline/relay.gd").new().install(self, index)
 		preload("res://scripts/nightline/platform.gd").new().install(self, index)
@@ -238,10 +243,13 @@ func _fill_slab(pos: Vector2, size: Vector2, thickness: float, y: float, color: 
 
 
 func _update_paving() -> void:
-	if _paving_sun == GameState.daybreak: return
+	var drops := 0. if GameState.reduced_motion else preload("res://scripts/nightline/weather.gd").intensity(main.current_district_id)
+	if _paving_sun == GameState.daybreak and is_equal_approx(_rain_level,drops): return
 	_paving_sun = GameState.daybreak
+	_rain_level = drops
 	for pavement in _streets:
 		pavement.set_shader_parameter("daybreak",_paving_sun)
+		pavement.set_shader_parameter("rainfall",_rain_level)
 
 
 # Walls the perimeter of area_size (low visible curbs that also collide).

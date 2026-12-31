@@ -152,6 +152,11 @@ check_script practice "FIRST DUEL PASSED" first_duel_test
 check_script routes "CITY ROUTES PASSED" city_routes_test
 check_script neighborhoods "WALKING MAP PASSED" neighborhood_test
 check_script undercity "UNDERCITY PASSED" undercity_test
+check_script tide_rules "TIDE RULES PASSED" tide_rules_test
+check_script tide_travel "TIDE TRAVEL PASSED" tide_travel_test
+check_script tide_story "B-SIDE PASSED" tide_play_test
+check_script tide_kitchen "SECOND HELPINGS PASSED" tide_supper_test
+check_script tide_sizes "TIDE VIEWS PASSED" tide_views_test
 check_script platform "PLATFORM REPAIRS PASSED" platform_repairs_test
 check_script street_life "STREET LIFE PASSED" street_life_test
 check_script bells "BELL TRAIL PASSED" bells_test
@@ -171,6 +176,8 @@ check_script runner "CAMPAIGN ROUTE COMPLETE" campaign_test -- --runner --mixed 
 check_script face "CAMPAIGN ROUTE COMPLETE" campaign_test -- --face --mixed --fare
 check_script scrapper "CAMPAIGN ROUTE COMPLETE" campaign_test -- --scrapper --fare --full-pay
 if [[ "${1:-}" == "--preview" ]]; then
+  # This check needs the mixer's actual clock, not a fixed simulation step.
+  check_stage tide_mix "LIVE MIX PASSED" --headless --audio-driver Dummy --max-fps 75 --quit-after 2000 --script res://tests/tide_mix_test.gd
   mode=(--audio-driver Dummy --rendering-method mobile)
   check_script screens "PORTRAIT LAYOUTS PASSED" portrait_test
   check_script patch_views "PATCH CHECKS PASSED" patch_checks
@@ -193,6 +200,10 @@ if [[ "${1:-}" == "--preview" ]]; then
   check_script letters "BELL TRAIL PASSED" bells_test
   check_script overnight "NIGHTSTAND PASSED" nightstand_test
   check_script passages "UNDERCITY PASSED" undercity_test
+  check_script tide_world "TIDE TRAVEL PASSED" tide_travel_test
+  check_script tide_performance "B-SIDE PASSED" tide_play_test
+  check_script tide_supper "SECOND HELPINGS PASSED" tide_supper_test
+  check_script tide_layout "TIDE VIEWS PASSED" tide_views_test
   check_script platform_views "PLATFORM REPAIRS PASSED" platform_repairs_test
   check_script residents "STREET LIFE PASSED" street_life_test
   check_script stations "STATION PROJECTS PASSED" projects_test

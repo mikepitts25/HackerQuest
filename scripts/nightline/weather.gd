@@ -2,6 +2,17 @@ extends Control
 ## A single reusable mesh for the outdoor rain and the motes after sunrise.
 ## Only the resolution and weather settings need updates from the CPU.
 static var _particles: ArrayMesh
+const OUTDOORS := ["plaza","market","corp_row","drowned_quarter","kite_pier"]
+
+
+static func intensity(zone: String) -> float:
+	if GameState.daybreak or zone not in OUTDOORS: return 0.
+	var time := 1.-GameState.energy/maxf(1.,GameState.max_energy)
+	var forecast := .542+.162*sin(GameState.day*3.864+time*4.116)
+	var front := .274*smoothstep(.03,.46,time)*(1.-smoothstep(.774,1.,time))
+	return clampf(forecast+front+(.109 if zone=="kite_pier" else 0.),.4,1.)
+
+
 var strength := 1.0:
 	set(value):
 		strength = value

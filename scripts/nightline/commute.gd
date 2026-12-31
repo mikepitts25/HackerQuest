@@ -72,7 +72,7 @@ static func assign(street: Node3D, zone: String) -> void:
 	for point: Area3D in street.get_tree().get_nodes_in_group("interactable"):
 		if not street.is_ancestor_of(point) or point.get_parent().has_method("commute"): continue
 		var place: Node = point.get_parent()
-		if place.has_meta("resident_id"):
+		if place.has_meta("resident_id") or place.has_meta("tide_entry"):
 			_handoff(map,point.global_position)
 			continue
 		var radius := 1.31 if place.has_meta("supplier") or place.is_in_group("night_relay") else .82

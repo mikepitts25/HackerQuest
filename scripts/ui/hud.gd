@@ -390,7 +390,7 @@ func _refresh_photo() -> void:
 func _refresh_stats() -> void:
 	var gs := GameState
 	var here := _here()
-	_status_label.text = str(GameData.DISTRICTS.get(here,{"name":"Datacenter"}).name).to_upper()
+	_status_label.text = GameData.district_name(here).to_upper()
 	_cash_label.text = "$%d" % gs.cash
 	_meta_label.text = "DAY %d   /   LV %d   /   REP %d  " % [gs.day, gs.level, gs.reputation]
 	_refresh_identity()
@@ -439,9 +439,9 @@ func _here() -> String:
 
 func _refresh_quest() -> void:
 	var here := _here()
-	_status_label.text = str(GameData.DISTRICTS.get(here,{"name":"Datacenter"}).name).to_upper()
+	_status_label.text = GameData.district_name(here).to_upper()
 	_task = Journey.plan(GameState,here)
-	if not GameState.line_started and GameState.active_jobs.is_empty() and GameState.purchase_goal.is_empty() and not GameState.trace_active:
+	if not GameState.line_started and GameState.active_jobs.is_empty() and GameState.purchase_goal.is_empty() and not GameState.trace_active and not _task.key.begins_with("tide_"):
 		if not GameState.has_computer:
 			if GameState.cash >= 100:
 				_task = Journey.point("plaza","plaza_repair","READY TO UPGRADE","Patch kiosk  /  Used Laptop $100")
@@ -453,6 +453,11 @@ func _refresh_quest() -> void:
 		_task = Journey.point(here,"bell","Null’s trail   /   %d of 6" % GameState.night_bells.size(),_world.trail.clue())
 	_quest_label.text = _task.title
 	_subline.text = _task.detail
+	if _task.key.begins_with("tide_"):
+		var guard := GameData.transit_guard(here,_task.zone)
+		if guard!="" and not GameState.crew_boss_defeated(guard):
+			var needed: int = GameData.STATUS_RANKS[GameData.RIOT_CREW_CHALLENGE_REQ[guard]].rep
+			_subline.text = "%s   /   Win to travel" % GameData.ENEMIES[guard].name if GameState.crew_boss_ready(guard) else "%s   /   %d of %d REP" % [GameData.ENEMIES[guard].name,GameState.reputation,needed]
 	_route_button()
 
 
@@ -469,7 +474,8 @@ func _route_button() -> void:
 	elif _task.key in ["loadout","ending","bells","projects"]:
 		_guide.text = "Open"
 	elif _task.zone != _here():
-		_guide.text = "Travel"
+		var guard := GameData.transit_guard(_here(),_task.zone)
+		_guide.text = "Rival" if _task.key.begins_with("tide_") and guard!="" and not GameState.crew_boss_defeated(guard) else "Travel"
 	elif _world.player and is_instance_valid(_world.player._current) and _world.world_container.get_child_count() > 0 and Journey.find(_world.world_container.get_child(0),_task.key) == _world.player._current:
 		_guide.text = "Open" if Journey.opens_menu(_task.key,_world.player._current) else "Details"
 	else:
@@ -912,7 +918,8 @@ func _open_map() -> void:
 	# Both shells (main.gd / main_3d.gd) expose current_district_id; anything
 	# else (title screen) just shows the map without a YOU ARE HERE marker.
 	var cur: Variant = get_tree().current_scene.get("current_district_id")
-	_city_map.rebuild(cur if cur is String else "", _world.has_method("follow") and not GameState.trace_active and (cur=="home" or cur in preload("res://scripts/nightline/line.gd").ORDER))
+	var local: bool = _world.has_method("follow") and not GameState.trace_active and (cur=="home" or cur in Line.ORDER or cur in GameData.SIDE_STOPS)
+	_city_map.rebuild(cur if cur is String else "",local,_world.has_method("open_tide"))
 	work_ui.map_sources(_map_modal)
 	_open_modal(_map_modal)
 
@@ -1182,8 +1189,7 @@ func _refresh_quests() -> void:
 	var card := Print.box(rows, UITheme.GLASS,14,UITheme.GOLD)
 	var body := Print.column(card, 12)
 	var mission := Print.row(body,16)
-	var stop := Line.ORDER.find(_task.zone)
-	var artwork := Print.scene(stop) if stop >= 0 else Print.tile(Print.Platform,GameState.platform_stage(),2)
+	var artwork := Print.tile(Print.Platform,GameState.platform_stage(),2) if _task.zone=="home" else Print.district(_task.zone)
 	var destination := Print.image(mission, artwork, Vector2(158,106))
 	Art.brackets(destination, UITheme.GOLD)
 	var copy := Print.column(mission,4)
@@ -1196,6 +1202,16 @@ func _refresh_quests() -> void:
 		else:
 			var action := _guide.text if _task.key in ["bell","bells"] else "Follow objective"
 			Print.button(body,action,_follow_from_journal,true,70)
+	if _world.has_method("open_tide") and not GameState.trace_active:
+		var ally: String = GameState.tide.get("partner","")
+		var tag := "Low Tide club" if GameState.tide.is_empty() else "Radio crew"
+		if ally!="": tag = ally.capitalize()+" on air"
+		var kitchen := preload("res://scripts/nightline/tide/kitchen.gd")
+		if kitchen.ready(GameState.tide) and GameState.district_unlocked("drowned_quarter") and kitchen.progress(GameState.tide)<3:
+			tag = "Second Helpings"
+		var club := Print.button(rows,"The B-side    /    "+tag,_open_tide)
+		club.name = "TideJournal"
+		Print.ink(club,UITheme.MINT)
 	if _world.get("trail") and GameState.line_history.size()>0 and not GameState.trace_active and _task.key!="bells":
 		var title := "Null’s trail    /    %d of 6 bells" % GameState.night_bells.size()
 		Print.button(rows,title,_open_bells,false,76).name = "BellSearch"
@@ -1238,6 +1254,11 @@ func _refresh_quests() -> void:
 	Print.label(career, GameState.current_quest_text(),24,UITheme.TEXT,UITheme.STRONG,true)
 	var b := "Ozark’s quota filled for today." if GameState.scrap_bounty_done else "Bring Ozark %d scrap in the Underpass for $120 and 2 REP." % GameState.SCRAP_BOUNTY_NEED
 	Print.label(career,b,22,UITheme.MUTED,UITheme.BODY,true)
+
+
+func _open_tide() -> void:
+	_close_modal(_quests_modal)
+	_world.open_tide()
 
 
 func _open_arcade() -> void:
@@ -1557,7 +1578,7 @@ func _refresh_wifi() -> void:
 		Print.label(card,"%s   /   ~%d%% crack chance   /   $%d–$%d" % [enc.name,pct,enc.min,enc.max],24,UITheme.GOLD,UITheme.HEAD,true)
 		Print.label(card,"%d CPU    ·    1 Energy    ·    +%d Heat" % [enc.diff, enc.heat],23,UITheme.TEXT,UITheme.BODY,true)
 		if str(net.get("district", "")) != "":
-			var dname: String = GameData.DISTRICTS[net.district].name
+			var dname := GameData.district_name(net.district)
 			Print.label(card,"%s backdoor + bot seed" % dname,22,UITheme.MINT,UITheme.BODY,true)
 		var no_cpu: bool = GameState.cpu < enc.diff
 		_add_row(_wifi_modal, "Crack it", "", "NEED CPU" if no_cpu else "CRACK", no_cpu, _do_crack)
@@ -1586,7 +1607,7 @@ func _do_crack() -> void:
 		if int(r.get("bots", 0)) > 0:
 			msg += ", +%d BOT" % int(r.bots)
 		if int(r.get("backdoor", 0)) > 0:
-			msg += " (%s backdoor)" % GameData.DISTRICTS[str(r.district)].name
+			msg += " (%s backdoor)" % GameData.district_name(str(r.district))
 		if r.data:
 			msg += " (+Stolen Data)"
 		GameState.notify(msg, GameState.COL_GOOD)

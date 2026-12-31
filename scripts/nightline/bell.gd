@@ -102,7 +102,11 @@ static func _frills() -> ArrayMesh:
 func _process(delta: float) -> void:
 	if GameState.reduced_motion or not is_visible_in_tree() or _canopy == null:
 		return
-	_age += delta * (.75 if _deep else 1.0)
+	display_at(_age + delta * (.75 if _deep else 1.0))
+
+
+func display_at(age: float) -> void:
+	_age = age
 	_canopy.position.y = .065 * sin(_age * 2.1)
 	_canopy.scale.y = .97 + .087 * cos(_age*2.1)
 	_threads.rotation.y = _age*.29

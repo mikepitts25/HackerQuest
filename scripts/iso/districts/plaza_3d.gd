@@ -83,11 +83,13 @@ func _build() -> void:
 	_exit("Platform 4B", landing, "home", "from_plaza", 90)
 	_exit("Market", Vector2(47, 2.19), "market", "from_plaza")
 	_exit("Underpass", Vector2(2.19, 24), "underpass", "from_plaza", 90)
+	_exit("Low Tide", Vector2(2.19, 36.2), "low_tide", "from_plaza", 90)
 	_spawn_wanderers("plaza")
 
 	_mark("from_home", landing+Vector2(2.08,0))
 	_mark("from_market", Vector2(47, 4.65))
 	_mark("from_underpass", Vector2(4.65, 24))
+	_mark("from_low_tide", Vector2(4.65, 36.2))
 
 	# Skyline ringing the plaza — chunk-kit rows set back for the ring road.
 	_skyline_row(Vector2(8, -3.5), Vector2(6.0, 0), 10, ["tower", "shop"])         # north
