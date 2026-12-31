@@ -1,0 +1,29 @@
+{
+  "version": "1.0.0",
+  "build": "7",
+  "appId": "6830754925",
+  "bundleId": "com.colibricodellc.hackerquest",
+  "team": "33YM89B48D",
+  "sourceRevision": "226ecedb62a4c2920852777bdd04f786f6875964",
+  "sourceFiles": 806,
+  "sourceManifestVerified": true,
+  "developmentMCPExcluded": true,
+  "distributionProfile": "HackerQuest App Store Colibri",
+  "certificateMatches": true,
+  "internalOnly": true,
+  "signatureVerified": true,
+  "symbolsMatch": true,
+  "executableUUID": "3E7C10D4-07D9-37A2-9DE2-7611C63D3DB4",
+  "ipaSHA256": "ce468e02d7153686ddaa5430d5dd4f7594b2156f1c8ba6f9aff58889a48f5bdc",
+  "ipaBytes": 118850049,
+  "pckSHA256": "697a632901fec087cb1e8d205835f1a9e857e38279de390f376fa74df66c4315",
+  "sdk": "iphoneos27.3",
+  "minimumOS": "15.0",
+  "devices": [
+    1,
+    2
+  ],
+  "orientations": [
+    "UIInterfaceOrientationPortrait"
+  ]
+}

@@ -1,0 +1,1080 @@
+{
+  "sourceRevision": "226ecedb62a4c2920852777bdd04f786f6875964",
+  "engine": "4.7.2.stable.official.ed1daf0bf",
+  "host": "macOS, Godot Metal mobile renderer with isolated input and disposable saves",
+  "runOrder": [
+    "tools/check_fun_pass.sh --preview",
+    "tools/check_local_work.sh --preview",
+    "tools/check_night_line.sh --preview"
+  ],
+  "fun_pass": {
+    "passed": true,
+    "stageCount": 6,
+    "checksPassed": 0,
+    "capturedPNGs": 10,
+    "captureSizes": {
+      "720x1280": 10
+    },
+    "stages": [
+      "import",
+      "smoke",
+      "cache",
+      "ui",
+      "scenes",
+      "controls"
+    ]
+  },
+  "local_work": {
+    "passed": true,
+    "stageCount": 6,
+    "checksPassed": 7848,
+    "capturedPNGs": 46,
+    "captureSizes": {
+      "360x640": 17,
+      "392x852": 8,
+      "600x800": 7,
+      "720x1280": 14
+    },
+    "stages": [
+      "import",
+      "work",
+      "orders",
+      "visits",
+      "gigs",
+      "delivery_views"
+    ],
+    "outcomes": 40,
+    "orders": 1056,
+    "reloads": 217
+  },
+  "night_line": {
+    "passed": true,
+    "stageCount": 92,
+    "checksPassed": 101156,
+    "capturedPNGs": 840,
+    "captureSizes": {
+      "1080x1440": 6,
+      "360x640": 222,
+      "392x852": 109,
+      "588x1280": 5,
+      "600x800": 112,
+      "700x1260": 21,
+      "720x1280": 364,
+      "800x450": 1
+    },
+    "checksByStage": {
+      "import": 0,
+      "smoke": 0,
+      "cache": 0,
+      "ui": 0,
+      "keyboard": 138,
+      "aspect": 4345,
+      "type": 1675,
+      "work": 0,
+      "orders": 6306,
+      "visits": 754,
+      "bench": 2620,
+      "storefront": 1579,
+      "arcade": 2621,
+      "rewards": 68,
+      "rules": 9745,
+      "patches": 5622,
+      "balance": 482,
+      "bay": 14,
+      "practice": 65,
+      "routes": 575,
+      "neighborhoods": 1486,
+      "undercity": 410,
+      "tide_rules": 890,
+      "tide_travel": 320,
+      "tide_story": 582,
+      "tide_kitchen": 312,
+      "tide_sizes": 2326,
+      "shore_rules": 3203,
+      "shore_route": 877,
+      "shore_input": 134,
+      "platform": 494,
+      "street_life": 488,
+      "bells": 156,
+      "rest": 77,
+      "repairs": 3638,
+      "risk": 77,
+      "atmosphere": 7,
+      "audio": 307,
+      "windowrules": 351,
+      "services": 187,
+      "saves": 162,
+      "operators": 544,
+      "style": 295,
+      "voices": 689,
+      "fares": 682,
+      "runner": 738,
+      "face": 627,
+      "scrapper": 713,
+      "tide_mix": 30,
+      "shore_mix": 1013,
+      "screens": 4444,
+      "patch_views": 5657,
+      "print": 1701,
+      "portraits": 39,
+      "walking": 1649,
+      "scenes": 0,
+      "controls": 0,
+      "focus": 146,
+      "gigs": 0,
+      "delivery_views": 786,
+      "instruments": 2635,
+      "merchandise": 1594,
+      "cabinet": 1016,
+      "encounters": 193,
+      "legacy": 166,
+      "profiles": 554,
+      "looks": 78,
+      "style_images": 314,
+      "letters": 168,
+      "overnight": 78,
+      "passages": 440,
+      "tide_world": 360,
+      "tide_performance": 603,
+      "tide_supper": 326,
+      "tide_layout": 2365,
+      "shore_views": 6122,
+      "shore_shows": 1348,
+      "shore_street": 475,
+      "shore_epilogues": 785,
+      "shore_album": 517,
+      "shore_windows": 1733,
+      "platform_views": 513,
+      "residents": 525,
+      "stations": 3668,
+      "pursuit": 84,
+      "weather": 10,
+      "storage": 69,
+      "radio": 314,
+      "windows": 363,
+      "sightlines": 17,
+      "rematch": 72,
+      "campaign": 805
+    },
+    "simulatedDuels": 63000
+  },
+  "media": {
+    "recordsInPack": [
+      "turnstiles",
+      "red_envelopes",
+      "undertow",
+      "carbon_copy",
+      "cold_storage",
+      "phosphor",
+      "afterimage",
+      "skywire",
+      "float_lights",
+      "postmark"
+    ],
+    "discoverySpeakersInPack": [
+      "bea",
+      "min",
+      "rafi",
+      "vera",
+      "kiko",
+      "alma",
+      "ida",
+      "moss"
+    ],
+    "artSheetsInPack": [
+      "keepers",
+      "witnesses",
+      "stamps",
+      "carriage",
+      "harbour"
+    ],
+    "retiredFromPack": [
+      "assets/nightline/harbor.png",
+      "assets/nightline/bay.png",
+      "assets/audio/sfx/click.mp3",
+      "icon.svg",
+      "scripts/iso/starter_hint.gd",
+      "scripts/iso/iso_playground.gd",
+      "scripts/ui/city_backdrop.gd"
+    ],
+    "duplicateSourceFiles": 0,
+    "orphanedImportOrUidSidecars": 0
+  },
+  "signed": {
+    "pckSHA256": "697a632901fec087cb1e8d205835f1a9e857e38279de390f376fa74df66c4315",
+    "headlessChecks": 12430,
+    "upgrades": 678,
+    "freshUpgrades": {
+      "5": 345,
+      "6": 373
+    },
+    "renderedChecks": 13345,
+    "layoutPairs": 212,
+    "sourceMatches": 172,
+    "captureGroups": {
+      "album_": [
+        22,
+        24
+      ],
+      "_encore_": [
+        9,
+        10
+      ],
+      "_mail_": [
+        79,
+        79
+      ],
+      "_tide_": [
+        39,
+        39
+      ],
+      "misc": [
+        8,
+        8
+      ],
+      "neighbours_": [
+        7,
+        21
+      ],
+      "perch_": [
+        1,
+        7
+      ],
+      "postscript0_": [
+        0,
+        7
+      ],
+      "postscript1_": [
+        3,
+        7
+      ],
+      "todays_": [
+        4,
+        10
+      ]
+    },
+    "passed": true,
+    "boot": true,
+    "resourceCount": 845,
+    "excludedDirectories": [
+      "docs/",
+      "tests/",
+      "tools/",
+      "addons/",
+      "server/",
+      "build/",
+      "scenes/proto/"
+    ],
+    "privacyManifestPresent": true,
+    "trackingDeclared": false,
+    "headlessByStage": {
+      "arcade": 2621,
+      "boot": 0,
+      "fares": 688,
+      "shore_album": 493,
+      "shore_epilogues": 764,
+      "shore_input": 134,
+      "shore_mix": 1014,
+      "shore_route": 877,
+      "shore_rules": 3201,
+      "shore_street": 454,
+      "style": 295,
+      "tide_kitchen": 312,
+      "tide_story": 582,
+      "tide_travel": 320,
+      "voices": 675
+    },
+    "renderedByStage": {
+      "shore_album_test": 517,
+      "shore_postscript_test": 785,
+      "shore_stage_test": 1348,
+      "shore_street_test": 475,
+      "shore_views_test": 6122,
+      "shore_windows_test": 1733,
+      "tide_views_test": 2365
+    },
+    "renderedScreens": {
+      "360x640": 94,
+      "392x852": 45,
+      "600x800": 52,
+      "700x1260": 21
+    },
+    "layoutCheck": "Compare dimensions and bytes for matching rendered states from the release source and the pack extracted from the signed IPA.",
+    "reviewedDifferences": {
+      "album_invite_low_tide.png": {
+        "sha256": "fd4b818df049713e0872fd5d56285b0b15ff0a3ed2346b642d3d6da6577874eb",
+        "size": [
+          600,
+          800
+        ],
+        "pixels": 3797,
+        "max": 255,
+        "average": 0.241739,
+        "percentDifferent": 0.791,
+        "percentOver8": 0.471,
+        "bounds": [
+          374,
+          100,
+          461,
+          169
+        ],
+        "reason": "Spinning button and thread crosses have turned within the encounter preview. Portrait, labels and controls register."
+      },
+      "album_invite_market.png": {
+        "sha256": "540c80bb9bb83c890fb1fdf0c24670bbbc5eff6009627cf9ee90eb270fd65bef",
+        "size": [
+          392,
+          852
+        ],
+        "pixels": 2259,
+        "max": 249,
+        "average": 0.219019,
+        "percentDifferent": 0.6764,
+        "percentOver8": 0.3803,
+        "bounds": [
+          268,
+          86,
+          314,
+          146
+        ],
+        "reason": "The moving fish and glass jar are at different angles within the preview. Text, portrait and buttons register."
+      },
+      "neighbours_alma.png": {
+        "sha256": "e2d92553e64a6866d6e6e7ca87a345ac80a3b3d3b83db8ecc4c6691d2ef3523c",
+        "size": [
+          700,
+          1260
+        ],
+        "pixels": 31,
+        "max": 9,
+        "average": 9.1e-05,
+        "percentDifferent": 0.0035,
+        "percentOver8": 0.0002,
+        "bounds": [
+          699,
+          115,
+          699,
+          146
+        ],
+        "reason": "Only the last column of scenery on the right differs. The lifebuoy and HUD remain aligned."
+      },
+      "neighbours_asha.png": {
+        "sha256": "6414f2f01a2f1362a207ceae3a8ebd16c81e1f1104a8bf9ed623fe64cd73a252",
+        "size": [
+          700,
+          1260
+        ],
+        "pixels": 18179,
+        "max": 61,
+        "average": 0.06861,
+        "percentDifferent": 2.0611,
+        "percentOver8": 0.3964,
+        "bounds": [
+          0,
+          0,
+          290,
+          918
+        ],
+        "reason": "Small variations in the printed sign left of the player and at the top edge of the street. Asha and controls register."
+      },
+      "neighbours_bea.png": {
+        "sha256": "2149c13edfc19963c2a7922191f163c12968d3057cfc6fdb4f6a1836768687d2",
+        "size": [
+          700,
+          1260
+        ],
+        "pixels": 5591,
+        "max": 47,
+        "average": 0.018357,
+        "percentDifferent": 0.6339,
+        "percentOver8": 0.0917,
+        "bounds": [
+          0,
+          703,
+          53,
+          831
+        ],
+        "reason": "Texture details on a sign at the left edge vary slightly. Station clock, player and HUD register."
+      },
+      "neighbours_gus.png": {
+        "sha256": "92d72e4b0946604c84c79d26ff5b7b34fa0aa4e28fcbc839dc19408704a09243",
+        "size": [
+          700,
+          1260
+        ],
+        "pixels": 25265,
+        "max": 51,
+        "average": 0.065909,
+        "percentDifferent": 2.8645,
+        "percentOver8": 0.2408,
+        "bounds": [
+          0,
+          0,
+          699,
+          1259
+        ],
+        "reason": "Small texture differences around the train and printed signs at the edges. Luggage stall and controls register."
+      },
+      "neighbours_hex.png": {
+        "sha256": "a09d3a41a4b6c0d4dc93778ad639f29e7801dd305a33d2336f5e9268ed6b92e7",
+        "size": [
+          700,
+          1260
+        ],
+        "pixels": 10011,
+        "max": 51,
+        "average": 0.03125,
+        "percentDifferent": 1.135,
+        "percentOver8": 0.1685,
+        "bounds": [
+          158,
+          0,
+          507,
+          432
+        ],
+        "reason": "Subtle texture changes to the poster over the kiosk and the distant top edge. The robot, character and interface register."
+      },
+      "neighbours_kiko.png": {
+        "sha256": "3f18357cffd18a01dd0090cbf3e622a260de77e11c705063574ba89ecbbcc370",
+        "size": [
+          700,
+          1260
+        ],
+        "pixels": 21651,
+        "max": 58,
+        "average": 0.066909,
+        "percentDifferent": 2.4548,
+        "percentOver8": 0.3162,
+        "bounds": [
+          0,
+          57,
+          699,
+          1259
+        ],
+        "reason": "Small texture variation on the storefront artwork either side of the booth. No movement in the booth, labels or controls."
+      },
+      "neighbours_leon.png": {
+        "sha256": "bf5cb8414526d580679b32029da327d2a9360da73b2395795e8aef39e8c0819d",
+        "size": [
+          700,
+          1260
+        ],
+        "pixels": 5470,
+        "max": 33,
+        "average": 0.014515,
+        "percentDifferent": 0.6202,
+        "percentOver8": 0.0729,
+        "bounds": [
+          0,
+          0,
+          378,
+          132
+        ],
+        "reason": "Minor variation around the storefront on the upper edge, behind the HUD. The cinema stall and interface register."
+      },
+      "neighbours_min.png": {
+        "sha256": "1f1194a55a14b23fe7348ba43e041f9d00775581870e68be6af92c95cc28c38a",
+        "size": [
+          700,
+          1260
+        ],
+        "pixels": 9218,
+        "max": 56,
+        "average": 0.02511,
+        "percentDifferent": 1.0451,
+        "percentOver8": 0.09,
+        "bounds": [
+          564,
+          918,
+          699,
+          1013
+        ],
+        "reason": "Minor printed detail variance at the striped awning, right edge of the view. Shadow theatre and controls register."
+      },
+      "neighbours_nell.png": {
+        "sha256": "fb54efe05aa27975d30d4ff9653336d14a822d8700110b58458be987b550df19",
+        "size": [
+          700,
+          1260
+        ],
+        "pixels": 454,
+        "max": 27,
+        "average": 0.001169,
+        "percentDifferent": 0.0515,
+        "percentOver8": 0.0032,
+        "bounds": [
+          681,
+          423,
+          699,
+          480
+        ],
+        "reason": "Small texture difference behind the lifebuoy at the far right. The buoy, counter and HUD register."
+      },
+      "neighbours_pip.png": {
+        "sha256": "7d4da8021f7f20ce954d5df81f3b55ec3d0f86645cdd72af879891ec891b8493",
+        "size": [
+          700,
+          1260
+        ],
+        "pixels": 631,
+        "max": 23,
+        "average": 0.001933,
+        "percentDifferent": 0.0715,
+        "percentOver8": 0.0115,
+        "bounds": [
+          611,
+          0,
+          699,
+          13
+        ],
+        "reason": "A narrow band of printed scenery at the top right varies. Currency, stats and actions register."
+      },
+      "neighbours_rafi.png": {
+        "sha256": "b1dbe811da2667f00b6811bd0132952b38b69fdd8d87f9ddc4948d66bfbe65a0",
+        "size": [
+          700,
+          1260
+        ],
+        "pixels": 22230,
+        "max": 59,
+        "average": 0.068312,
+        "percentDifferent": 2.5204,
+        "percentOver8": 0.3175,
+        "bounds": [
+          0,
+          275,
+          145,
+          837
+        ],
+        "reason": "Small variations in the illuminated printed panels at the left edge. The diver, listening glass and HUD register."
+      },
+      "neighbours_stamp.png": {
+        "sha256": "66ce5fc5e3bd01564bfe172388457e89495ba8eb2188c497601b54f7c9e1712d",
+        "size": [
+          700,
+          1260
+        ],
+        "pixels": 111347,
+        "max": 33,
+        "average": 0.25437,
+        "percentDifferent": 12.6244,
+        "percentOver8": 0.459,
+        "bounds": [
+          0,
+          224,
+          699,
+          734
+        ],
+        "reason": "Minor variation in the printed room and floor textures. The pigeon, photo display, tracks and HUD remain aligned."
+      },
+      "neighbours_tilda.png": {
+        "sha256": "3be0f20a3c3593a4fbfd5350e6a8b4ad6c80c04a981c299c32d3f7e79877f9b2",
+        "size": [
+          700,
+          1260
+        ],
+        "pixels": 3750,
+        "max": 25,
+        "average": 0.007523,
+        "percentDifferent": 0.4252,
+        "percentOver8": 0.016,
+        "bounds": [
+          60,
+          223,
+          152,
+          292
+        ],
+        "reason": "Small variation on the pink printed panel under the HUD. The panel and controls register."
+      },
+      "neighbours_vera.png": {
+        "sha256": "4513b7c9a15800e2e2bb7bbcdb17276a45d82f7ca756dc5f04c2c0d2ec15ed0d",
+        "size": [
+          700,
+          1260
+        ],
+        "pixels": 11568,
+        "max": 65,
+        "average": 0.043563,
+        "percentDifferent": 1.3116,
+        "percentOver8": 0.2715,
+        "bounds": [
+          610,
+          704,
+          699,
+          849
+        ],
+        "reason": "Small change to the illustrated poster on the right. The paper crane, player and labels register."
+      },
+      "perch_corp_datacenter.png": {
+        "sha256": "635d665465f86d73346ae040f59361445fcd8150e652244424ee4e96b34f1a32",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 7926,
+        "max": 31,
+        "average": 0.074599,
+        "percentDifferent": 3.4401,
+        "percentOver8": 0.2049,
+        "bounds": [
+          0,
+          0,
+          359,
+          215
+        ],
+        "reason": "Small texture variations around the distant wall and top edge of the room. The route, interaction target and player interface register."
+      },
+      "perch_darknet.png": {
+        "sha256": "144bf6004399b0d91ec77145bf2d4caa1fea02144a36e44766d987eea8843ff1",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 1615,
+        "max": 39,
+        "average": 0.022361,
+        "percentDifferent": 0.701,
+        "percentOver8": 0.1298,
+        "bounds": [
+          40,
+          115,
+          96,
+          153
+        ],
+        "reason": "Small texture variations around the pizza poster. The route, interaction target and player interface register."
+      },
+      "perch_drowned_quarter.png": {
+        "sha256": "4fca4305452f23a08f86a842c1f2646e6c40a594327dc27fbdb0b6dd3e968f66",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 349,
+        "max": 16,
+        "average": 0.004129,
+        "percentDifferent": 0.1515,
+        "percentOver8": 0.0169,
+        "bounds": [
+          332,
+          2,
+          359,
+          43
+        ],
+        "reason": "Small texture variations around the top right corner behind the HUD. The route, interaction target and player interface register."
+      },
+      "perch_market.png": {
+        "sha256": "36539248034463ae9c3436395442955b6a4e765e484d00933294c1575b715548",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 1957,
+        "max": 43,
+        "average": 0.021565,
+        "percentDifferent": 0.8494,
+        "percentOver8": 0.1293,
+        "bounds": [
+          71,
+          0,
+          349,
+          278
+        ],
+        "reason": "Small texture variations around the edge of the cart and distant printed detail. The route, interaction target and player interface register."
+      },
+      "perch_plaza.png": {
+        "sha256": "4475f0a9b867812425aa2f4163dbe3e3db01d0a6c7aba16f4a3151d93c0cd616",
+        "size": [
+          600,
+          800
+        ],
+        "pixels": 9796,
+        "max": 36,
+        "average": 0.048936,
+        "percentDifferent": 2.0408,
+        "percentOver8": 0.1671,
+        "bounds": [
+          0,
+          126,
+          444,
+          279
+        ],
+        "reason": "Small texture variations around the globe and shop poster. The route, interaction target and player interface register."
+      },
+      "perch_underpass.png": {
+        "sha256": "a86cc4d93e69aefe4414c148517dd067be3bd978593d065dbd49e29d581ceaaa",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 3967,
+        "max": 60,
+        "average": 0.060042,
+        "percentDifferent": 1.7218,
+        "percentOver8": 0.3637,
+        "bounds": [
+          26,
+          115,
+          253,
+          639
+        ],
+        "reason": "Small texture variations around the roadside billboard and edge of the street. The route, interaction target and player interface register."
+      },
+      "postscript0_corp_datacenter.png": {
+        "sha256": "7fa6c74b98d3e4b3b05d9cbb89bfea05f48739c99e5db0b83494ffcb8984ac91",
+        "size": [
+          600,
+          800
+        ],
+        "pixels": 44643,
+        "max": 223,
+        "average": 3.457565,
+        "percentDifferent": 9.3006,
+        "percentOver8": 3.3635,
+        "bounds": [
+          104,
+          143,
+          493,
+          545
+        ],
+        "reason": "The moth wings and rotating lenses are at different points in the animation. The dialogue, speaker, replay controls and stage placement register."
+      },
+      "postscript0_corp_row.png": {
+        "sha256": "64cd994aa60a97db037cb99cdd5faedaf3ee8a286cb99e5c98d4fe8a00d2e1db",
+        "size": [
+          600,
+          800
+        ],
+        "pixels": 24274,
+        "max": 232,
+        "average": 1.596759,
+        "percentDifferent": 5.0571,
+        "percentOver8": 1.5933,
+        "bounds": [
+          80,
+          0,
+          551,
+          527
+        ],
+        "reason": "The paper crane and carriage are at different points in the animation. The dialogue, speaker, replay controls and stage placement register."
+      },
+      "postscript0_darknet.png": {
+        "sha256": "4d2ba7d888fdca155bff3dd384522e64361bbf923ca2475bc93dc45b30b86b8e",
+        "size": [
+          600,
+          800
+        ],
+        "pixels": 87444,
+        "max": 250,
+        "average": 6.819597,
+        "percentDifferent": 18.2175,
+        "percentOver8": 8.7658,
+        "bounds": [
+          0,
+          0,
+          501,
+          799
+        ],
+        "reason": "The hinged film slate, creature and cat are at different points in the animation. The dialogue, speaker, replay controls and stage placement register."
+      },
+      "postscript0_drowned_quarter.png": {
+        "sha256": "75188c69ee84011f1f28f548cf9e57aab7691dddafd1b095738e90e5aae7a25a",
+        "size": [
+          600,
+          800
+        ],
+        "pixels": 54789,
+        "max": 240,
+        "average": 4.279288,
+        "percentDifferent": 11.4144,
+        "percentOver8": 5.0496,
+        "bounds": [
+          46,
+          162,
+          599,
+          799
+        ],
+        "reason": "The boat, sun and lighthouse beam are at different points in the animation. The dialogue, speaker, replay controls and stage placement register."
+      },
+      "postscript0_market.png": {
+        "sha256": "5855bfe0d507b258aa61db3cb3b5f9f079b52f130e85cc56c2b75825edd3ce9b",
+        "size": [
+          600,
+          800
+        ],
+        "pixels": 62210,
+        "max": 240,
+        "average": 2.098256,
+        "percentDifferent": 12.9604,
+        "percentOver8": 2.8429,
+        "bounds": [
+          0,
+          1,
+          599,
+          651
+        ],
+        "reason": "The rabbit, spoon and moving lid are at different points in the animation. The dialogue, speaker, replay controls and stage placement register."
+      },
+      "postscript0_plaza.png": {
+        "sha256": "4e331506c6fbdff1b0f02ca60d969bab9317c403db94ca068abc82760264f9bf",
+        "size": [
+          600,
+          800
+        ],
+        "pixels": 49221,
+        "max": 247,
+        "average": 3.597338,
+        "percentDifferent": 10.2544,
+        "percentOver8": 4.6956,
+        "bounds": [
+          79,
+          174,
+          513,
+          529
+        ],
+        "reason": "The tram and floating hat are at different points in the animation. The dialogue, speaker, replay controls and stage placement register."
+      },
+      "postscript0_underpass.png": {
+        "sha256": "d358cdf9ccbf784faac4289eb7817023adec3c07a445c40c3a83521071a15768",
+        "size": [
+          600,
+          800
+        ],
+        "pixels": 58872,
+        "max": 247,
+        "average": 4.528934,
+        "percentDifferent": 12.265,
+        "percentOver8": 6.9308,
+        "bounds": [
+          94,
+          148,
+          599,
+          564
+        ],
+        "reason": "The cable carriage and puppy are at different points in the animation. The dialogue, speaker, replay controls and stage placement register."
+      },
+      "postscript1_corp_row.png": {
+        "sha256": "171c421850f62ecd92d9ae5d0ee79d0b02a912f9b39a938965f4ff5163ec3e7c",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 1222,
+        "max": 4,
+        "average": 0.003827,
+        "percentDifferent": 0.5304,
+        "percentOver8": 0.0,
+        "bounds": [
+          84,
+          0,
+          216,
+          92
+        ],
+        "reason": "Faint variation in the printed background. Maximum RGB channel delta of 7 or less out of 255. Still stage, captions and controls register."
+      },
+      "postscript1_darknet.png": {
+        "sha256": "7786c45277ab8cff00f49a47f679b80a2784c4bc96cdf65d1b4904bd41c977e9",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 4233,
+        "max": 7,
+        "average": 0.014313,
+        "percentDifferent": 1.8372,
+        "percentOver8": 0.0,
+        "bounds": [
+          0,
+          10,
+          110,
+          639
+        ],
+        "reason": "Faint variation in the printed background. Maximum RGB channel delta of 7 or less out of 255. Still stage, captions and controls register."
+      },
+      "postscript1_market.png": {
+        "sha256": "c72a64fed068146050140e48107bbf3b6d0df0cf5beaf2f5cb42eaaecb6221aa",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 8524,
+        "max": 6,
+        "average": 0.030233,
+        "percentDifferent": 3.6997,
+        "percentOver8": 0.0,
+        "bounds": [
+          147,
+          118,
+          359,
+          550
+        ],
+        "reason": "Faint variation in the printed background. Maximum RGB channel delta of 7 or less out of 255. Still stage, captions and controls register."
+      },
+      "postscript1_plaza.png": {
+        "sha256": "a8aa516b32c59f696eb1ac542f4c394e0cab95988e93021743f022f008246b91",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 909,
+        "max": 7,
+        "average": 0.003935,
+        "percentDifferent": 0.3945,
+        "percentOver8": 0.0,
+        "bounds": [
+          146,
+          0,
+          359,
+          639
+        ],
+        "reason": "Faint variation in the printed background. Maximum RGB channel delta of 7 or less out of 255. Still stage, captions and controls register."
+      },
+      "tablet_encore_drowned_quarter.png": {
+        "sha256": "86fd01e7e418fdc0186a95b0a26d8d68923326cd19e924161569db7547d3702e",
+        "size": [
+          600,
+          800
+        ],
+        "pixels": 79667,
+        "max": 222,
+        "average": 1.324803,
+        "percentDifferent": 16.5973,
+        "percentOver8": 4.2538,
+        "bounds": [
+          72,
+          117,
+          526,
+          570
+        ],
+        "reason": "The sun, miniature boats, spray, and water reflections are in different positions within the animated stage. All text, borders, and controls register."
+      },
+      "todays_corp_datacenter.png": {
+        "sha256": "fd217d5880daea79c0196ff8c29714b3be6d379c1367df91a0c3f6845f837244",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 2625,
+        "max": 249,
+        "average": 0.88644,
+        "percentDifferent": 1.1393,
+        "percentOver8": 1.0664,
+        "bounds": [
+          225,
+          76,
+          304,
+          126
+        ],
+        "reason": "Different wing pose on the moth inside the preview window. The portrait and option rows register."
+      },
+      "todays_corp_row.png": {
+        "sha256": "0fbe57d7ae83e28faf252ec36c2a741dfcb41ebfe198fbda951957f562dffa05",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 2002,
+        "max": 249,
+        "average": 0.454973,
+        "percentDifferent": 0.8689,
+        "percentOver8": 0.625,
+        "bounds": [
+          236,
+          70,
+          295,
+          145
+        ],
+        "reason": "Moving pen and inkpot at different angles within the prop view. The complete choice display registers."
+      },
+      "todays_darknet.png": {
+        "sha256": "54327b8165e7232d8e09679807830ac6653d81c22941dfab8839d346cda80e18",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 2255,
+        "max": 255,
+        "average": 0.591032,
+        "percentDifferent": 0.9787,
+        "percentOver8": 0.8082,
+        "bounds": [
+          243,
+          72,
+          288,
+          134
+        ],
+        "reason": "The popcorn kernels and carton have rotated within the prop view. Text and controls register."
+      },
+      "todays_low_tide.png": {
+        "sha256": "8b79350e16d1a3349affcd69a872773d6e2cc594bafb0e724bc816d26825a97e",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 2265,
+        "max": 255,
+        "average": 0.502461,
+        "percentDifferent": 0.9831,
+        "percentOver8": 0.7747,
+        "bounds": [
+          235,
+          79,
+          299,
+          132
+        ],
+        "reason": "Button and stitches rotate within the prop view. Text and controls register."
+      },
+      "todays_market.png": {
+        "sha256": "121621309942af9ddb40b077f3710906c20171266076371f0f5bd49f642bb56b",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 1355,
+        "max": 243,
+        "average": 0.077509,
+        "percentDifferent": 0.5881,
+        "percentOver8": 0.1784,
+        "bounds": [
+          238,
+          68,
+          285,
+          128
+        ],
+        "reason": "The pear sculpture rotates within the prop view. Text and controls register."
+      },
+      "todays_underpass.png": {
+        "sha256": "72d921b14cfe841c8c1ddfcfdf1bd77a79730b50091bb1fad02d88adace80d43",
+        "size": [
+          360,
+          640
+        ],
+        "pixels": 2227,
+        "max": 255,
+        "average": 0.382214,
+        "percentDifferent": 0.9666,
+        "percentOver8": 0.5612,
+        "bounds": [
+          228,
+          79,
+          301,
+          130
+        ],
+        "reason": "Different wing position on the toy bird in the prop view. Text and controls register."
+      }
+    },
+    "packMatchesExportAndArchive": true,
+    "upgradePath": "Three synthetic slots per prior build. Load saved fixtures, then separately recreate the three slots using each verified original IPA. Resume using the new pack and reopen after additional gameplay."
+  },
+  "upgradeVerificationRevision": "c482f2b1a634d6ade1902b51f25cabb34e439200",
+  "comparisonWithPriorRelease": {
+    "checksPassed": 30,
+    "builds": [
+      "6",
+      "7"
+    ],
+    "slotsPerBuild": 3,
+    "purpose": "Confirm that the JSON choice, day, seed and same-day interaction match in both signed packs."
+  },
+  "physicalDeviceTesting": false,
+  "limits": "Game simulations, signed pack replays and rendered views ran on macOS. No native iOS installation, device performance, accessibility or hardware audio results are implied."
+}

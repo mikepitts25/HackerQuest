@@ -6,10 +6,11 @@ Apple team: Colibri Code LLC (`33YM89B48D`)
 Distribution profile: `HackerQuest App Store Colibri`
 Internal audience: `Internal iPhone Testing`
 
-[Night Line 1.0.0, build 6](qa/testflight-1.0.0-6/README.md) is available in
-internal TestFlight with [Low Tide and Kite Pier](night-line/low-tide/README.md),
-two linked stories, original records and companions.
-Earlier receipts remain in [build 5](qa/testflight-1.0.0-5/README.md),
+[Night Line 1.0.0, build 7](qa/testflight-1.0.0-7/README.md) is available in
+internal TestFlight with [Return Mail](night-line/return-mail/README.md),
+eight district stories, ten nightly encounter decks and a new record at each original stop.
+Earlier receipts remain in [build 6](qa/testflight-1.0.0-6/README.md),
+[build 5](qa/testflight-1.0.0-5/README.md),
 [build 4](qa/testflight-1.0.0-4/README.md),
 [build 3](qa/testflight-1.0.0-3/README.md),
 [build 2](qa/testflight-1.0.0-2/README.md) and
@@ -49,7 +50,14 @@ IPA, with compressed symbols for earlier releases.
    certificate/profile match, staged-source manifest and packaged PCK hash.
    Record the IPA SHA-256. Use `tools/check_night_line_pack.sh` on the extracted
    pack to boot, finish both campaign extremes, and play One Credit in a
-   temporary profile. Keep all private keys outside the repository.
+   temporary profile. The pack run also covers district stories, crew, music and the street.
+   Run `python3 -B tools/check_tide_upgrade.py <extracted-pck>` to load and reopen
+   the three synthetic operators from each of builds 5 and 6. The fixtures
+   came from the signed game data in those IPAs. The `--ipa` and `--from-build`
+   options repeat an upgrade while the corresponding IPA is still available.
+   Compare archived symbols with the retained ZIP and executable UUID before
+   removing the older archive.
+   Keep all private keys outside the repository.
 8. Check for an existing delivery before uploading. Xcode export can reserve
    an `AWAITING_UPLOAD` record. Match its ID to the export log and inspect the
    uploaded files. Validation can leave an `ASSET_DESCRIPTION` XML file.

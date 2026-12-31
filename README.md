@@ -16,7 +16,7 @@ A single-player, offline, portrait RPG in Godot. Repair damaged files, rebuild c
 
 ## Play
 
-* **TestFlight** — [Version 1.0.0 (6)](docs/qa/testflight-1.0.0-6/README.md) is available to Internal iPhone Testing. Update in place and choose **Continue** to resume your operator. In the Plaza, open **Map → Off the line → Low Tide**.
+* **TestFlight** — [Version 1.0.0 (7)](docs/qa/testflight-1.0.0-7/README.md) is available to Internal iPhone Testing. Update in place and choose **Continue** to resume your operator. After answering the Plaza relay, open **Quests → Return Mail → Letters → Room for One**.
 * **From source** — Open `project.godot` with Godot 4.7.2 and run the main scene. The project still declares 4.6 compatibility. The tested editor and export templates were 4.7.2. Running from the project uses the ordinary HackerQuest profile. Editor integration add-ons are excluded from the automated checks and Mac playtest.
 * **Keep an existing game** — Continue the last operator or choose **New game / Switch operator** and pick an empty slot. The original `user://save.json` is slot one. Slots two and three use `operator_2.json` and `operator_3.json`. Starting over in an occupied slot needs confirmation. Replacement happens when you choose **Go home** and the new save succeeds.
 

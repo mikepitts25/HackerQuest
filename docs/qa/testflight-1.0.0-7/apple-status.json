@@ -1,0 +1,50 @@
+{
+  "recordedAt": "2026-12-31T19:20:30.928Z",
+  "appId": "6830754925",
+  "bundleId": "com.colibricodellc.hackerquest",
+  "version": "1.0.0",
+  "build": "7",
+  "buildId": "7aa9e9b8-977e-4551-9362-0ec33d6f28ec",
+  "deliveryId": "7aa9e9b8-977e-4551-9362-0ec33d6f28ec",
+  "uploadedDate": "2026-12-31T11:17:53-08:00",
+  "expirationDate": "2027-03-31T12:17:53-07:00",
+  "processingState": "VALID",
+  "expired": false,
+  "buildAudienceType": "INTERNAL_ONLY",
+  "usesNonExemptEncryption": false,
+  "testerNotesVerified": true,
+  "testerNotesSha256": "1004ce2dec8f636d8ba627b77f2d2aebd1147da4bc8aff14a177aea66169ec45",
+  "internalGroup": {
+    "id": "69c08bb1-f1ae-405c-afee-9cfc646a1bde",
+    "name": "Internal iPhone Testing",
+    "publicLinkEnabled": null,
+    "hasAccessToAllBuilds": true,
+    "isInternalGroup": true,
+    "testerCount": 3,
+    "buildAssigned": true
+  },
+  "beta": {
+    "autoNotifyEnabled": true,
+    "internalBuildState": "IN_BETA_TESTING",
+    "externalBuildState": "NOT_APPLICABLE"
+  },
+  "ready": true,
+  "testerStates": {
+    "INVITED": 2,
+    "INSTALLED": 1
+  },
+  "accountsWithAppAccess": 3,
+  "groupMatches": 3,
+  "uploadFile": {
+    "assetCount": 1,
+    "uti": "com.apple.ipa",
+    "ipaBytes": 118850049,
+    "state": "COMPLETE",
+    "checksumAlgorithm": "MD5",
+    "checksumMatches": true
+  },
+  "uploadState": "COMPLETE",
+  "uploadErrors": 0,
+  "uploadWarnings": 0,
+  "lastReadback": "2026-12-31T19:20:30.928Z"
+}
