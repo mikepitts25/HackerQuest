@@ -6,10 +6,11 @@ Apple team: Colibri Code LLC (`33YM89B48D`)
 Distribution profile: `HackerQuest App Store Colibri`
 Internal audience: `Internal iPhone Testing`
 
-[Night Line 1.0.0, build 5](qa/testflight-1.0.0-5/README.md) is available in
-internal TestFlight with the [neon interface](night-line/neon/README.md),
-customer deliveries, investigations and job receipts.
-Earlier receipts remain in [build 4](qa/testflight-1.0.0-4/README.md),
+[Night Line 1.0.0, build 6](qa/testflight-1.0.0-6/README.md) is available in
+internal TestFlight with [Low Tide and Kite Pier](night-line/low-tide/README.md),
+two linked stories, original records and companions.
+Earlier receipts remain in [build 5](qa/testflight-1.0.0-5/README.md),
+[build 4](qa/testflight-1.0.0-4/README.md),
 [build 3](qa/testflight-1.0.0-3/README.md),
 [build 2](qa/testflight-1.0.0-2/README.md) and
 [build 1](qa/testflight-1.0.0-1/README.md). Local release files live

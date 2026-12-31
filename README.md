@@ -10,11 +10,11 @@ A single-player, offline, portrait RPG in Godot. Repair damaged files, rebuild c
 
 [See the hacking puzzles in game](docs/night-line/patches/README.md) · [Earlier visual comparison](docs/night-line/compare.html) · [Read the design review](docs/night-line/assessment.md) · [Design brief](docs/night-line/design.md) · [Artwork and voices](docs/night-line/art.md)
 
-**In the working build** — [Low Tide and Kite Pier](docs/night-line/low-tide/README.md) add two stops, original music, a new crew and two linked stories. Look for the club on the west side of the Plaza, near Paz’s charging rack. These additions came after TestFlight build 5.
+[Low Tide and Kite Pier](docs/night-line/low-tide/README.md) add two stops, original music, a new crew and two linked stories. Look for the club on the west side of the Plaza, near Paz’s charging rack.
 
 ## Play
 
-* **TestFlight** — [Version 1.0.0 (5)](docs/qa/testflight-1.0.0-5/README.md) is available to Internal iPhone Testing with the neon interface and new jobs. Update in place and choose **Continue** to resume your operator.
+* **TestFlight** — [Version 1.0.0 (6)](docs/qa/testflight-1.0.0-6/README.md) is available to Internal iPhone Testing. Update in place and choose **Continue** to resume your operator. In the Plaza, open **Map → Off the line → Low Tide**.
 * **From source** — Open `project.godot` with Godot 4.7.2 and run the main scene. The project still declares 4.6 compatibility. The tested editor and export templates were 4.7.2. Running from the project uses the ordinary HackerQuest profile. Editor integration add-ons are excluded from the automated checks and Mac playtest.
 * **Keep an existing game** — Continue the last operator or choose **New game / Switch operator** and pick an empty slot. The original `user://save.json` is slot one. Slots two and three use `operator_2.json` and `operator_3.json`. Starting over in an occupied slot needs confirmation. Replacement happens when you choose **Go home** and the new save succeeds.
 

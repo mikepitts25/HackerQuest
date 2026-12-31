@@ -2,7 +2,7 @@
 
 ![Kite Pier in the rain, the crew dancing at Low Tide and the Skylark moored beside Teo](preview.jpg)
 
-A playable side trip in HackerQuest • Night Line for Godot 4.7. The city still follows the campaign's night shift. Lower energy carries the streets through dusk, midnight and the blue hour before dawn. Weather varies by shift. Low Tide keeps its own lights. Finishing the Drowned Quarter repair still gives the player control over Daybreak.
+Available in [internal TestFlight build 6](../../qa/testflight-1.0.0-6/README.md) of HackerQuest • Night Line. The city still follows the campaign's night shift. Lower energy carries the streets through dusk, midnight and the blue hour before dawn. Weather varies by shift. Low Tide keeps its own lights. Finishing the Drowned Quarter repair still gives the player control over Daybreak.
 
 ## Getting there
 
