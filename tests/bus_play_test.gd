@@ -53,4 +53,14 @@ func scenario() -> void:
 	if not ok(Bus.memory(gs,"luz",1).line!=Bus.Scenes.oona_luz.offers[0][2],"Her own memory"): return
 	if not await press("BusBack") or not await press("BusBack"): return
 	ok(not gs.is_ui_locked() and not page(),"Back to street")
+	# At home the operator can spend a while changing outfits or fixing
+	# the platform. Keep the same people at the stop they just left.
+	var saved: Dictionary = gs.bus.duplicate(true)
+	for zone in ["home","corp_datacenter"]:
+		main.go_to(zone,"start" if zone=="home" else "from_corp")
+		await wait_n(24)
+		if not ok(main.current_district_id==zone and not main.bus_stop and not gs.is_ui_locked() and gs.bus==saved,"Private stop holds the run in "+zone): return
+	main.go_to("market",Bus.KEY)
+	await wait_n(16)
+	ok(Bus.time(gs)>float(saved.clock) and Bus.run(gs)==1 and main.bus_stop.riders[1].who=="luz","Street time resumes with Luz")
 	if not failures: print("NIGHT BUS JOURNEY PASSED")

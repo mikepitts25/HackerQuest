@@ -150,8 +150,10 @@ func _frame_terminus() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if player.crossing or GameState.is_ui_locked(): return
-	if bus_stop and bus_stop.waiting(delta): return
+	# Start the timetable on the street. Platform 4B and the secured
+	# interior have no stop, so a private visit never spends a run.
+	if not bus_stop or player.crossing or GameState.is_ui_locked(): return
+	if bus_stop.waiting(delta): return
 	Service.advance(GameState,delta)
 	if not bus_interview.is_empty() and bus_interview.shift!=Service.run(GameState):
 		bus_interview.clear()
