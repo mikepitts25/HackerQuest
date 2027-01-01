@@ -7,6 +7,7 @@ const Journey := preload("res://scripts/nightline/journey.gd")
 const Visits := preload("res://scripts/iso/job_visits.gd")
 var regular := 0
 var jobs := 0
+var timed := 0
 var player: CharacterBody3D
 var arrival: Vector3
 var micros := PackedInt64Array()
@@ -31,14 +32,28 @@ func scenario() -> void:
 		arrival = player.global_position
 		var stops := 0
 		var pickups := {}
-		for action in get_nodes_in_group("interactable"):
+		# This walk spans several departures. Separate the fixed addresses
+		# before yielding so a departed rider never persists in this list.
+		var addresses := get_nodes_in_group("interactable").filter(func(a: Area3D) -> bool:
+			return town.is_ancestor_of(a) and not a.has_meta("bus_rider"))
+		for action in addresses:
 			var prop: Node = action.get_parent()
-			if not town.is_ancestor_of(action):continue
 			if prop.is_in_group("work_source") or prop.is_in_group("crew_boss") or prop.has_meta("waypoint") or prop.is_in_group("night_relay"):
 				var arrived := await reach(action)
 				if prop.has_meta("source_id"): pickups[prop.get_meta("source_id")] = arrived
 				regular += 1
 				stops += 1
+		# Visit the people who are here now. The street tests exercise
+		# all four shifts, including the two side stops.
+		if id!="home":
+			var stop: Node3D = main.bus_stop
+			if not ok(stop and stop.target in addresses,"Public stop in "+id): return
+			var service := preload("res://scripts/nightline/bus/service.gd")
+			gs.bus.clock = service.BEAT*service.run(gs)+service.WORK
+			stop.refresh()
+			for rider in stop.riders:
+				await reach(rider.area)
+				timed += 1
 		if id=="market":await crossing(town)
 		var count := 0
 		# Use the shipping binding and the actual reach areas, including the
@@ -97,7 +112,7 @@ func scenario() -> void:
 		expected += work.stages.size()
 		for stage: Dictionary in work.stages:
 			if stage.has("alternate"): expected += 1
-	ok(regular >= 49 and jobs == expected, "No missing city targets")
+	ok(regular >= 49 + Line.ORDER.size() and jobs == expected and timed==2*Line.ORDER.size(), "No missing city targets")
 	walks.sort()
 	if not walks.is_empty():
 		print("Same-district first visits • ",walks.size()," walks • base-speed seconds %.2f minimum / %.2f median / %.2f maximum" % [walks.front(),walks[walks.size()/2],walks.back()])
@@ -105,7 +120,7 @@ func scenario() -> void:
 		micros.sort()
 		print("Route frame wall time in microseconds • ", ProjectSettings.get_setting("physics/3d/physics_engine"), " • steps ",micros.size(),
 			" median ",micros[micros.size()/2]," p95 ",micros[roundi((micros.size()-1)*.95)]," p99 ",micros[roundi((micros.size()-1)*.99)])
-	if failures == 0:print("CITY ROUTES PASSED • ",regular," destinations and ",jobs," work stages")
+	if failures == 0:print("CITY ROUTES PASSED • ",regular," destinations, ",timed," riders and ",jobs," work stages")
 
 
 func reach(item: Area3D) -> Vector3:
@@ -135,7 +150,7 @@ func crossing(town: Node) -> void:
 	for action: Area3D in get_nodes_in_group("interactable"):
 		if not town.is_ancestor_of(action):continue
 		if action.get_parent().is_in_group("work_source") and action.prompt_text.contains("Pawn"):service=action
-		if action.is_in_group("passer_by"):citizen=action
+		if action.is_in_group("passer_by") and not action.has_meta("bus_rider"):citizen=action
 	if not ok(citizen!=null and service!=null,"Market has a worker and a desk"):return
 	var person := citizen.get_parent() as Node3D
 	var was := person.global_position
