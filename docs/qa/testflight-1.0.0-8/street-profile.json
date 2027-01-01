@@ -1,0 +1,1680 @@
+{
+  "capture": {
+    "adapter": "Apple M2 Max (Apple8)",
+    "engine": "4.7.2-stable (official)",
+    "window": [
+      720,
+      1280
+    ],
+    "warmup": 90,
+    "samples": 180,
+    "values": [
+      "median",
+      "p95"
+    ]
+  },
+  "packHashes": {
+    "7": "697a632901fec087cb1e8d205835f1a9e857e38279de390f376fa74df66c4315",
+    "8": "49803ebc597e0df4053f5dfdde0f44a01a3e482fcc048c8c1b2df62207560b02"
+  },
+  "conditions": "tests/street_profile.gd on the game data from the two signed packages. Separate hidden Godot processes on one Mac with the mobile Metal renderer. The tests used isolated profiles, a dummy audio device and uncapped rendering. VSync was disabled. The street run follows the original ten camera marks. Near uses the same eight locations just outside the new bus doors on both builds. Build 8 starts each near sample at 36 seconds on First run.",
+  "order": [
+    "street7",
+    "street8",
+    "near8",
+    "near7"
+  ],
+  "interpretation": "Arrays contain the median and 95th percentile across 180 frames after 90 frames of warmup, except XYZ position. Viewport CPU and GPU times are milliseconds, where supported. Intervals are the wall time in microseconds between process frames. The summary shows median and range across views with differences calculated within each pair. A single run per build and location can vary with animation and host activity. These counts do not measure performance on iPhone.",
+  "near": {
+    "views": {
+      "7": {
+        "corp_row": {
+          "calls": [
+            253,
+            253
+          ],
+          "cpu_ms": [
+            0.178,
+            0.236
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1098,
+            1638
+          ],
+          "objects": [
+            425,
+            425
+          ],
+          "position": [
+            5.607,
+            0.0,
+            27.367
+          ],
+          "primitives": [
+            97286,
+            97286
+          ],
+          "video_mib": [
+            236.9,
+            236.9
+          ]
+        },
+        "darknet": {
+          "calls": [
+            208,
+            208
+          ],
+          "cpu_ms": [
+            0.17,
+            0.278
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1129,
+            1768
+          ],
+          "objects": [
+            384,
+            384
+          ],
+          "position": [
+            17.687,
+            0.0,
+            15.077
+          ],
+          "primitives": [
+            109690,
+            109690
+          ],
+          "video_mib": [
+            238.7,
+            238.7
+          ]
+        },
+        "drowned_quarter": {
+          "calls": [
+            200,
+            200
+          ],
+          "cpu_ms": [
+            0.158,
+            0.244
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1096,
+            1727
+          ],
+          "objects": [
+            379,
+            379
+          ],
+          "position": [
+            22.887,
+            0.0,
+            18.407
+          ],
+          "primitives": [
+            71934,
+            71934
+          ],
+          "video_mib": [
+            239.9,
+            239.9
+          ]
+        },
+        "kite_pier": {
+          "calls": [
+            183,
+            183
+          ],
+          "cpu_ms": [
+            0.12,
+            0.171
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1050,
+            1502
+          ],
+          "objects": [
+            356,
+            356
+          ],
+          "position": [
+            5.607,
+            0.0,
+            10.727
+          ],
+          "primitives": [
+            176278,
+            176278
+          ],
+          "video_mib": [
+            229.7,
+            229.7
+          ]
+        },
+        "low_tide": {
+          "calls": [
+            178,
+            178
+          ],
+          "cpu_ms": [
+            0.114,
+            0.17
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1074,
+            1729
+          ],
+          "objects": [
+            350,
+            350
+          ],
+          "position": [
+            4.541,
+            0.0,
+            11.336
+          ],
+          "primitives": [
+            75468,
+            75468
+          ],
+          "video_mib": [
+            230.0,
+            230.0
+          ]
+        },
+        "market": {
+          "calls": [
+            186,
+            186
+          ],
+          "cpu_ms": [
+            0.316,
+            0.437
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1217,
+            1937
+          ],
+          "objects": [
+            357,
+            357
+          ],
+          "position": [
+            60.647,
+            0.0,
+            27.367
+          ],
+          "primitives": [
+            194058,
+            194058
+          ],
+          "video_mib": [
+            235.2,
+            235.2
+          ]
+        },
+        "plaza": {
+          "calls": [
+            160,
+            160
+          ],
+          "cpu_ms": [
+            0.23,
+            0.299
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1213,
+            1969
+          ],
+          "objects": [
+            328,
+            328
+          ],
+          "position": [
+            12.647,
+            0.0,
+            45.287
+          ],
+          "primitives": [
+            73738,
+            73738
+          ],
+          "video_mib": [
+            229.8,
+            229.8
+          ]
+        },
+        "underpass": {
+          "calls": [
+            118,
+            118
+          ],
+          "cpu_ms": [
+            0.188,
+            0.238
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1115,
+            1698
+          ],
+          "objects": [
+            295,
+            295
+          ],
+          "position": [
+            45.287,
+            0.0,
+            7.527
+          ],
+          "primitives": [
+            101878,
+            101878
+          ],
+          "video_mib": [
+            236.8,
+            236.8
+          ]
+        }
+      },
+      "8": {
+        "corp_row": {
+          "calls": [
+            314,
+            314
+          ],
+          "cpu_ms": [
+            0.207,
+            0.309
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1182,
+            2066
+          ],
+          "objects": [
+            478,
+            478
+          ],
+          "position": [
+            5.607,
+            0.0,
+            27.367
+          ],
+          "primitives": [
+            114466,
+            114466
+          ],
+          "video_mib": [
+            247.7,
+            247.7
+          ]
+        },
+        "darknet": {
+          "calls": [
+            251,
+            251
+          ],
+          "cpu_ms": [
+            0.186,
+            0.249
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1083,
+            1728
+          ],
+          "objects": [
+            419,
+            419
+          ],
+          "position": [
+            17.687,
+            0.0,
+            15.077
+          ],
+          "primitives": [
+            121682,
+            121682
+          ],
+          "video_mib": [
+            249.5,
+            249.5
+          ]
+        },
+        "drowned_quarter": {
+          "calls": [
+            262,
+            262
+          ],
+          "cpu_ms": [
+            0.183,
+            0.26
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1145,
+            1744
+          ],
+          "objects": [
+            435,
+            435
+          ],
+          "position": [
+            22.887,
+            0.0,
+            18.407
+          ],
+          "primitives": [
+            87330,
+            87330
+          ],
+          "video_mib": [
+            250.6,
+            250.6
+          ]
+        },
+        "kite_pier": {
+          "calls": [
+            244,
+            244
+          ],
+          "cpu_ms": [
+            0.144,
+            0.2
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1071,
+            1460
+          ],
+          "objects": [
+            410,
+            410
+          ],
+          "position": [
+            5.607,
+            0.0,
+            10.727
+          ],
+          "primitives": [
+            191600,
+            191600
+          ],
+          "video_mib": [
+            240.3,
+            240.3
+          ]
+        },
+        "low_tide": {
+          "calls": [
+            222,
+            222
+          ],
+          "cpu_ms": [
+            0.137,
+            0.204
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1102,
+            1611
+          ],
+          "objects": [
+            385,
+            385
+          ],
+          "position": [
+            4.541,
+            0.0,
+            11.336
+          ],
+          "primitives": [
+            89970,
+            89970
+          ],
+          "video_mib": [
+            240.6,
+            240.6
+          ]
+        },
+        "market": {
+          "calls": [
+            246,
+            246
+          ],
+          "cpu_ms": [
+            0.336,
+            0.454
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1301,
+            2030
+          ],
+          "objects": [
+            409,
+            409
+          ],
+          "position": [
+            60.647,
+            0.0,
+            27.367
+          ],
+          "primitives": [
+            207210,
+            207210
+          ],
+          "video_mib": [
+            245.8,
+            245.8
+          ]
+        },
+        "plaza": {
+          "calls": [
+            240,
+            240
+          ],
+          "cpu_ms": [
+            0.27,
+            0.359
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1282,
+            2349
+          ],
+          "objects": [
+            400,
+            400
+          ],
+          "position": [
+            12.647,
+            0.0,
+            45.287
+          ],
+          "primitives": [
+            97334,
+            97334
+          ],
+          "video_mib": [
+            240.5,
+            240.5
+          ]
+        },
+        "underpass": {
+          "calls": [
+            182,
+            182
+          ],
+          "cpu_ms": [
+            0.289,
+            0.376
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1168,
+            1912
+          ],
+          "objects": [
+            352,
+            352
+          ],
+          "position": [
+            45.287,
+            0.0,
+            7.527
+          ],
+          "primitives": [
+            131176,
+            131176
+          ],
+          "video_mib": [
+            247.5,
+            247.5
+          ]
+        }
+      }
+    },
+    "summary": {
+      "calls": {
+        "median": {
+          "7": {
+            "median": 184.5,
+            "range": [
+              118,
+              253
+            ]
+          },
+          "8": {
+            "median": 245.0,
+            "range": [
+              182,
+              314
+            ]
+          },
+          "pairedDifference": {
+            "median": 61.0,
+            "range": [
+              43,
+              80
+            ]
+          }
+        },
+        "p95": {
+          "7": {
+            "median": 184.5,
+            "range": [
+              118,
+              253
+            ]
+          },
+          "8": {
+            "median": 245.0,
+            "range": [
+              182,
+              314
+            ]
+          },
+          "pairedDifference": {
+            "median": 61.0,
+            "range": [
+              43,
+              80
+            ]
+          }
+        }
+      },
+      "primitives": {
+        "median": {
+          "7": {
+            "median": 99582.0,
+            "range": [
+              71934,
+              194058
+            ]
+          },
+          "8": {
+            "median": 118074.0,
+            "range": [
+              87330,
+              207210
+            ]
+          },
+          "pairedDifference": {
+            "median": 15359.0,
+            "range": [
+              11992,
+              29298
+            ]
+          }
+        },
+        "p95": {
+          "7": {
+            "median": 99582.0,
+            "range": [
+              71934,
+              194058
+            ]
+          },
+          "8": {
+            "median": 118074.0,
+            "range": [
+              87330,
+              207210
+            ]
+          },
+          "pairedDifference": {
+            "median": 15359.0,
+            "range": [
+              11992,
+              29298
+            ]
+          }
+        }
+      },
+      "cpu_ms": {
+        "median": {
+          "7": {
+            "median": 0.174,
+            "range": [
+              0.114,
+              0.316
+            ]
+          },
+          "8": {
+            "median": 0.197,
+            "range": [
+              0.137,
+              0.336
+            ]
+          },
+          "pairedDifference": {
+            "median": 0.024,
+            "range": [
+              0.016,
+              0.101
+            ]
+          }
+        },
+        "p95": {
+          "7": {
+            "median": 0.241,
+            "range": [
+              0.17,
+              0.437
+            ]
+          },
+          "8": {
+            "median": 0.284,
+            "range": [
+              0.2,
+              0.454
+            ]
+          },
+          "pairedDifference": {
+            "median": 0.031,
+            "range": [
+              -0.029,
+              0.138
+            ]
+          }
+        }
+      },
+      "interval_us": {
+        "median": {
+          "7": {
+            "median": 1106.5,
+            "range": [
+              1050,
+              1217
+            ]
+          },
+          "8": {
+            "median": 1156.5,
+            "range": [
+              1071,
+              1301
+            ]
+          },
+          "pairedDifference": {
+            "median": 51.0,
+            "range": [
+              -46,
+              84
+            ]
+          }
+        },
+        "p95": {
+          "7": {
+            "median": 1728.0,
+            "range": [
+              1502,
+              1969
+            ]
+          },
+          "8": {
+            "median": 1828.0,
+            "range": [
+              1460,
+              2349
+            ]
+          },
+          "pairedDifference": {
+            "median": 55.0,
+            "range": [
+              -118,
+              428
+            ]
+          }
+        }
+      },
+      "video_mib": {
+        "median": {
+          "7": {
+            "median": 236.0,
+            "range": [
+              229.7,
+              239.9
+            ]
+          },
+          "8": {
+            "median": 246.65,
+            "range": [
+              240.3,
+              250.6
+            ]
+          },
+          "pairedDifference": {
+            "median": 10.7,
+            "range": [
+              10.6,
+              10.8
+            ]
+          }
+        },
+        "p95": {
+          "7": {
+            "median": 236.0,
+            "range": [
+              229.7,
+              239.9
+            ]
+          },
+          "8": {
+            "median": 246.65,
+            "range": [
+              240.3,
+              250.6
+            ]
+          },
+          "pairedDifference": {
+            "median": 10.7,
+            "range": [
+              10.6,
+              10.8
+            ]
+          }
+        }
+      }
+    }
+  },
+  "street": {
+    "views": {
+      "7": {
+        "corp_datacenter": {
+          "calls": [
+            147,
+            147
+          ],
+          "cpu_ms": [
+            0.117,
+            0.155
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1062,
+            1501
+          ],
+          "objects": [
+            316,
+            316
+          ],
+          "position": [
+            24.6,
+            0.0,
+            23.96
+          ],
+          "primitives": [
+            66454,
+            66454
+          ],
+          "video_mib": [
+            241.4,
+            241.4
+          ]
+        },
+        "corp_row": {
+          "calls": [
+            217,
+            219
+          ],
+          "cpu_ms": [
+            0.177,
+            0.243
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1102,
+            1689
+          ],
+          "objects": [
+            384,
+            386
+          ],
+          "position": [
+            8.1,
+            0.0,
+            23.5
+          ],
+          "primitives": [
+            115646,
+            116186
+          ],
+          "video_mib": [
+            237.6,
+            237.6
+          ]
+        },
+        "darknet": {
+          "calls": [
+            251,
+            251
+          ],
+          "cpu_ms": [
+            0.179,
+            0.262
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1107,
+            1733
+          ],
+          "objects": [
+            422,
+            422
+          ],
+          "position": [
+            12.6,
+            0.0,
+            23.1
+          ],
+          "primitives": [
+            117742,
+            117742
+          ],
+          "video_mib": [
+            239.3,
+            239.3
+          ]
+        },
+        "drowned_quarter": {
+          "calls": [
+            198,
+            198
+          ],
+          "cpu_ms": [
+            0.133,
+            0.182
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1052,
+            1447
+          ],
+          "objects": [
+            377,
+            377
+          ],
+          "position": [
+            11.24,
+            0.0,
+            16.91
+          ],
+          "primitives": [
+            82238,
+            82238
+          ],
+          "video_mib": [
+            240.3,
+            240.3
+          ]
+        },
+        "home": {
+          "calls": [
+            116,
+            116
+          ],
+          "cpu_ms": [
+            0.099,
+            0.151
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1149,
+            1975
+          ],
+          "objects": [
+            292,
+            292
+          ],
+          "position": [
+            4.81,
+            0.0,
+            4.84
+          ],
+          "primitives": [
+            70815,
+            70815
+          ],
+          "video_mib": [
+            197.9,
+            197.9
+          ]
+        },
+        "kite_pier": {
+          "calls": [
+            179,
+            179
+          ],
+          "cpu_ms": [
+            0.119,
+            0.175
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1057,
+            1599
+          ],
+          "objects": [
+            352,
+            352
+          ],
+          "position": [
+            8.81,
+            0.0,
+            8.99
+          ],
+          "primitives": [
+            168510,
+            168510
+          ],
+          "video_mib": [
+            240.4,
+            240.4
+          ]
+        },
+        "low_tide": {
+          "calls": [
+            245,
+            245
+          ],
+          "cpu_ms": [
+            0.14,
+            0.178
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1066,
+            1487
+          ],
+          "objects": [
+            406,
+            406
+          ],
+          "position": [
+            8.66,
+            0.0,
+            8.66
+          ],
+          "primitives": [
+            102700,
+            102700
+          ],
+          "video_mib": [
+            240.4,
+            240.4
+          ]
+        },
+        "market": {
+          "calls": [
+            204,
+            204
+          ],
+          "cpu_ms": [
+            0.232,
+            0.297
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1103,
+            1591
+          ],
+          "objects": [
+            370,
+            370
+          ],
+          "position": [
+            14.0,
+            0.0,
+            13.5
+          ],
+          "primitives": [
+            78846,
+            78846
+          ],
+          "video_mib": [
+            236.5,
+            236.5
+          ]
+        },
+        "plaza": {
+          "calls": [
+            244,
+            245
+          ],
+          "cpu_ms": [
+            0.26,
+            0.336
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1158,
+            1850
+          ],
+          "objects": [
+            422,
+            423
+          ],
+          "position": [
+            21.9128,
+            0.0,
+            38.9212
+          ],
+          "primitives": [
+            129028,
+            129188
+          ],
+          "video_mib": [
+            230.4,
+            230.4
+          ]
+        },
+        "underpass": {
+          "calls": [
+            322,
+            322
+          ],
+          "cpu_ms": [
+            0.271,
+            0.373
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1155,
+            1942
+          ],
+          "objects": [
+            494,
+            494
+          ],
+          "position": [
+            41.6,
+            0.0,
+            16.0
+          ],
+          "primitives": [
+            164226,
+            164226
+          ],
+          "video_mib": [
+            237.1,
+            237.1
+          ]
+        }
+      },
+      "8": {
+        "corp_datacenter": {
+          "calls": [
+            147,
+            147
+          ],
+          "cpu_ms": [
+            0.115,
+            0.158
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1053,
+            1520
+          ],
+          "objects": [
+            316,
+            316
+          ],
+          "position": [
+            24.6,
+            0.0,
+            23.96
+          ],
+          "primitives": [
+            66454,
+            66454
+          ],
+          "video_mib": [
+            241.6,
+            241.6
+          ]
+        },
+        "corp_row": {
+          "calls": [
+            256,
+            259
+          ],
+          "cpu_ms": [
+            0.219,
+            0.303
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1165,
+            1925
+          ],
+          "objects": [
+            423,
+            426
+          ],
+          "position": [
+            8.1,
+            0.0,
+            23.5
+          ],
+          "primitives": [
+            126538,
+            127138
+          ],
+          "video_mib": [
+            237.7,
+            237.7
+          ]
+        },
+        "darknet": {
+          "calls": [
+            251,
+            251
+          ],
+          "cpu_ms": [
+            0.176,
+            0.238
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1084,
+            1747
+          ],
+          "objects": [
+            422,
+            422
+          ],
+          "position": [
+            12.6,
+            0.0,
+            23.1
+          ],
+          "primitives": [
+            117790,
+            117790
+          ],
+          "video_mib": [
+            239.5,
+            239.5
+          ]
+        },
+        "drowned_quarter": {
+          "calls": [
+            210,
+            210
+          ],
+          "cpu_ms": [
+            0.144,
+            0.21
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1111,
+            1700
+          ],
+          "objects": [
+            389,
+            389
+          ],
+          "position": [
+            11.24,
+            0.0,
+            16.91
+          ],
+          "primitives": [
+            85728,
+            85728
+          ],
+          "video_mib": [
+            240.5,
+            240.5
+          ]
+        },
+        "home": {
+          "calls": [
+            116,
+            116
+          ],
+          "cpu_ms": [
+            0.103,
+            0.173
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1210,
+            1989
+          ],
+          "objects": [
+            292,
+            292
+          ],
+          "position": [
+            4.81,
+            0.0,
+            4.84
+          ],
+          "primitives": [
+            70799,
+            70815
+          ],
+          "video_mib": [
+            197.9,
+            197.9
+          ]
+        },
+        "kite_pier": {
+          "calls": [
+            240,
+            240
+          ],
+          "cpu_ms": [
+            0.145,
+            0.21
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1073,
+            1602
+          ],
+          "objects": [
+            413,
+            413
+          ],
+          "position": [
+            8.81,
+            0.0,
+            8.99
+          ],
+          "primitives": [
+            183302,
+            183302
+          ],
+          "video_mib": [
+            240.5,
+            240.5
+          ]
+        },
+        "low_tide": {
+          "calls": [
+            290,
+            290
+          ],
+          "cpu_ms": [
+            0.17,
+            0.221
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1097,
+            1619
+          ],
+          "objects": [
+            451,
+            451
+          ],
+          "position": [
+            8.66,
+            0.0,
+            8.66
+          ],
+          "primitives": [
+            116628,
+            116628
+          ],
+          "video_mib": [
+            240.5,
+            240.5
+          ]
+        },
+        "market": {
+          "calls": [
+            204,
+            204
+          ],
+          "cpu_ms": [
+            0.236,
+            0.319
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1173,
+            1727
+          ],
+          "objects": [
+            370,
+            370
+          ],
+          "position": [
+            14.0,
+            0.0,
+            13.5
+          ],
+          "primitives": [
+            78894,
+            78894
+          ],
+          "video_mib": [
+            236.9,
+            236.9
+          ]
+        },
+        "plaza": {
+          "calls": [
+            244,
+            245
+          ],
+          "cpu_ms": [
+            0.283,
+            0.406
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1254,
+            2280
+          ],
+          "objects": [
+            422,
+            423
+          ],
+          "position": [
+            21.9128,
+            0.0,
+            38.9212
+          ],
+          "primitives": [
+            139930,
+            140090
+          ],
+          "video_mib": [
+            230.5,
+            230.5
+          ]
+        },
+        "underpass": {
+          "calls": [
+            330,
+            330
+          ],
+          "cpu_ms": [
+            0.276,
+            0.426
+          ],
+          "gpu_ms": null,
+          "interval_us": [
+            1286,
+            2051
+          ],
+          "objects": [
+            502,
+            502
+          ],
+          "position": [
+            41.6,
+            0.0,
+            16.0
+          ],
+          "primitives": [
+            165494,
+            165494
+          ],
+          "video_mib": [
+            237.2,
+            237.2
+          ]
+        }
+      }
+    },
+    "summary": {
+      "calls": {
+        "median": {
+          "7": {
+            "median": 210.5,
+            "range": [
+              116,
+              322
+            ]
+          },
+          "8": {
+            "median": 242.0,
+            "range": [
+              116,
+              330
+            ]
+          },
+          "pairedDifference": {
+            "median": 4.0,
+            "range": [
+              0,
+              61
+            ]
+          }
+        },
+        "p95": {
+          "7": {
+            "median": 211.5,
+            "range": [
+              116,
+              322
+            ]
+          },
+          "8": {
+            "median": 242.5,
+            "range": [
+              116,
+              330
+            ]
+          },
+          "pairedDifference": {
+            "median": 4.0,
+            "range": [
+              0,
+              61
+            ]
+          }
+        }
+      },
+      "primitives": {
+        "median": {
+          "7": {
+            "median": 109173.0,
+            "range": [
+              66454,
+              168510
+            ]
+          },
+          "8": {
+            "median": 117209.0,
+            "range": [
+              66454,
+              183302
+            ]
+          },
+          "pairedDifference": {
+            "median": 2379.0,
+            "range": [
+              -16,
+              14792
+            ]
+          }
+        },
+        "p95": {
+          "7": {
+            "median": 109443.0,
+            "range": [
+              66454,
+              168510
+            ]
+          },
+          "8": {
+            "median": 117209.0,
+            "range": [
+              66454,
+              183302
+            ]
+          },
+          "pairedDifference": {
+            "median": 2379.0,
+            "range": [
+              0,
+              14792
+            ]
+          }
+        }
+      },
+      "cpu_ms": {
+        "median": {
+          "7": {
+            "median": 0.159,
+            "range": [
+              0.099,
+              0.271
+            ]
+          },
+          "8": {
+            "median": 0.173,
+            "range": [
+              0.103,
+              0.283
+            ]
+          },
+          "pairedDifference": {
+            "median": 0.008,
+            "range": [
+              -0.003,
+              0.042
+            ]
+          }
+        },
+        "p95": {
+          "7": {
+            "median": 0.212,
+            "range": [
+              0.151,
+              0.373
+            ]
+          },
+          "8": {
+            "median": 0.229,
+            "range": [
+              0.158,
+              0.426
+            ]
+          },
+          "pairedDifference": {
+            "median": 0.032,
+            "range": [
+              -0.024,
+              0.07
+            ]
+          }
+        }
+      },
+      "interval_us": {
+        "median": {
+          "7": {
+            "median": 1102.5,
+            "range": [
+              1052,
+              1158
+            ]
+          },
+          "8": {
+            "median": 1138.0,
+            "range": [
+              1053,
+              1286
+            ]
+          },
+          "pairedDifference": {
+            "median": 60.0,
+            "range": [
+              -23,
+              131
+            ]
+          }
+        },
+        "p95": {
+          "7": {
+            "median": 1644.0,
+            "range": [
+              1447,
+              1975
+            ]
+          },
+          "8": {
+            "median": 1737.0,
+            "range": [
+              1520,
+              2280
+            ]
+          },
+          "pairedDifference": {
+            "median": 120.5,
+            "range": [
+              3,
+              430
+            ]
+          }
+        }
+      },
+      "video_mib": {
+        "median": {
+          "7": {
+            "median": 238.45,
+            "range": [
+              197.9,
+              241.4
+            ]
+          },
+          "8": {
+            "median": 238.6,
+            "range": [
+              197.9,
+              241.6
+            ]
+          },
+          "pairedDifference": {
+            "median": 0.1,
+            "range": [
+              0.0,
+              0.4
+            ]
+          }
+        },
+        "p95": {
+          "7": {
+            "median": 238.45,
+            "range": [
+              197.9,
+              241.4
+            ]
+          },
+          "8": {
+            "median": 238.6,
+            "range": [
+              197.9,
+              241.6
+            ]
+          },
+          "pairedDifference": {
+            "median": 0.1,
+            "range": [
+              0.0,
+              0.4
+            ]
+          }
+        }
+      }
+    }
+  }
+}

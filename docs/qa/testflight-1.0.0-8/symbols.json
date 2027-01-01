@@ -1,0 +1,77 @@
+{
+  "1": {
+    "symbolsSHA256": "fe3341d3a887a8c27ec8a18c29c874ef61ee8119711245ff827e5ba8ad28d277"
+  },
+  "2": {
+    "archiveKiB": 122800,
+    "deliveryKiB": 62920,
+    "symbolsKiB": 2964,
+    "symbolsSHA256": "f673a304b8f193e63ac364e30c42e58551fcaf988d7bf6f9ce78753ae081a6a9",
+    "matchedUUIDs": [
+      "D26AD5EB-70BA-3329-A4C9-CBCE221CF1BC"
+    ],
+    "symbolFiles": 3,
+    "matchedIPA": true,
+    "matchedGamePack": true
+  },
+  "3": {
+    "archiveKiB": 122840,
+    "deliveryKiB": 62972,
+    "symbolsKiB": 2968,
+    "symbolsSHA256": "39c3fd77aaed5b93eb8fb30b1116d56f3d7c47e3963501098799edd3f7c90266",
+    "matchedUUIDs": [
+      "EA8482E4-822E-3E28-BDDE-8E9968BCDFC5"
+    ],
+    "symbolFiles": 3,
+    "matchedIPA": true,
+    "matchedGamePack": true
+  },
+  "4": {
+    "archiveKiB": 142692,
+    "deliveryKiB": 82364,
+    "symbolsKiB": 2968,
+    "symbolsSHA256": "faf965dc8f25d857c6322340fde06554df8072c456a90283f1fcf44ec0baa1da",
+    "matchedUUIDs": [
+      "EA8482E4-822E-3E28-BDDE-8E9968BCDFC5"
+    ],
+    "symbolFiles": 3,
+    "matchedIPA": true,
+    "matchedGamePack": true
+  },
+  "5": {
+    "archiveKiB": 144976,
+    "deliveryKiB": 84648,
+    "symbolsKiB": 2968,
+    "symbolsSHA256": "c1da7802b406cfa9ddee27ca9023c96262d1f3a3c94fe2bf5eb9b6d113ebb28c",
+    "matchedUUIDs": [
+      "F19A5605-1875-34DC-891F-02C53C4484B2"
+    ],
+    "symbolFiles": 3,
+    "matchedIPA": true,
+    "matchedGamePack": true
+  },
+  "6": {
+    "archiveKiB": 156012,
+    "deliveryKiB": 95520,
+    "symbolsKiB": 2968,
+    "symbolsSHA256": "6f16b46abc1aa4fb259d10320b4f9713d5b7e4448963bcfa0cb45ff925ef0c6d",
+    "matchedUUIDs": [
+      "BC5ABE5C-BADE-3190-80AD-19DD5E25BF41"
+    ],
+    "symbolFiles": 3,
+    "matchedIPA": true,
+    "matchedGamePack": true
+  },
+  "7": {
+    "archiveKiB": 176924,
+    "deliveryKiB": 116096,
+    "symbolsKiB": 2968,
+    "symbolsSHA256": "f2afc26028e70e551d07bd823fae1a6ed455db348fffe53b4a4de59366b0ae0f",
+    "matchedUUIDs": [
+      "3E7C10D4-07D9-37A2-9DE2-7611C63D3DB4"
+    ],
+    "symbolFiles": 3,
+    "matchedIPA": true,
+    "matchedGamePack": true
+  }
+}

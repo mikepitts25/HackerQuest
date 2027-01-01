@@ -14,9 +14,11 @@ A single-player, offline, portrait RPG in Godot. Repair damaged files, rebuild c
 
 [Return Mail](docs/night-line/return-mail/README.md) follows the people left on shore. Answer the Plaza relay and open **Quests → Return Mail → Letters → Room for One**. Both ticket choices start a story. Check **Tonight** for a new encounter at each stop after you sleep.
 
+[Night Bus](docs/night-line/night-bus/README.md) follows sixteen regulars between eight public stops. Visit them at work, settle an argument and ride along to hear what happened. Your crew can punch guest passes, answer calls in **Tonight**, cover a turn in street fights and testify about Train Nine.
+
 ## Play
 
-* **TestFlight** — [Version 1.0.0 (7)](docs/qa/testflight-1.0.0-7/README.md) is available to Internal iPhone Testing. Update in place and choose **Continue** to resume your operator. After answering the Plaza relay, open **Quests → Return Mail → Letters → Room for One**.
+* **TestFlight** — [Version 1.0.0 (8)](docs/qa/testflight-1.0.0-8/README.md) is available to Internal iPhone Testing. Update in place and choose **Continue** to resume your operator. In **Quests → Night bus**, meet Oona and Luz in the Plaza on First run.
 * **From source** — Open `project.godot` with Godot 4.7.2 and run the main scene. The project still declares 4.6 compatibility. The tested editor and export templates were 4.7.2. Running from the project uses the ordinary HackerQuest profile. Editor integration add-ons are excluded from the automated checks and Mac playtest.
 * **Keep an existing game** — Continue the last operator or choose **New game / Switch operator** and pick an empty slot. The original `user://save.json` is slot one. Slots two and three use `operator_2.json` and `operator_3.json`. Starting over in an occupied slot needs confirmation. Replacement happens when you choose **Go home** and the new save succeeds.
 
@@ -88,7 +90,7 @@ tools/check_night_line.sh --profile
 * `--preview` includes the default suite and opens rendered game windows on a graphical host. It checks layouts, input, in-game feedback, a full pointer-driven campaign and captures PNGs.
 * `--profile` is a separate ten-location run with actual frame intervals. Compare `streets.json` and the images on the same renderer. Missing GPU timings are recorded as null.
 * For an optional Mac playtest, `tools/build_night_line_preview.sh` requires a matching Godot macOS export template. It exports into a new directory, checks the signature and both CPU architectures, runs both campaign endings, the club, The B-side and Second Helpings against the exported pack and verifies the ZIP.
-* On a Mac, `python3 tools/check_tide_upgrade.py path/to/game.pck` resumes three disposable operators each from builds 5 and 6, then reopens their saves. The [fixtures](tests/fixtures/upgrade/) came from the corresponding signed resource packs. To repeat the entire chain from a retained IPA, add `--ipa path/to/HackerQuest.ipa --from-build 6` or select build 5. See the [Return Mail checks](docs/night-line/return-mail/README.md#checks).
+* On a Mac, `python3 tools/check_tide_upgrade.py path/to/game.pck` resumes three disposable operators each from builds 5, 6 and 7, then reopens their saves. The [fixtures](tests/fixtures/upgrade/) came from the corresponding signed resource packs. To repeat the entire chain from a retained IPA, add `--ipa path/to/HackerQuest.ipa --from-build 7` or select build 5 or 6. See the [Return Mail checks](docs/night-line/return-mail/README.md#checks).
 
 Evidence stays in `build/night-line/`. Do not launch an individual save-writing test against a player profile. The release tooling is separate from preview builds.
 
@@ -103,6 +105,7 @@ Evidence stays in `build/night-line/`. Do not launch an individual save-writing 
 | Operator creation and editing | [Creator](scripts/ui/char_creation.gd), [Appearance](scripts/nightline/appearance.gd), [Player model](scripts/nightline/operator.gd) |
 | City, movement and direction | [Main scene](scripts/iso/main_3d.gd), [Journey](scripts/nightline/journey.gd), [Footpath](scripts/nightline/footpath.gd) |
 | Low Tide and Kite Pier | [The B-side](scripts/nightline/tide/story.gd), [Crew](scripts/nightline/tide/company.gd), [Encounters](scripts/nightline/tide/meetings.gd), [Second Helpings](scripts/nightline/tide/kitchen.gd) |
+| Night Bus | [Clock and travel](scripts/nightline/bus/service.gd), [Rider meetings](scripts/nightline/bus/exchanges.gd), [Guest passes](scripts/nightline/bus/seats.gd), [Borrowed Weather](scripts/nightline/bus/shelter.gd), [Crew calls](scripts/nightline/shore/crew_calls.gd) |
 | Rivals and progression | [Combat session](scripts/combat/combat_session.gd), [Showdown](scripts/nightline/showdown.gd), [Work](scripts/work_system.gd) |
 | Passenger scenes and restoration | [Carriage](scripts/nightline/carriage.gd), [Lost property](scripts/nightline/lost_property.gd), [Construction](scripts/nightline/construction.gd) |
 | Persistence | [GameState](scripts/game_state.gd), [Save validation](scripts/save_schema.gd) |

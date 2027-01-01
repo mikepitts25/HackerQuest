@@ -4,6 +4,8 @@ Axiom says there’s nobody left on the last bus. Stand by the Plaza doors for a
 
 ## Meet two regulars
 
+[![The timetable, a job visit, two riders at the bus and an exchange](streets.jpg)](streets.jpg)
+
 Choose **Continue**. From a new game, finish the call at home and head to the Plaza. Open **Quests → Night bus → Stops** and use **Next run** to preview **First run**. Choose **Meet** in the Plaza. At the end of the walk, tap the action button.
 
 Oona has repainted an arrow. Luz, a night nurse, wants to know why the patients have started coming up the stairs to her bathroom. Help them choose what to paint. Take the next bus with either of them. At the next stop you can ask what happened. They each remember something different. See them together again for a new conversation.
@@ -13,7 +15,26 @@ Oona has repainted an arrow. Luz, a night nurse, wants to know why the patients 
 * A run takes 72 seconds of street time. Reading, menus and a walk to a selected rider hold the clock. You can wait for any run for free. Travelling still respects your district unlocks. Waiting doesn’t use a night’s sleep or refresh the nightly jobs.
 * With reduced motion on, use the same buttons to see the workers and their meetings in still poses. Tap for an untimed transcript. All witness accounts can be read with sound off.
 
+### Who gets off here?
+
+Find the same name in each column to follow a rider. Oona paints clinic arrows in the Plaza, letters the club door at Low Tide, sketches the wind garden at Kite Pier and prices fruit at the Market. You can ride with her as far as the pier before you need to beat the Plaza rival.
+
+| Stop | First run | Supper | Last orders | Home run |
+| --- | --- | --- | --- | --- |
+| Plaza | Oona & Luz | Remy & Dot | Saff & Zia | Nils & Punch |
+| Low Tide | Kit & Han | Oona & Dex | Remy & Walt | Saff & Luz |
+| Kite Pier | Basil & Zia | Kit & Punch | Oona & Fern | Remy & Han |
+| Market | Del & Walt | Basil & Luz | Kit & Dot | Oona & Zia |
+| Underpass | Yuzu & Fern | Del & Han | Basil & Dex | Kit & Walt |
+| Corp Row | Nils & Dot | Yuzu & Zia | Del & Punch | Basil & Fern |
+| Darknet Café | Saff & Dex | Nils & Walt | Yuzu & Luz | Del & Dot |
+| Drowned Quarter | Remy & Punch | Saff & Fern | Nils & Han | Yuzu & Dex |
+
+If Vera has joined your crew, visit Oona at work on First run and ask Vera to help with the paint. After choosing a sign at the bus stop, tap **Ride with a regular → Ride with Oona**. Look for her memory of the sign when you reach Low Tide. Once you can get to the Market, find Luz there at Supper to hear the other side. Meet them again in the Plaza on First run to see what changed.
+
 ## One more seat
+
+[![Bea and Kit, the punch puzzle, the crossing and the spare seat](crew.jpg)](crew.jpg)
 
 Each of the ten friends you can recruit through [Return Mail](../return-mail/README.md) or [The B-side](../low-tide/README.md) has a journey in **Night bus → Crew**. Pick a friend there to see how to recruit them or where to meet. Their stories pick up your earlier decisions.
 
@@ -39,6 +60,8 @@ Try **The quiet half** with Bea. Kit gets a free ride to play trumpet at the pie
 When you’ve finished three trips and answered all six tickets on Train Nine, take **A call from Pix**. Vote at a bus stop. A public timetable brings you directly to the next meeting. Request bells let you pick a run and see it start. Both services reach any open stop. The vote is final. Finish all ten journeys for **The tenth light**.
 
 ## Borrowed Weather
+
+[![A call for help, the umbrella case, a street fight and a rainy walk](weather.jpg)](weather.jpg)
 
 An umbrella from Train Nine has turned up in lost property. Fourteen people claim it. Then the inspector puts his hand up.
 

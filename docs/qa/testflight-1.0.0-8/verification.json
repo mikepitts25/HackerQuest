@@ -1,0 +1,715 @@
+{
+  "sourceRevision": "700b2fe7f226d400525aed4127bb47d52eed4f2b",
+  "previewRevision": "051f4764d326960f22e67e54c58d7bcbf8385b4f",
+  "engine": "4.7.2.stable.official.ed1daf0bf",
+  "host": "macOS, Godot Metal mobile renderer with isolated input and disposable saves",
+  "runOrder": [
+    "tools/check_fun_pass.sh --preview",
+    "tools/check_local_work.sh --preview",
+    "tools/check_night_line.sh --preview"
+  ],
+  "fun_pass": {
+    "passed": true,
+    "stageCount": 6,
+    "checksPassed": 0,
+    "capturedPNGs": 10,
+    "captureSizes": {
+      "720x1280": 10
+    },
+    "stages": [
+      "import",
+      "smoke",
+      "cache",
+      "ui",
+      "scenes",
+      "controls"
+    ],
+    "sourceRevision": "051f4764d326960f22e67e54c58d7bcbf8385b4f"
+  },
+  "local_work": {
+    "passed": true,
+    "stageCount": 6,
+    "checksPassed": 7846,
+    "capturedPNGs": 46,
+    "captureSizes": {
+      "360x640": 17,
+      "392x852": 8,
+      "600x800": 7,
+      "720x1280": 14
+    },
+    "stages": [
+      "import",
+      "work",
+      "orders",
+      "visits",
+      "gigs",
+      "delivery_views"
+    ],
+    "outcomes": 40,
+    "orders": 1056,
+    "reloads": 217,
+    "sourceRevision": "051f4764d326960f22e67e54c58d7bcbf8385b4f"
+  },
+  "night_line": {
+    "passed": true,
+    "stageCount": 106,
+    "checksPassed": 120056,
+    "capturedPNGs": 961,
+    "captureSizes": {
+      "1080x1440": 6,
+      "360x640": 247,
+      "392x852": 124,
+      "588x1280": 5,
+      "600x800": 122,
+      "700x1260": 21,
+      "720x1280": 435,
+      "800x450": 1
+    },
+    "checksByStage": {
+      "import": 0,
+      "smoke": 0,
+      "cache": 0,
+      "ui": 0,
+      "keyboard": 138,
+      "aspect": 4345,
+      "type": 1677,
+      "work": 0,
+      "orders": 6306,
+      "visits": 756,
+      "bench": 2620,
+      "storefront": 1579,
+      "arcade": 2621,
+      "rewards": 68,
+      "rules": 9745,
+      "patches": 5622,
+      "balance": 482,
+      "bay": 14,
+      "practice": 63,
+      "routes": 600,
+      "neighborhoods": 1585,
+      "undercity": 419,
+      "tide_rules": 890,
+      "tide_travel": 320,
+      "tide_story": 582,
+      "tide_kitchen": 312,
+      "tide_sizes": 2326,
+      "shore_rules": 3203,
+      "shore_route": 877,
+      "shore_input": 134,
+      "bus_rules": 1874,
+      "bus_seats": 883,
+      "platform": 494,
+      "street_life": 488,
+      "bells": 156,
+      "rest": 77,
+      "repairs": 3638,
+      "risk": 83,
+      "atmosphere": 7,
+      "audio": 307,
+      "windowrules": 351,
+      "services": 187,
+      "saves": 162,
+      "operators": 545,
+      "style": 295,
+      "voices": 673,
+      "fares": 746,
+      "runner": 720,
+      "face": 673,
+      "scrapper": 717,
+      "tide_mix": 30,
+      "shore_mix": 1013,
+      "bus_mix": 301,
+      "screens": 4444,
+      "patch_views": 5657,
+      "print": 1703,
+      "portraits": 39,
+      "walking": 1755,
+      "scenes": 0,
+      "controls": 0,
+      "focus": 146,
+      "gigs": 0,
+      "delivery_views": 788,
+      "instruments": 2635,
+      "merchandise": 1594,
+      "cabinet": 1016,
+      "encounters": 193,
+      "legacy": 166,
+      "profiles": 555,
+      "looks": 78,
+      "style_images": 314,
+      "letters": 168,
+      "overnight": 78,
+      "passages": 449,
+      "tide_world": 360,
+      "tide_performance": 603,
+      "tide_supper": 326,
+      "tide_layout": 2365,
+      "shore_views": 6158,
+      "shore_shows": 1348,
+      "shore_street": 475,
+      "shore_epilogues": 785,
+      "shore_album": 517,
+      "shore_windows": 1733,
+      "bus_play": 158,
+      "bus_crew": 632,
+      "bus_calls": 1041,
+      "bus_ambush": 387,
+      "bus_street": 1443,
+      "bus_weather": 3811,
+      "bus_crossing": 548,
+      "bus_input": 131,
+      "bus_shift": 1861,
+      "bus_views": 3777,
+      "bus_story": 1737,
+      "platform_views": 513,
+      "residents": 525,
+      "stations": 3668,
+      "pursuit": 84,
+      "weather": 10,
+      "storage": 69,
+      "radio": 314,
+      "windows": 363,
+      "sightlines": 17,
+      "rematch": 70,
+      "campaign": 745
+    },
+    "simulatedDuels": 63000,
+    "nightBusChecks": 18584,
+    "nightBusMix": {
+      "driver": "Godot Dummy on macOS, captured before hardware output",
+      "recordBeats": 160,
+      "interviews": 14,
+      "districts": 8,
+      "peak": 0.7077,
+      "lowestVoiceToMusicRMSRatio": 2.53,
+      "mutedFrames": 16384,
+      "mutedPeak": 2.64881055e-05
+    },
+    "sourceRevision": "051f4764d326960f22e67e54c58d7bcbf8385b4f"
+  },
+  "media": {
+    "recordsCheckedInPack": [
+      "turnstiles",
+      "red_envelopes",
+      "undertow",
+      "carbon_copy",
+      "cold_storage",
+      "phosphor",
+      "afterimage",
+      "skywire",
+      "float_lights",
+      "postmark",
+      "night_bus"
+    ],
+    "nightBusArt": [
+      "runs",
+      "riders",
+      "weather"
+    ],
+    "nightBusRecordings": [
+      "oona",
+      "kit",
+      "del",
+      "yuzu",
+      "nils",
+      "saff",
+      "remy",
+      "han",
+      "zia",
+      "walt",
+      "fern",
+      "dot",
+      "dex",
+      "punch"
+    ],
+    "nightBusWrittenNotes": [
+      "basil",
+      "luz"
+    ],
+    "discoverySpeakersInPack": [
+      "bea",
+      "min",
+      "rafi",
+      "vera",
+      "kiko",
+      "alma",
+      "ida",
+      "moss"
+    ],
+    "artSheetsInPack": [
+      "keepers",
+      "witnesses",
+      "stamps",
+      "carriage",
+      "harbour"
+    ],
+    "retiredFromPack": [
+      "assets/nightline/harbor.png",
+      "assets/nightline/bay.png",
+      "assets/audio/sfx/click.mp3",
+      "icon.svg",
+      "scripts/iso/starter_hint.gd",
+      "scripts/iso/iso_playground.gd",
+      "scripts/ui/city_backdrop.gd"
+    ],
+    "duplicateSourceFiles": 0,
+    "orphanedImportOrUidSidecars": 0
+  },
+  "signed": {
+    "pckSHA256": "49803ebc597e0df4053f5dfdde0f44a01a3e482fcc048c8c1b2df62207560b02",
+    "headlessChecks": 25435,
+    "upgrades": 1052,
+    "freshUpgrades": {
+      "7": 382
+    },
+    "renderedChecks": 28909,
+    "layoutPairs": 334,
+    "sourceMatches": 266,
+    "captureGroups": {
+      "album_": [
+        22,
+        24
+      ],
+      "_bus_": [
+        40,
+        40
+      ],
+      "_encore_": [
+        9,
+        10
+      ],
+      "_mail_": [
+        79,
+        79
+      ],
+      "_tide_": [
+        38,
+        39
+      ],
+      "misc": [
+        7,
+        8
+      ],
+      "neighbours_": [
+        6,
+        21
+      ],
+      "night_bus_": [
+        57,
+        82
+      ],
+      "perch_": [
+        1,
+        7
+      ],
+      "postscript0_": [
+        0,
+        7
+      ],
+      "postscript1_": [
+        3,
+        7
+      ],
+      "todays_": [
+        4,
+        10
+      ]
+    },
+    "passed": true,
+    "boot": true,
+    "resourceCount": 935,
+    "excludedDirectories": [
+      "docs/",
+      "tests/",
+      "tools/",
+      "addons/",
+      "server/",
+      "build/",
+      "scenes/proto/"
+    ],
+    "privacyManifestPresent": true,
+    "trackingDeclared": false,
+    "headlessByStage": {
+      "arcade": 2621,
+      "boot": 0,
+      "bus_ambush": 380,
+      "bus_calls": 1032,
+      "bus_crew": 607,
+      "bus_crossing": 545,
+      "bus_input": 130,
+      "bus_mix": 299,
+      "bus_play": 151,
+      "bus_rules": 1874,
+      "bus_seats": 883,
+      "bus_shift": 1852,
+      "bus_street": 1435,
+      "bus_weather": 3801,
+      "fares": 708,
+      "shore_album": 493,
+      "shore_epilogues": 764,
+      "shore_input": 134,
+      "shore_mix": 1012,
+      "shore_route": 877,
+      "shore_rules": 3205,
+      "shore_street": 454,
+      "style": 295,
+      "tide_kitchen": 312,
+      "tide_story": 582,
+      "tide_travel": 320,
+      "voices": 669
+    },
+    "renderedByStage": {
+      "bus_ambush_test": 389,
+      "bus_calls_test": 1041,
+      "bus_crew_test": 632,
+      "bus_crossing_test": 548,
+      "bus_input_test": 131,
+      "bus_play_test": 158,
+      "bus_shift_test": 1861,
+      "bus_story_test": 1737,
+      "bus_street_test": 1443,
+      "bus_views_test": 3777,
+      "bus_weather_test": 3811,
+      "shore_album_test": 517,
+      "shore_postscript_test": 785,
+      "shore_stage_test": 1348,
+      "shore_street_test": 475,
+      "shore_views_test": 6158,
+      "shore_windows_test": 1733,
+      "tide_views_test": 2365
+    },
+    "renderedScreens": {
+      "360x640": 119,
+      "392x852": 60,
+      "600x800": 62,
+      "700x1260": 21,
+      "720x1280": 72
+    },
+    "layoutCheck": "Compare dimensions and bytes for matching rendered states from the release source and the pack extracted from the signed IPA.",
+    "reviewedDifferences": {
+      "album_invite_low_tide.png": {
+        "sha256": "addd92d9881732eb60baa967bc26f30dc532a15661c51aa985823b2967f4b1ef",
+        "reason": "The animated keepsake sits at a different angle. Portrait, wording, rewards and actions match."
+      },
+      "album_invite_market.png": {
+        "sha256": "a4f458bb6879f4a168cf1e67fcecdf3b97ea7b5f3468f5ddc6ab23c2a66e24df",
+        "reason": "The animated keepsake sits at a different angle. Portrait, wording, rewards and actions match."
+      },
+      "mail_show_plaza.png": {
+        "sha256": "9f3342bb9cb665a4e86c62e49842cb64e59391b784402ca7f0ec585e04dd75b2",
+        "reason": "Minor shading difference around the clock installation. The route and music buttons match."
+      },
+      "neighbours_alma.png": {
+        "sha256": "ebe5896294870c5c58f5592dcb87f5cddbafabafdf4e366abc6bb29c02b62975",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "neighbours_asha.png": {
+        "sha256": "6414f2f01a2f1362a207ceae3a8ebd16c81e1f1104a8bf9ed623fe64cd73a252",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "neighbours_bea.png": {
+        "sha256": "2149c13edfc19963c2a7922191f163c12968d3057cfc6fdb4f6a1836768687d2",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "neighbours_gus.png": {
+        "sha256": "eb9648d8afb4982720f65c71e67fb9341020e5e9315d714f7444f36db5e1fd97",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "neighbours_hex.png": {
+        "sha256": "a09d3a41a4b6c0d4dc93778ad639f29e7801dd305a33d2336f5e9268ed6b92e7",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "neighbours_kiko.png": {
+        "sha256": "aa60894bb7f750b5bda1e6562545973202124ebff3f130de5f4f5dc330ee94ed",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "neighbours_leon.png": {
+        "sha256": "4a0b8ff0f8424f2677ef44039ce623c1ee51f2c16009717f8140d47a8efe2b24",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "neighbours_min.png": {
+        "sha256": "fc504f1be7dfaf0ea8170bd79741617865c6d68be2523a54e54af6ed5a1c69d2",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "neighbours_nell.png": {
+        "sha256": "9b5b80c50625d4f694f3d8c63cf0739975b5109778c8986d55e580aa2094bc4a",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "neighbours_pip.png": {
+        "sha256": "72aec37ca90899eb6da871435a698722d0ef7121d897f987092079d7dfc48eb1",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "neighbours_rafi.png": {
+        "sha256": "ff504ef630837769c12bb59ee1d36a9a3c2d2c4c7033fd2c226eae52f8b18644",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "neighbours_stamp.png": {
+        "sha256": "66ce5fc5e3bd01564bfe172388457e89495ba8eb2188c497601b54f7c9e1712d",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "neighbours_tilda.png": {
+        "sha256": "89376df92ff9185158e4bb28a3d6ecc9e42fac205059c724bc7047eddf1992d4",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "neighbours_vera.png": {
+        "sha256": "4513b7c9a15800e2e2bb7bbcdb17276a45d82f7ca756dc5f04c2c0d2ec15ed0d",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "neighbours_wall.png": {
+        "sha256": "bce740d0bd6464c0c679109eb1a859f3f1958e397ae71bf19cf1b89c3798c16d",
+        "reason": "Small shading differences on the post office model. Camera, street and music actions match."
+      },
+      "perch_corp_datacenter.png": {
+        "sha256": "635d665465f86d73346ae040f59361445fcd8150e652244424ee4e96b34f1a32",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "perch_darknet.png": {
+        "sha256": "1816db4e0e60a497ee98410bea395be4dd531a56dbcaa45881f6d508d46a1597",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "perch_drowned_quarter.png": {
+        "sha256": "f3954fe925deeb0eb5d8d815d628371d6f1195ac9d266440312ca9645ba27357",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "perch_market.png": {
+        "sha256": "36539248034463ae9c3436395442955b6a4e765e484d00933294c1575b715548",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "perch_plaza.png": {
+        "sha256": "4475f0a9b867812425aa2f4163dbe3e3db01d0a6c7aba16f4a3151d93c0cd616",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "perch_underpass.png": {
+        "sha256": "fdb901613d229d140abd2b4de6a7bd240af7c4550d74c3dbc2a880a8159c9071",
+        "reason": "Small changes to surface shading on the district scenery. Same location, person, prompts and controls."
+      },
+      "postscript0_corp_datacenter.png": {
+        "sha256": "df91cdba356f2f07aff7b7f1e8af02f8538ab903b5fab71e13522e4a3047e7d0",
+        "reason": "Different frame of the rotating story miniature and its lights. Title, dialogue panel and replay control match."
+      },
+      "postscript0_corp_row.png": {
+        "sha256": "0d8ed1cfcce0b97a1ebe30bee636b3fea7ca98423a01ee1b5800e612b2451c96",
+        "reason": "Different frame of the rotating story miniature and its lights. Title, dialogue panel and replay control match."
+      },
+      "postscript0_darknet.png": {
+        "sha256": "4e189ced99f6214eff4d04397597a2bbad10f3e4eb6e79f961ecb33862eae3e6",
+        "reason": "Different frame of the rotating story miniature and its lights. Title, dialogue panel and replay control match."
+      },
+      "postscript0_drowned_quarter.png": {
+        "sha256": "6d826c993dcc492ffdf23e1abd6c15dfafefb6807f7bfb9ca78a8295476c6355",
+        "reason": "Different frame of the rotating story miniature and its lights. Title, dialogue panel and replay control match."
+      },
+      "postscript0_market.png": {
+        "sha256": "b0f602aec828988ef19a2353c1dc88c72e5349a5f0378edaa2aeb3b8c26e001a",
+        "reason": "Different frame of the rotating story miniature and its lights. Title, dialogue panel and replay control match."
+      },
+      "postscript0_plaza.png": {
+        "sha256": "93ac407f096430d8c2ab1fe9a5c383b2b8624b8b2b42186a90891018fb2fd00b",
+        "reason": "Different frame of the rotating story miniature and its lights. Title, dialogue panel and replay control match."
+      },
+      "postscript0_underpass.png": {
+        "sha256": "6b4915b67925d8f2b22cde4ae4b9d5a27ada7d9882bab8196e565067fa5996e3",
+        "reason": "Different frame of the rotating story miniature and its lights. Title, dialogue panel and replay control match."
+      },
+      "postscript1_corp_row.png": {
+        "sha256": "171c421850f62ecd92d9ae5d0ee79d0b02a912f9b39a938965f4ff5163ec3e7c",
+        "reason": "Small background shading changes around the moving stage. Dialogue and replay action match."
+      },
+      "postscript1_darknet.png": {
+        "sha256": "7786c45277ab8cff00f49a47f679b80a2784c4bc96cdf65d1b4904bd41c977e9",
+        "reason": "Small background shading changes around the moving stage. Dialogue and replay action match."
+      },
+      "postscript1_market.png": {
+        "sha256": "c72a64fed068146050140e48107bbf3b6d0df0cf5beaf2f5cb42eaaecb6221aa",
+        "reason": "Small background shading changes around the moving stage. Dialogue and replay action match."
+      },
+      "postscript1_plaza.png": {
+        "sha256": "a8aa516b32c59f696eb1ac542f4c394e0cab95988e93021743f022f008246b91",
+        "reason": "Small background shading changes around the moving stage. Dialogue and replay action match."
+      },
+      "tablet_encore_drowned_quarter.png": {
+        "sha256": "954a5866c61f562349ad2bdab58b1586071fa71d60d0fe4fdb1010584eb2ade5",
+        "reason": "The sailboats and surrounding lights are in motion. The camera, music and exit controls match."
+      },
+      "tablet_tide_pier.png": {
+        "sha256": "55feaa71cb8f225e2462f3f6ff4be8fb6cb497d77a0ea6788c50435335c4bd2a",
+        "reason": "One pixel by one value in the outdoor scene. Same characters and HUD."
+      },
+      "todays_corp_datacenter.png": {
+        "sha256": "080935280ed82d848d6038123599b7e64fd60b98353e01a1bf7fd6cb07dbcccd",
+        "reason": "The animated keepsake sits at a different angle. Portrait, wording, rewards and actions match."
+      },
+      "todays_corp_row.png": {
+        "sha256": "ddfe75107db7d48823bf3b5f2e2653ed3636dfd98f318fefc213e1241f951f78",
+        "reason": "The animated keepsake sits at a different angle. Portrait, wording, rewards and actions match."
+      },
+      "todays_darknet.png": {
+        "sha256": "4300bfdebabfd8134bc8416bd745ea943ce7c44462e6840e6d6f90b26ea0fa26",
+        "reason": "The animated keepsake sits at a different angle. Portrait, wording, rewards and actions match."
+      },
+      "todays_low_tide.png": {
+        "sha256": "20aa9718a489b2329780b27cf09281a0d311fca466fe100777c11a2c6c64f3e8",
+        "reason": "The animated keepsake sits at a different angle. Portrait, wording, rewards and actions match."
+      },
+      "todays_market.png": {
+        "sha256": "39ff4c5072739bc784da2e94673bde5f98c504f56d3a07fc3cc8b74db21f5738",
+        "reason": "The animated keepsake sits at a different angle. Portrait, wording, rewards and actions match."
+      },
+      "todays_underpass.png": {
+        "sha256": "37c4072213ebc76f70c3b0e28ebd6662606d3fd6330938565b098635dec99a9e",
+        "reason": "The animated keepsake sits at a different angle. Portrait, wording, rewards and actions match."
+      },
+      "night_bus_duel_kiko.png": {
+        "sha256": "19a40b99e4a6b616a4c67706b64bee9c4b32bd587e2b8a0a0d70ec06fe5f4df8",
+        "reason": "Different opponent intent, including correct Catch disabled for Shield. Kiko quote, ability and layout match."
+      },
+      "night_bus_duel_rafi.png": {
+        "sha256": "4f87ccad30d437d0da26f6a3022c460648fea7e84e78639df6a4c2118cb5751f",
+        "reason": "One extra combat round in source before losing HP. Health, charges, previous move and intent vary. Rafi heal available in each."
+      },
+      "night_bus_duel_rook.png": {
+        "sha256": "f126c6c9c3f54592e533e83836ab6f74ca58a5e442ef00e2d623761fdeb6aacc",
+        "reason": "Enemy rolled critical flood versus strike with corresponding preview. Rook and controls match."
+      },
+      "night_bus_counter.png": {
+        "sha256": "55764fb081a21c45dbf76929f7ff269253571fad7fc4680e62371283d9b1a516",
+        "reason": "Different rolled next strike and Catch value. Rook interrupt, damage, HP and used state match."
+      },
+      "night_bus_dock_plaza.png": {
+        "sha256": "f448abbad1b5593791103a15a5b3875aa58bdaeec8abdb75ce7827e4a09a5941",
+        "reason": "Small scenery shading changes. Same location, characters, prompts and dialogue where present."
+      },
+      "night_bus_dock_corp_row.png": {
+        "sha256": "0a2baeb012d2d8dcec1644a72bd237aa28388d28fe554c9d9e545343451b637a",
+        "reason": "Small scenery shading changes. Same location, characters, prompts and dialogue where present."
+      },
+      "night_bus_dock_drowned_quarter.png": {
+        "sha256": "a74e20a342c9137ef56cdb1ca827481bd5d1097768f203ed883b98c0b212f483",
+        "reason": "Small scenery shading changes. Same location, characters, prompts and dialogue where present."
+      },
+      "night_bus_shift_oona.png": {
+        "sha256": "37a63bd5c5812107a54d8fdd660eb0270bb8079933059b23b33178df12cc0e9b",
+        "reason": "Small scenery shading changes. Same location, characters, prompts and dialogue where present."
+      },
+      "night_bus_shift_punch.png": {
+        "sha256": "288ac288b73b716ad83b3a019bd20c29ce6ff58e7ae6ebd53d2107413d7fe4d5",
+        "reason": "Small scenery shading changes. Same location, characters, prompts and dialogue where present."
+      },
+      "night_bus_hook.png": {
+        "sha256": "d376aefaa1462378ef12b0d4f5b1dd46b7901b9aaf68894815c4c2ebbe9af996",
+        "reason": "Small scenery shading changes. Same location, characters, prompts and dialogue where present."
+      },
+      "night_bus_rain.png": {
+        "sha256": "5aca3db752a8d687598c6158fc98945456dbb7ebaf0720c1158430c0c6ee3c90",
+        "reason": "Small scenery shading changes. Same location, characters, prompts and dialogue where present."
+      },
+      "night_bus_reply_dex.png": {
+        "sha256": "433b9a30d0098669d1ae617dc85bdc8db69322124df284b1e0eef1764149d48c",
+        "reason": "Small scenery shading changes. Same location, characters, prompts and dialogue where present."
+      },
+      "night_bus_reply_oona.png": {
+        "sha256": "e0e36e0cc06ccda1ae966e1524b940141e2a55b548d7f2ef7e478f2914d29a86",
+        "reason": "Small scenery shading changes. Same location, characters, prompts and dialogue where present."
+      },
+      "night_bus_roof3.png": {
+        "sha256": "99815e95590eb06d6d882e50e9e18a7a64979528d1c9512df192a2e78d596bc6",
+        "reason": "Small changes on Market surfaces. Same lit roof row, people and interaction target."
+      },
+      "night_bus_roof10.png": {
+        "sha256": "89c580a0f74cc17cc1556fcfd214e2e0685e68d9374ec3ed52b07516c44eb98f",
+        "reason": "Small changes on Market surfaces. Same lit roof row, people and interaction target."
+      },
+      "night_bus_dock_low_tide.png": {
+        "sha256": "82731932eb7d82bc401e88175d050e75a3aac5b7d6bd583094ecade43183ac0d",
+        "reason": "Low Tide dancers, floor lights and lasers at different phases. Same rider, lines, position and actions."
+      },
+      "night_bus_shift_kit.png": {
+        "sha256": "2b660503886e261b13f8fe875ade08c25f0a3516dd155448f44dff3b105d3d4d",
+        "reason": "Low Tide dancers, floor lights and lasers at different phases. Same rider, lines, position and actions."
+      },
+      "night_bus_reply_walt.png": {
+        "sha256": "6fff003d8fc0acc5ac3e43a098bd12275181bb67ed2591700f2b6da1099061a8",
+        "reason": "Low Tide dancers, floor lights and lasers at different phases. Same rider, lines, position and actions."
+      },
+      "night_bus_shift_dex.png": {
+        "sha256": "e2c22ba968d51554b9013330c82686808104f6bcff4b293b34b4dd176987f9e9",
+        "reason": "Animated cafe cat display and subtle street shading. Same on-duty rider and dialogue."
+      },
+      "night_bus_reply_dot.png": {
+        "sha256": "3f56232cae9754c0782ad74fa2abb07ecd8cba05dd158390f5b99c1cd6635716",
+        "reason": "Moving background props or lights near the scene edges, minor surface shading. Same replies and controls."
+      },
+      "night_bus_reply_fern.png": {
+        "sha256": "4f77033e8ab7fb128ff63b90dc7111e587a8a496f183878c58fbbac0f9d43a99",
+        "reason": "Moving background props or lights near the scene edges, minor surface shading. Same replies and controls."
+      },
+      "night_bus_reply_kit.png": {
+        "sha256": "3f7fec9b24949fd79ed1b0d2945a5a429470cc87ae2f9d20f42ced728d1a1bdf",
+        "reason": "Moving background props or lights near the scene edges, minor surface shading. Same replies and controls."
+      },
+      "night_bus_walk24.png": {
+        "sha256": "821bca3b4dad9b675e2cb90c2061482a0fd4b435f0cda1408e81fb856f27892b",
+        "reason": "Club dancing and laser sweep, matching lift, player and rider boarding, crew route and progress."
+      },
+      "night_bus_walk86.png": {
+        "sha256": "8544820b6769687fbf9ddf59b2585440e81a06057ce3274de882e3148737d61f",
+        "reason": "Club dancing and laser sweep, matching lift, player and rider boarding, crew route and progress."
+      },
+      "night_bus_walk144.png": {
+        "sha256": "9635e337e317cd4bfbed6c20a5a189dfdd56e37748c43bf798accea67b025578",
+        "reason": "Animated dish and edge shading at Kite Pier. Same arrival progress, characters and bus."
+      }
+    },
+    "packMatchesExportAndArchive": true,
+    "upgradePath": "Three synthetic slots per build from signed releases 5, 6 and 7. Repeat with three freshly created operators in the original build 7 pack. Resume on the packaged release and reopen after additional gameplay.",
+    "nightBusMix": {
+      "driver": "Godot Dummy on macOS, captured before hardware output",
+      "recordBeats": 160,
+      "interviews": 14,
+      "districts": 8,
+      "peak": 0.7,
+      "lowestVoiceToMusicRMSRatio": 2.5,
+      "mutedFrames": 16384,
+      "mutedPeak": 2.64881055e-05
+    },
+    "circuits": {
+      "passed": true,
+      "checks": 503,
+      "stops": [
+        "plaza",
+        "low_tide",
+        "kite_pier",
+        "market",
+        "underpass",
+        "corp_row",
+        "darknet",
+        "drowned_quarter"
+      ],
+      "handoffs": 32,
+      "dialogueTurns": 128,
+      "workVisits": 64,
+      "pauses": 8,
+      "notes": "With one matching IPA game pack and a disposable operator, let the city clock run for one full circuit at each of the eight public stops. Paused once per stop to talk. Checked changes of shift, releases of previous actors and objects, work activity, dialogue and reload at the end. Ran headlessly on macOS at a fixed 30 frames per simulated second."
+    },
+    "creditScreens": {
+      "sourceRevision": "700b2fe7f226d400525aed4127bb47d52eed4f2b",
+      "pckSHA256": "49803ebc597e0df4053f5dfdde0f44a01a3e482fcc048c8c1b2df62207560b02",
+      "screens": {
+        "source": 4444,
+        "signed": 4444
+      },
+      "focus": {
+        "source": 146,
+        "signed": 146
+      },
+      "identicalCreditScreens": {
+        "compact": "f845baa63ce8f96ef2afcd6162906c5aac3782ff4dbb80168399464253721895",
+        "tall": "56ed4daa0313baaac25b882e09b482aaa9c3fccdfc47c527777379cbf86dfd35",
+        "tablet": "c7bdb61bbb2b1dec1fcb74d5f35c975aac177fbc89cc73d19b2b4373acb648cf"
+      },
+      "notes": "Reran the portrait and navigation tests on the final source revision and on the game data from the signed IPA. Compared the credits across all three sizes after the attribution change."
+    }
+  },
+  "physicalDeviceTesting": false,
+  "limits": "Game simulations, signed pack replays and rendered views ran on macOS. No native iOS installation, device performance, accessibility or hardware audio results are implied."
+}
