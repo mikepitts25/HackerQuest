@@ -139,10 +139,14 @@ func _choose(leader: Vector3, arrive: bool) -> void:
 	# Snap to a clear pavement tile. Keep the centre lane for the player
 	# and their pet, switching sides only for a wall or a nearby contact.
 	var gap := 1.626 if _board else 1.472
-	for slot: Vector2 in [Vector2(_side,-.417),Vector2(-_side,-.417),Vector2(_side,.81),Vector2(-_side,.81),
-			Vector2(_side*1.561,.473),Vector2(-_side*1.561,.473),Vector2(0.,-gap),
-			Vector2(_side*1.85,.927),Vector2(-_side*1.85,.927),
-			Vector2(_side*1.14,1.98),Vector2(-_side*1.14,1.98)]:
+	var slots := [Vector2(_side,-.417),Vector2(-_side,-.417),Vector2(_side,.81),Vector2(-_side,.81),
+			Vector2(_side*1.561,.473),Vector2(-_side*1.561,.473),Vector2(0.,-gap)]
+	# Only step out for a three-person conversation on the pavement.
+	# In front of a counter that extra row can cover the person serving.
+	if visiting:
+		slots.append_array([Vector2(_side*1.85,.927),Vector2(-_side*1.85,.927),
+				Vector2(_side*1.14,1.98),Vector2(-_side*1.14,1.98)])
+	for slot: Vector2 in slots:
 		var signum := signf(slot.x)
 		var aim := leader+RIGHT*gap*slot.x+DOWN*slot.y
 		var crossing := (origin-leader).dot(RIGHT)*signum<-.39
