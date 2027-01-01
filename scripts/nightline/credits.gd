@@ -37,7 +37,7 @@ func open() -> void:
 	_credit("HACKERQUEST   /   NIGHT LINE","A game by Colibri Code")
 	_credit("CITY & CHARACTERS","Built in Godot with the original HackerQuest city kit, new models and light effects.")
 	_credit("ILLUSTRATIONS","Night Line artwork created with OpenAI image generation.")
-	_credit("RADIO & SOUND","Original HackerQuest soundtrack and station effects. Passenger dialogue uses ElevenLabs voices. Sound created Afterimage, Skywire, the voices of Rook, Paz and Sena, and eight new songs and eight speaking parts for Return Mail.")
+	_credit("RADIO & SOUND","Original HackerQuest score and effects. Train Nine voices by ElevenLabs. Sound created Afterimage and Skywire, voiced Rook, Paz and Sena, and supplied eight tracks and eight voices for Return Mail. The Night Bus theme and 14 witness recordings also use Sound.")
 	_credit("TYPE","Barlow Condensed and Barlow Semi Condensed by The Barlow Project Authors.")
 	_notice = Print.label(_scroll,"",25,UITheme.TEXT,UITheme.BODY,true)
 	_notice.name = "Notice"
